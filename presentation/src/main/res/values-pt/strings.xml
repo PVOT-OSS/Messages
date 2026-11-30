@@ -2,9 +2,7 @@
 <!--
      SPDX-FileCopyrightText: 2019 Moez Bhatti <moez.bhatti@gmail.com>
      SPDX-License-Identifier: GPL-3.0-or-later
--->
-
-<resources>
+--><resources>
     <string name="shortcut_compose_long_label">Nova conversa</string>
     <string name="shortcut_compose_short_label">Escrever</string>
     <string name="shortcut_compose_disabled_message">Atalho desativado</string>
@@ -496,4 +494,27 @@
     <string name="app_name">Messages</string>
     <string name="main_not_default_sms_message">Para utilizar Messages, tem que a ativar como aplicação padrão</string>
     <string name="compose_not_default_sms_message">Para utilizar Messages, tem que a ativar como aplicação padrão</string>
+    <string name="compose_menu_react">Reagir</string>
+    <string name="compose_menu_more">Mais</string>
+    <string name="reaction_picker_love">❤️ Amo</string>
+    <string name="reaction_picker_like">👍 Gosto</string>
+    <string name="reaction_picker_dislike">👎 Não gosto</string>
+    <string name="reaction_picker_laugh">😂 Gargalhada</string>
+    <string name="reaction_picker_emphasize">‼️ Ênfase</string>
+    <string name="reaction_picker_question">❓ Dúvida</string>
+    <string name="compose_record_audio_msg_attach_error">Não foi possível adicionar a mensagem áudio</string>
+    <string name="message_mms_not_downloaded">A mensagem multimédia ainda não foi descarregada. Toque para descarregar.</string>
+    <string name="message_mms_expired">Mensagem multimédia caducada ou indisponível</string>
+    <string name="compose_mms_downloading">A descarregar mensagem multimédia…</string>
+    <string name="settings_mms_auto_download_title">Descarregar MMS automaticamente</string>
+    <string name="settings_mms_auto_download_summary">Descarregar mensagens multimédia assim que forem recebidas</string>
+    <string name="settings_mms_roaming_auto_download_title">Descarregar MMS automaticamente se em roaming</string>
+    <string name="settings_mms_roaming_auto_download_summary">A descarga de MMS em roaming pode ser dispendiosa</string>
+    <string name="compose_recipient_limit">A sua operadora permite até %d pessoas por conversa</string>
+    <string name="delete_confirmation_title">Eliminar</string>
+    <plurals name="delete_confirmation_message">
+        <item quantity="one">Tem a certeza de que pretende eliminar esta mensagem?</item>
+        <item quantity="many">Tem a certeza de que pretende eliminar %d mensagens?</item>
+        <item quantity="other">Tem a certeza de que pretende eliminar %d mensagens?</item>
+    </plurals>
 </resources>
