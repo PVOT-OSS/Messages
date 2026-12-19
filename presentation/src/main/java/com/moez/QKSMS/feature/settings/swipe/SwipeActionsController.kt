@@ -25,6 +25,7 @@ import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.extensions.animateLayoutChanges
 import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setTint
+import org.prauga.messages.feature.settings.bindToolbarDivider
 import org.prauga.messages.injection.appComponent
 
 class SwipeActionsController :
@@ -86,6 +87,7 @@ class SwipeActionsController :
         presenter.bindIntents(this)
         setTitle(R.string.settings_swipe_actions)
         showBackButton(true)
+        bindToolbarDivider(view)
     }
 
     override fun actionClicks(): Observable<SwipeActionsView.Action> = actionClicks

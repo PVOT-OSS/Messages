@@ -18,234 +18,278 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp">
+        android:paddingTop="16dp"
+        android:paddingBottom="24dp">
+
+        <org.prauga.messages.feature.settings.PreferenceCard style="@style/shared_settings_card">
+
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/notifications"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_notifications_black_24dp"
+                app:title="@string/settings_notifications_title"
+                app:widget="@layout/settings_chevron_widget" />
+
+        </org.prauga.messages.feature.settings.PreferenceCard>
 
         <org.prauga.messages.common.widget.QkTextView
-            style="@style/PreferenceCategory"
+            style="@style/shared_settings_category"
+            android:accessibilityHeading="true"
             android:text="@string/settings_category_appearance" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/theme"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            app:icon="@drawable/ic_color_lens_black_24dp"
-            app:title="@string/settings_theme_title"
-            app:widget="@layout/settings_theme_widget" />
+        <org.prauga.messages.feature.settings.PreferenceCard style="@style/shared_settings_card">
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/night"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_invert_colors_black_24dp"
-            app:title="@string/settings_night_title"
-            tools:summary="Automatic" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/theme"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                app:icon="@drawable/ic_color_lens_black_24dp"
+                app:title="@string/settings_theme_title"
+                app:widget="@layout/settings_theme_widget" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/nightStart"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            app:title="@string/settings_night_start_title"
-            tools:summary="6:00PM" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/night"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_invert_colors_black_24dp"
+                app:title="@string/settings_night_title"
+                tools:summary="Automatic" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/nightEnd"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            app:title="@string/settings_night_end_title"
-            tools:summary="9:00AM" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/nightStart"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="@dimen/shared_settings_icon_space"
+                android:visibility="gone"
+                app:title="@string/settings_night_start_title"
+                tools:summary="6:00PM" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/systemFont"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_title_black_24dp"
-            app:title="@string/settings_system_font_title"
-            app:widget="@layout/settings_switch_widget" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/nightEnd"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="@dimen/shared_settings_icon_space"
+                android:visibility="gone"
+                app:title="@string/settings_night_end_title"
+                tools:summary="9:00AM" />
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
-            android:background="?android:attr/divider" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/systemFont"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_title_black_24dp"
+                app:title="@string/settings_system_font_title"
+                app:widget="@layout/settings_switch_widget" />
+
+        </org.prauga.messages.feature.settings.PreferenceCard>
 
         <org.prauga.messages.common.widget.QkTextView
-            style="@style/PreferenceCategory"
-            android:text="@string/settings_category_general" />
+            style="@style/shared_settings_category"
+            android:accessibilityHeading="true"
+            android:text="@string/shared_settings_category_sending" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/notifications"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_notifications_black_24dp"
-            app:title="@string/settings_notifications_title" />
+        <org.prauga.messages.feature.settings.PreferenceCard style="@style/shared_settings_card">
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/autoEmoji"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            app:title="@string/settings_auto_emoji_title"
-            app:widget="@layout/settings_switch_widget" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/delayed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_av_timer_black_24dp"
+                app:title="@string/settings_delayed_title"
+                tools:summary="No delay" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/delayed"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_av_timer_black_24dp"
-            app:title="@string/settings_delayed_title"
-            tools:summary="No delay" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/delivery"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_check_white_24dp"
+                app:summary="@string/settings_delivery_summary"
+                app:title="@string/settings_delivery_title"
+                app:widget="@layout/settings_switch_widget" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/swipeActions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="visible"
-            app:icon="@drawable/ic_clear_all_black_24dp"
-            app:summary="@string/settings_swipe_actions_summary"
-            app:title="@string/settings_swipe_actions" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/signature"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_short_text_black_24dp"
+                app:title="@string/settings_signature_title" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/delivery"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_check_white_24dp"
-            app:summary="@string/settings_delivery_summary"
-            app:title="@string/settings_delivery_title"
-            app:widget="@layout/settings_switch_widget" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/unicode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_translate_black_24dp"
+                app:summary="@string/settings_unicode_summary"
+                app:title="@string/settings_unicode_title"
+                app:widget="@layout/settings_switch_widget" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/unreadAtTop"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_unreadattop_all_black_24dp"
-            app:summary="@string/settings_unread_at_top_summary"
-            app:title="@string/settings_unread_at_top_title"
-            app:widget="@layout/settings_switch_widget" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/longAsMms"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_message_black_24dp"
+                app:summary="@string/settings_long_as_mms_summary"
+                app:title="@string/settings_long_as_mms_title"
+                app:widget="@layout/settings_switch_widget" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/signature"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_short_text_black_24dp"
-            app:title="@string/settings_signature_title" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/autoEmoji"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="@dimen/shared_settings_icon_space"
+                android:visibility="gone"
+                app:title="@string/settings_auto_emoji_title"
+                app:widget="@layout/settings_switch_widget" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/unicode"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_translate_black_24dp"
-            app:summary="@string/settings_unicode_summary"
-            app:title="@string/settings_unicode_title"
-            app:widget="@layout/settings_switch_widget" />
+        </org.prauga.messages.feature.settings.PreferenceCard>
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/mobileOnly"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_smartphone_black_24dp"
-            app:summary="@string/settings_mobile_summary"
-            app:title="@string/settings_mobile_title"
-            app:widget="@layout/settings_switch_widget" />
+        <org.prauga.messages.common.widget.QkTextView
+            style="@style/shared_settings_category"
+            android:accessibilityHeading="true"
+            android:text="@string/shared_settings_category_conversations" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/autoDelete"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_baseline_history_toggle_off_24"
-            app:title="@string/settings_auto_delete"
-            tools:summary="Never" />
+        <org.prauga.messages.feature.settings.PreferenceCard style="@style/shared_settings_card">
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/longAsMms"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_message_black_24dp"
-            app:summary="@string/settings_long_as_mms_summary"
-            app:title="@string/settings_long_as_mms_title"
-            app:widget="@layout/settings_switch_widget" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/swipeActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_clear_all_black_24dp"
+                app:summary="@string/settings_swipe_actions_summary"
+                app:title="@string/settings_swipe_actions"
+                app:widget="@layout/settings_chevron_widget" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/mmsSize"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="visible"
-            app:icon="@drawable/ic_photo_size_select_actual_black_24dp"
-            app:title="@string/settings_mms_size_title"
-            tools:summary="100KB" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/unreadAtTop"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_unreadattop_all_black_24dp"
+                app:summary="@string/settings_unread_at_top_summary"
+                app:title="@string/settings_unread_at_top_title"
+                app:widget="@layout/settings_switch_widget" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/mmsAutoDownload"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_file_download_black_24dp"
-            app:summary="@string/settings_mms_auto_download_summary"
-            app:title="@string/settings_mms_auto_download_title"
-            app:widget="@layout/settings_switch_widget" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/mobileOnly"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_smartphone_black_24dp"
+                app:summary="@string/settings_mobile_summary"
+                app:title="@string/settings_mobile_title"
+                app:widget="@layout/settings_switch_widget" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/mmsRoamingAutoDownload"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:summary="@string/settings_mms_roaming_auto_download_summary"
-            app:title="@string/settings_mms_roaming_auto_download_title"
-            app:widget="@layout/settings_switch_widget" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/autoDelete"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_baseline_history_toggle_off_24"
+                app:title="@string/settings_auto_delete"
+                tools:summary="Never" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/messsageLinkHandling"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="visible"
-            app:icon="@android:drawable/stat_sys_warning"
-            app:title="@string/settings_mms_weblink_title"
-            tools:summary="100KB" />
+        </org.prauga.messages.feature.settings.PreferenceCard>
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/disableScreenshots"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_screenshot"
-            app:summary="@string/settings_diable_screenshots_summary"
-            app:title="@string/settings_disable_screenshots_title"
-            app:widget="@layout/settings_switch_widget" />
+        <org.prauga.messages.common.widget.QkTextView
+            style="@style/shared_settings_category"
+            android:accessibilityHeading="true"
+            android:text="@string/shared_settings_category_mms" />
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
-            android:background="?android:attr/divider" />
+        <org.prauga.messages.feature.settings.PreferenceCard style="@style/shared_settings_card">
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/sync"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_sync_black_24dp"
-            app:summary="@string/settings_sync_summary"
-            app:title="@string/settings_sync_title" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/mmsSize"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_photo_size_select_actual_black_24dp"
+                app:title="@string/settings_mms_size_title"
+                tools:summary="100KB" />
 
-        <ProgressBar
-            android:id="@+id/syncingProgress"
-            style="@style/Widget.AppCompat.ProgressBar.Horizontal"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="72dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="16dp"
-            android:indeterminate="true"
-            app:layout_constraintBottom_toBottomOf="parent" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/mmsAutoDownload"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_file_download_black_24dp"
+                app:summary="@string/settings_mms_auto_download_summary"
+                app:title="@string/settings_mms_auto_download_title"
+                app:widget="@layout/settings_switch_widget" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/about"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_info_black_24dp"
-            app:title="@string/settings_about_title"
-            tools:summary="@string/settings_version" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/mmsRoamingAutoDownload"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/shared_settings_ic_roaming"
+                app:summary="@string/settings_mms_roaming_auto_download_summary"
+                app:title="@string/settings_mms_roaming_auto_download_title"
+                app:widget="@layout/settings_switch_widget" />
+
+        </org.prauga.messages.feature.settings.PreferenceCard>
+
+        <org.prauga.messages.common.widget.QkTextView
+            style="@style/shared_settings_category"
+            android:accessibilityHeading="true"
+            android:text="@string/shared_settings_category_privacy" />
+
+        <org.prauga.messages.feature.settings.PreferenceCard style="@style/shared_settings_card">
+
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/messsageLinkHandling"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/shared_settings_ic_link"
+                app:title="@string/settings_mms_weblink_title"
+                tools:summary="Ask before opening" />
+
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/disableScreenshots"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_screenshot"
+                app:summary="@string/settings_diable_screenshots_summary"
+                app:title="@string/settings_disable_screenshots_title"
+                app:widget="@layout/settings_switch_widget" />
+
+        </org.prauga.messages.feature.settings.PreferenceCard>
+
+        <org.prauga.messages.feature.settings.PreferenceCard
+            style="@style/shared_settings_card"
+            android:layout_marginTop="@dimen/shared_settings_card_gap">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <org.prauga.messages.common.widget.PreferenceView
+                    android:id="@+id/sync"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:icon="@drawable/ic_sync_black_24dp"
+                    app:summary="@string/settings_sync_summary"
+                    app:title="@string/settings_sync_title" />
+
+                <ProgressBar
+                    android:id="@+id/syncingProgress"
+                    style="@style/Widget.AppCompat.ProgressBar.Horizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
+                    android:layout_marginBottom="12dp"
+                    android:indeterminate="true"
+                    android:visibility="gone" />
+
+            </LinearLayout>
+
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/about"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_info_black_24dp"
+                app:title="@string/settings_about_title"
+                app:widget="@layout/settings_chevron_widget"
+                tools:summary="@string/settings_version" />
+
+        </org.prauga.messages.feature.settings.PreferenceCard>
 
     </LinearLayout>
 

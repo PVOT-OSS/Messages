@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="16dp"
+    android:insetRight="16dp">
+
+    <shape android:shape="rectangle">
+
+        <solid android:color="?attr/colorOutlineVariant" />
+
+        <size android:height="1dp" />
+
+    </shape>
+
+</inset>

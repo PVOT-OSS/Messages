@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<resources>
+    <string name="shared_settings_category_sending">Sending</string>
+    <string name="shared_settings_category_conversations">Conversations</string>
+    <string name="shared_settings_category_mms">MMS</string>
+    <string name="shared_settings_category_privacy">Privacy</string>
+
+    <item name="toolbarDivider" type="id" />
+
+    <dimen name="shared_settings_gutter">16dp</dimen>
+    <dimen name="shared_settings_card_gap">20dp</dimen>
+    <dimen name="shared_settings_card_stroke">1dp</dimen>
+    <dimen name="shared_settings_icon_space">40dp</dimen>
+    <dimen name="shared_settings_switch_width">51dp</dimen>
+
+    <style name="shared_settings_category">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">32dp</item>
+        <item name="android:layout_marginEnd">32dp</item>
+        <item name="android:layout_marginTop">20dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+        <item name="textSize">secondary</item>
+    </style>
+
+    <style name="shared_settings_card">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/shared_settings_gutter</item>
+        <item name="android:layout_marginEnd">@dimen/shared_settings_gutter</item>
+    </style>
+
+    <style name="shared_settings_time_picker" parent="ThemeOverlay.Material3.MaterialTimePicker">
+        <item name="colorSurfaceContainerHigh">@color/frost_surface</item>
+        <item name="shapeCornerSizeExtraLarge">24dp</item>
+    </style>
+</resources>

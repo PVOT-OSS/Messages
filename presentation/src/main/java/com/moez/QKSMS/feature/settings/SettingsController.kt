@@ -6,21 +6,25 @@
 
 package org.prauga.messages.feature.settings
 
+import android.animation.LayoutTransition
 import android.animation.ObjectAnimator
-import android.app.TimePickerDialog
 import android.content.Context
-import android.content.DialogInterface
 import android.os.Build
 import android.text.format.DateFormat
 import android.view.View
+import android.view.ViewGroup
 import android.widget.CompoundButton
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.descendants
 import androidx.core.view.isVisible
+import androidx.fragment.app.FragmentActivity
 import com.bluelinelabs.conductor.RouterTransaction
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
 import com.jakewharton.rxbinding2.view.clicks
 import com.jakewharton.rxbinding2.view.longClicks
 import com.uber.autodispose.android.lifecycle.scope
@@ -41,7 +45,6 @@ import org.prauga.messages.common.QkDialog
 import org.prauga.messages.common.base.QkController
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.extensions.animateLayoutChanges
-import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setVisible
 import org.prauga.messages.common.widget.PreferenceView
@@ -53,6 +56,9 @@ import org.prauga.messages.feature.themepicker.ThemePickerController
 import org.prauga.messages.injection.appComponent
 import org.prauga.messages.repository.SyncRepository
 import org.prauga.messages.util.Preferences
+
+private const val NIGHT_START_TAG = "settings_night_start"
+private const val NIGHT_END_TAG = "settings_night_end"
 
 class SettingsController :
     QkController<SettingsView, SettingsState, SettingsPresenter>(), SettingsView {
@@ -91,17 +97,6 @@ class SettingsController :
     private lateinit var swipeActions: PreferenceView
     private lateinit var about: PreferenceView
     private lateinit var syncingProgress: ProgressBar
-
-    private val signatureDialog: TextInputDialog by lazy {
-        TextInputDialog(
-            activity!!,
-            context.getString(R.string.settings_signature_title),
-            signatureSubject::onNext,
-        )
-    }
-    private val autoDeleteDialog: AutoDeleteDialog by lazy {
-        AutoDeleteDialog(activity!!, autoDeleteSubject::onNext)
-    }
 
     private val viewQksmsPlusSubject: Subject<Unit> = PublishSubject.create()
     private val startTimeSelectedSubject: Subject<Pair<Int, Int>> = PublishSubject.create()
@@ -154,7 +149,16 @@ class SettingsController :
         about = view.findViewById(R.id.about)
         syncingProgress = view.findViewById(R.id.syncingProgress)
 
-        preferences.postDelayed({ preferences.animateLayoutChanges = true }, 100)
+        preferences.postDelayed(
+            {
+                preferences.animateChanges()
+                preferences.descendants.filterIsInstance<PreferenceCard>().forEach { card ->
+                    card.animateChanges()
+                }
+                (syncingProgress.parent as? ViewGroup)?.animateChanges()
+            },
+            100,
+        )
 
         when (Build.VERSION.SDK_INT >= 29) {
             true -> nightModeDialog.adapter.setData(R.array.night_modes)
@@ -180,13 +184,15 @@ class SettingsController :
         presenter.bindIntents(this)
         setTitle(R.string.title_settings)
         showBackButton(true)
+        bindToolbarDivider(contentView)
+        bindTimePickers()
     }
 
     override fun preferenceClicks(): Observable<PreferenceView> =
-        (0 until preferences.childCount)
-            .map { index -> preferences.getChildAt(index) }
-            .mapNotNull { view -> view as? PreferenceView }
+        preferences.descendants
+            .filterIsInstance<PreferenceView>()
             .map { preference -> preference.clicks().map { preference } }
+            .toList()
             .let { preferences -> Observable.merge(preferences) }
 
     override fun aboutLongClicks(): Observable<*> = about.longClicks()
@@ -290,43 +296,24 @@ class SettingsController :
     // TODO change this to a PopupWindow
     override fun showNightModeDialog() = nightModeDialog.show(activity!!)
 
-    override fun showStartTimePicker(hour: Int, minute: Int) {
-        TimePickerDialog(
-                activity,
-                { _, newHour, newMinute ->
-                    startTimeSelectedSubject.onNext(Pair(newHour, newMinute))
-                },
-                hour,
-                minute,
-                DateFormat.is24HourFormat(activity),
-            )
-            .apply {
-                tintDialogButtons(this)
-                show()
-            }
-    }
+    override fun showStartTimePicker(hour: Int, minute: Int) =
+        showTimePicker(NIGHT_START_TAG, hour, minute)
 
-    override fun showEndTimePicker(hour: Int, minute: Int) {
-        TimePickerDialog(
-                activity,
-                { _, newHour, newMinute ->
-                    endTimeSelectedSubject.onNext(Pair(newHour, newMinute))
-                },
-                hour,
-                minute,
-                DateFormat.is24HourFormat(activity),
-            )
-            .apply {
-                tintDialogButtons(this)
-                show()
-            }
-    }
+    override fun showEndTimePicker(hour: Int, minute: Int) =
+        showTimePicker(NIGHT_END_TAG, hour, minute)
 
     override fun showDelayDurationDialog() = sendDelayDialog.show(activity!!)
 
-    override fun showSignatureDialog(signature: String) = signatureDialog.setText(signature).show()
+    override fun showSignatureDialog(signature: String) {
+        val activity = activity ?: return
+        val title = activity.getString(R.string.settings_signature_title)
+        TextInputDialog(activity, title, signatureSubject::onNext).setText(signature).show()
+    }
 
-    override fun showAutoDeleteDialog(days: Int) = autoDeleteDialog.setExpiry(days).show()
+    override fun showAutoDeleteDialog(days: Int) {
+        val activity = activity ?: return
+        AutoDeleteDialog(activity, autoDeleteSubject::onNext).setExpiry(days).show()
+    }
 
     override suspend fun showAutoDeleteWarningDialog(messages: Int): Boolean =
         withContext(Dispatchers.Main) {
@@ -377,19 +364,49 @@ class SettingsController :
         )
     }
 
-    private fun tintDialogButtons(dialog: android.app.TimePickerDialog) {
-        dialog.setOnShowListener {
-            val color =
-                activity?.resolveThemeColor(
-                    android.R.attr.textColorPrimary,
-                    colors.theme().textPrimary,
-                ) ?: colors.theme().textPrimary
-            listOf(
-                    DialogInterface.BUTTON_POSITIVE,
-                    DialogInterface.BUTTON_NEGATIVE,
-                    DialogInterface.BUTTON_NEUTRAL,
-                )
-                .forEach { type -> dialog.getButton(type)?.setTextColor(color) }
+    private fun showTimePicker(tag: String, hour: Int, minute: Int) {
+        val activity = activity as? FragmentActivity ?: return
+        val fragments = activity.supportFragmentManager
+        if (fragments.findFragmentByTag(tag) != null) return
+
+        val format =
+            when (DateFormat.is24HourFormat(activity)) {
+                true -> TimeFormat.CLOCK_24H
+                false -> TimeFormat.CLOCK_12H
+            }
+        val picker =
+            MaterialTimePicker.Builder()
+                .setTheme(R.style.shared_settings_time_picker)
+                .setTimeFormat(format)
+                .setHour(hour)
+                .setMinute(minute)
+                .build()
+
+        bindTimePicker(tag, picker)
+        picker.show(fragments, tag)
+    }
+
+    private fun bindTimePickers() {
+        val fragments = (activity as? FragmentActivity)?.supportFragmentManager ?: return
+        listOf(NIGHT_START_TAG, NIGHT_END_TAG).forEach { tag ->
+            (fragments.findFragmentByTag(tag) as? MaterialTimePicker)?.let { picker ->
+                bindTimePicker(tag, picker)
+            }
         }
+    }
+
+    private fun bindTimePicker(tag: String, picker: MaterialTimePicker) {
+        val subject =
+            when (tag) {
+                NIGHT_START_TAG -> startTimeSelectedSubject
+                else -> endTimeSelectedSubject
+            }
+        picker.clearOnPositiveButtonClickListeners()
+        picker.addOnPositiveButtonClickListener { subject.onNext(Pair(picker.hour, picker.minute)) }
+    }
+
+    private fun ViewGroup.animateChanges() {
+        animateLayoutChanges = true
+        layoutTransition?.enableTransitionType(LayoutTransition.CHANGING)
     }
 }
