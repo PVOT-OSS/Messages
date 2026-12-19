@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M13.75,37.25a0.75,0.75 0 0 1 -0.75,-0.75V12.5a1.75,1.75 0 0 1 1.75,-1.75H24a1.75,1.75 0 0 1 1.75,1.75V36.5a0.75,0.75 0 0 1 -0.75,0.75zM15.25,14v3h3v-3zM20.5,14v3h3v-3zM15.25,19.25v3h3v-3zM20.5,19.25v3h3v-3zM15.25,24.5v3h3v-3zM20.5,24.5v3h3v-3zM15.25,29.75v3h3v-3zM20.5,29.75v3h3v-3z" />
+
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M28.25,37.25a0.75,0.75 0 0 1 -0.75,-0.75V17.75a1.75,1.75 0 0 1 1.75,-1.75H33.25a1.75,1.75 0 0 1 1.75,1.75V36.5a0.75,0.75 0 0 1 -0.75,0.75zM29.75,19.25v3h3v-3zM29.75,24.5v3h3v-3zM29.75,29.75v3h3v-3z" />
+
+</vector>
