@@ -8,9 +8,11 @@ package org.prauga.messages.feature.conversationinfo
 
 import android.content.Context
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.children
 import androidx.core.view.isVisible
+import androidx.core.view.updatePaddingRelative
 import com.jakewharton.rxbinding2.view.clicks
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
@@ -19,29 +21,38 @@ import org.prauga.messages.R
 import org.prauga.messages.common.base.QkAdapter
 import org.prauga.messages.common.base.QkViewHolder
 import org.prauga.messages.common.util.Colors
+import org.prauga.messages.common.util.extensions.dpToPx
+import org.prauga.messages.common.util.extensions.resolveThemeColorStateList
 import org.prauga.messages.common.util.extensions.setVisible
 import org.prauga.messages.databinding.ConversationInfoSettingsBinding
 import org.prauga.messages.databinding.ConversationMediaListItemBinding
 import org.prauga.messages.databinding.ConversationRecipientListItemBinding
 import org.prauga.messages.databinding.InfoHeaderBinding
+import org.prauga.messages.databinding.InfoMediaHeaderBinding
 import org.prauga.messages.databinding.InfoRecipientsBinding
 import org.prauga.messages.extensions.isVideo
 import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoHeader
 import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoMedia
+import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoMediaHeader
 import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoRecipients
 import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoSettings
 import org.prauga.messages.util.GlideApp
+import org.prauga.messages.util.PhoneNumberUtils
 
 class ConversationInfoAdapter
 @Inject
-constructor(private val context: Context, private val colors: Colors) :
-    QkAdapter<ConversationInfoItem, QkViewHolder>() {
+constructor(
+    private val context: Context,
+    private val colors: Colors,
+    private val phoneNumberUtils: PhoneNumberUtils,
+) : QkAdapter<ConversationInfoItem, QkViewHolder>() {
 
     companion object {
         const val TYPE_RECIPIENTS = 0
         const val TYPE_SETTINGS = 1
         const val TYPE_MEDIA = 2
         const val TYPE_HEADER = 3
+        const val TYPE_MEDIA_HEADER = 4
     }
 
     val recipientClicks: Subject<Long> = PublishSubject.create()
@@ -61,6 +72,7 @@ constructor(private val context: Context, private val colors: Colors) :
         return when (viewType) {
             TYPE_HEADER -> {
                 val binding = InfoHeaderBinding.inflate(inflater, parent, false)
+                setGutters(binding.root)
                 QkViewHolder(binding.root).apply {
                     val recipientId = {
                         val item = getItemOrNull(adapterPosition) as? ConversationInfoHeader
@@ -92,12 +104,14 @@ constructor(private val context: Context, private val colors: Colors) :
 
             TYPE_RECIPIENTS -> {
                 val binding = InfoRecipientsBinding.inflate(inflater, parent, false)
+                setGutters(binding.root)
                 binding.recipients.clipToOutline = true
                 QkViewHolder(binding.root)
             }
 
             TYPE_SETTINGS -> {
                 val binding = ConversationInfoSettingsBinding.inflate(inflater, parent, false)
+                setGutters(binding.root)
                 QkViewHolder(binding.root).apply {
                     binding.root.children.forEach { card -> card.clipToOutline = true }
                     binding.groupName.clicks().subscribe(nameClicks)
@@ -107,6 +121,11 @@ constructor(private val context: Context, private val colors: Colors) :
                     binding.block.clicks().subscribe(blockClicks)
                     binding.delete.clicks().subscribe(deleteClicks)
                 }
+            }
+
+            TYPE_MEDIA_HEADER -> {
+                val binding = InfoMediaHeaderBinding.inflate(inflater, parent, false)
+                QkViewHolder(binding.root)
             }
 
             TYPE_MEDIA -> {
@@ -133,13 +152,15 @@ constructor(private val context: Context, private val colors: Colors) :
 
                 binding.title.text = item.title
 
-                binding.address.text = recipient?.address
+                binding.address.text = recipient?.address?.let(phoneNumberUtils::formatNumber)
                 binding.address.setVisible(recipient?.contact != null)
 
                 binding.identity.isClickable = recipient != null
                 binding.identity.isLongClickable = recipient != null
 
                 binding.actions.setVisible(recipient != null)
+                binding.actionCall.isVisible =
+                    recipient != null && recipient.address.none { it.isLetter() }
                 binding.actionContact.setImageResource(
                     when (recipient?.contact) {
                         null -> R.drawable.ic_person_add_black_24dp
@@ -150,7 +171,7 @@ constructor(private val context: Context, private val colors: Colors) :
                     binding.root.context.getString(
                         when (recipient?.contact) {
                             null -> R.string.main_menu_add_contact
-                            else -> R.string.compose_vcard_label
+                            else -> R.string.info_view_contact
                         }
                     )
             }
@@ -171,9 +192,9 @@ constructor(private val context: Context, private val colors: Colors) :
 
                     row.avatar.setRecipient(recipient)
 
-                    row.name.text = recipient.contact?.name ?: recipient.address
+                    row.name.text = recipient.getInfoDisplayName()
 
-                    row.address.text = recipient.address
+                    row.address.text = phoneNumberUtils.formatNumber(recipient.address)
                     row.address.setVisible(recipient.contact != null)
 
                     row.add.setVisible(recipient.contact == null)
@@ -208,15 +229,32 @@ constructor(private val context: Context, private val colors: Colors) :
                         false -> R.string.info_block
                     }
                 )
+                binding.block.setTextColor(
+                    binding.root.context.resolveThemeColorStateList(
+                        when (item.blocked) {
+                            true -> android.R.attr.textColorPrimary
+                            false -> R.attr.colorError
+                        }
+                    )
+                )
             }
+
+            ConversationInfoMediaHeader -> Unit
 
             is ConversationInfoMedia -> {
                 val binding = ConversationMediaListItemBinding.bind(holder.containerView)
                 val part = item.value
 
-                GlideApp.with(context).load(part.getUri()).fitCenter().into(binding.thumbnail)
+                GlideApp.with(context).load(part.getUri()).centerCrop().into(binding.thumbnail)
 
                 binding.video.isVisible = part.isVideo()
+                binding.root.contentDescription =
+                    binding.root.context.getString(
+                        when (part.isVideo()) {
+                            true -> R.string.info_media_video
+                            false -> R.string.info_media_photo
+                        }
+                    )
             }
         }
     }
@@ -226,6 +264,7 @@ constructor(private val context: Context, private val colors: Colors) :
             is ConversationInfoHeader -> TYPE_HEADER
             is ConversationInfoRecipients -> TYPE_RECIPIENTS
             is ConversationInfoSettings -> TYPE_SETTINGS
+            ConversationInfoMediaHeader -> TYPE_MEDIA_HEADER
             is ConversationInfoMedia -> TYPE_MEDIA
         }
     }
@@ -244,11 +283,24 @@ constructor(private val context: Context, private val colors: Colors) :
                 true
             }
 
+            old is ConversationInfoMediaHeader && new is ConversationInfoMediaHeader -> {
+                true
+            }
+
             old is ConversationInfoMedia && new is ConversationInfoMedia -> {
                 old.value.id == new.value.id
             }
 
             else -> false
         }
+    }
+
+    private fun setGutters(view: View) {
+        val resources = view.resources
+        val width = resources.configuration.screenWidthDp.dpToPx(view.context)
+        val gutter = resources.getDimensionPixelSize(R.dimen.info_gutter)
+        val maxWidth = resources.getDimensionPixelSize(R.dimen.info_content_max_width)
+        val padding = maxOf(gutter, (width - maxWidth) / 2)
+        view.updatePaddingRelative(start = padding, end = padding)
     }
 }
