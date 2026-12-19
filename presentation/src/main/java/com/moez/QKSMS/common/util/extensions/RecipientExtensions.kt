@@ -13,20 +13,20 @@ import android.graphics.Path
 import android.provider.ContactsContract
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View.GONE
 import android.view.View.MeasureSpec
-import android.view.View.VISIBLE
 import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.core.app.Person
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
-import androidx.core.widget.TextViewCompat
 import org.prauga.messages.R
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.widget.QkTextView
+import org.prauga.messages.common.widget.avatarInitialSize
+import org.prauga.messages.common.widget.avatarInitials
+import org.prauga.messages.common.widget.isBusinessSender
 import org.prauga.messages.model.Recipient
 import org.prauga.messages.util.GlideApp
 import org.prauga.messages.util.tryOrNull
@@ -62,45 +62,21 @@ fun Recipient.getThemedIcon(
             val photoView = view.findViewById<ImageView>(R.id.photo)
 
             photoView.visibility = GONE
-            val avatarBgColor = context.getColorCompat(R.color.avatar_view_color)
-            view.setBackgroundColor(avatarBgColor)
-            view.setBackgroundTint(avatarBgColor)
-            textView.setTextColor(context.getColorCompat(R.color.avatar_icon_color))
-            TextViewCompat.setAutoSizeTextTypeWithDefaults(
-                textView,
-                TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE,
-            )
-            textView.setTextSize(TypedValue.COMPLEX_UNIT_PX, height * 0.5f)
-            iconView.layoutParams =
-                FrameLayout.LayoutParams(
-                    (width * 0.5).toInt(),
-                    (height * 0.5).toInt(),
-                    Gravity.CENTER,
-                )
+            view.setBackgroundResource(R.drawable.avatar_circle)
 
-            if (contact != null) {
-                val initials =
-                    contact!!
-                        .name
-                        .substringBefore(',')
-                        .split(" ")
-                        .filter { name -> name.isNotEmpty() }
-                        .map { name -> name[0] }
-                        .filter { initial -> initial.isLetterOrDigit() }
-                        .map { initial -> initial.toString() }
-                if (initials.isNotEmpty()) {
-                    textView.text =
-                        if (initials.size > 1) initials.first() + initials.last()
-                        else initials.first()
-                    iconView.visibility = GONE
-                } else {
-                    textView.text = null
-                    iconView.visibility = VISIBLE
-                }
+            val initials = avatarInitials(contact?.name)
+            if (initials.isNotEmpty()) {
+                textView.text = initials
+                textView.setTextSize(
+                    TypedValue.COMPLEX_UNIT_PX,
+                    avatarInitialSize(minOf(width, height), initials.length),
+                )
+                iconView.visibility = GONE
             } else {
                 textView.visibility = GONE
-                iconView.visibility = VISIBLE
-                iconView.setTint(context.getColorCompat(R.color.avatar_icon_color))
+                if (isBusinessSender(address, contact != null)) {
+                    iconView.setImageResource(R.drawable.avatar_business)
+                }
             }
 
             container.apply {
