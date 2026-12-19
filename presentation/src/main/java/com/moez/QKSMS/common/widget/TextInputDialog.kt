@@ -8,7 +8,17 @@ package org.prauga.messages.common.widget
 
 import android.app.Activity
 import android.view.LayoutInflater
+import android.view.View
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import org.prauga.messages.R
 import org.prauga.messages.databinding.TextInputDialogBinding
 
@@ -22,12 +32,42 @@ class TextInputDialog(context: Activity, title: String, hint: String, listener: 
         layout.field.hint = hint
 
         setView(layout.root)
-        setButton(BUTTON_NEUTRAL, context.getString(R.string.button_cancel)) { _, _ -> }
-        setButton(BUTTON_NEGATIVE, context.getString(R.string.button_clear)) { _, _ ->
-            listener("")
-        }
+        setButton(BUTTON_NEGATIVE, context.getString(R.string.button_cancel)) { _, _ -> }
         setButton(BUTTON_POSITIVE, context.getString(R.string.button_save)) { _, _ ->
-            listener(layout.field.text.toString())
+            listener(layout.field.text?.toString().orEmpty().trim())
+        }
+
+        ViewCompat.setAccessibilityDelegate(
+            layout.field,
+            object : AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View,
+                    info: AccessibilityNodeInfoCompat,
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.hintText = hint
+                }
+            },
+        )
+        layout.field.doAfterTextChanged { text -> layout.clear.isVisible = !text.isNullOrEmpty() }
+        layout.field.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                getButton(BUTTON_POSITIVE)?.performClick()
+                true
+            } else {
+                false
+            }
+        }
+        layout.clear.setOnClickListener { layout.field.text?.clear() }
+
+        window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        setOnShowListener {
+            layout.field.requestFocus()
+            layout.field.setSelection(layout.field.length())
+            window?.let {
+                WindowCompat.getInsetsController(it, layout.field)
+                    .show(WindowInsetsCompat.Type.ime())
+            }
         }
     }
 
