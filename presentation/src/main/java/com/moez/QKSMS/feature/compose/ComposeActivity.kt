@@ -19,6 +19,7 @@ import android.content.DialogInterface
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
@@ -34,9 +35,12 @@ import android.widget.PopupWindow
 import android.widget.SeekBar
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.content.res.AppCompatResources
+import androidx.appcompat.widget.TooltipCompat
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.forEach
 import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.flexbox.FlexboxLayoutManager
@@ -69,7 +73,6 @@ import org.prauga.messages.common.base.Selection
 import org.prauga.messages.common.util.DateFormatter
 import org.prauga.messages.common.util.extensions.autoScrollToStart
 import org.prauga.messages.common.util.extensions.dpToPx
-import org.prauga.messages.common.util.extensions.getColorCompat
 import org.prauga.messages.common.util.extensions.hideKeyboard
 import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.scrapViews
@@ -131,7 +134,11 @@ class ComposeActivity :
         Observable.merge(binding.attachAFileIcon.clicks(), binding.attachAFileLabel.clicks())
     }
     override val scheduleIntent by lazy {
-        Observable.merge(binding.schedule.clicks(), binding.scheduleLabel.clicks())
+        Observable.merge(
+            binding.schedule.clicks(),
+            binding.scheduleLabel.clicks(),
+            binding.scheduledTime.clicks(),
+        )
     }
     override val attachContactIntent by lazy {
         Observable.merge(binding.contact.clicks(), binding.contactLabel.clicks())
@@ -192,6 +199,9 @@ class ComposeActivity :
 
     private var cameraDestination: Uri? = null
     private var isSelection = false
+    private var plainOverflowIcon: Drawable? = null
+    private var frostOverflow = true
+    private var titleChevron = false
 
     private fun getSeekBarUpdater(): ObservableSubscribeProxy<Long> {
         return Observable.interval(500, TimeUnit.MILLISECONDS)
@@ -205,10 +215,12 @@ class ComposeActivity :
         super.onCreate(savedInstanceState)
         showBackButton(true)
         supportActionBar?.setDisplayShowTitleEnabled(false)
-        binding.toolbar.setNavigationIcon(R.drawable.ic_back_circle)
-        binding.toolbarTitle.setOnClickListener {
-            if (binding.toolbar.menu.findItem(R.id.info)?.isVisible == true) {
-                optionsItemIntent.onNext(R.id.info)
+        binding.toolbar.setNavigationIcon(R.drawable.thread_back_circle)
+        listOf(binding.toolbarAvatar, binding.toolbarTitle).forEach { view ->
+            view.setOnClickListener {
+                if (binding.toolbar.menu.findItem(R.id.info)?.isVisible == true) {
+                    optionsItemIntent.onNext(R.id.info)
+                }
             }
         }
         viewModel.bindView(this)
@@ -234,33 +246,26 @@ class ComposeActivity :
             .doOnNext {
                 binding.loading.setTint(it.theme)
 
+                binding.send.setBackgroundTint(it.theme)
+                binding.send.setTint(it.textPrimary)
+                binding.scheduledSend.setBackgroundTint(it.theme)
+                binding.scheduledSend.setTint(it.textPrimary)
+                binding.scheduledTitle.setBackgroundTint(it.theme)
+                binding.scheduledSeparator.setBackgroundTint(it.theme)
+
                 // entire attach menu
-                binding.attach.setBackgroundTint(getColorCompat(R.color.frost_surface))
-                binding.attach.setTint(resolveThemeColor(android.R.attr.textColorPrimary))
                 binding.contact.setBackgroundTint(it.theme)
                 binding.contact.setTint(it.textPrimary)
-                binding.contactLabel.setBackgroundTint(it.theme)
-                binding.contactLabel.setTint(it.textPrimary)
                 binding.schedule.setBackgroundTint(it.theme)
                 binding.schedule.setTint(it.textPrimary)
-                binding.scheduleLabel.setBackgroundTint(it.theme)
-                binding.scheduleLabel.setTint(it.textPrimary)
                 binding.attachAFileIcon.setBackgroundTint(it.theme)
                 binding.attachAFileIcon.setTint(it.textPrimary)
-                binding.attachAFileLabel.setBackgroundTint(it.theme)
-                binding.attachAFileLabel.setTint(it.textPrimary)
                 binding.attachAnAudioMessageIcon.setBackgroundTint(it.theme)
                 binding.attachAnAudioMessageIcon.setTint(it.textPrimary)
-                binding.attachAnAudioMessageLabel.setBackgroundTint(it.theme)
-                binding.attachAnAudioMessageLabel.setTint(it.textPrimary)
                 binding.gallery.setBackgroundTint(it.theme)
                 binding.gallery.setTint(it.textPrimary)
-                binding.galleryLabel.setBackgroundTint(it.theme)
-                binding.galleryLabel.setTint(it.textPrimary)
                 binding.camera.setBackgroundTint(it.theme)
                 binding.camera.setTint(it.textPrimary)
-                binding.cameraLabel.setBackgroundTint(it.theme)
-                binding.cameraLabel.setTint(it.textPrimary)
 
                 // audio message recording
                 binding.audioMsgRecord.setColor(it.theme)
@@ -382,6 +387,12 @@ class ComposeActivity :
         disposables.add(messageLongPressIntent.subscribe { payload -> showReactionSheet(payload) })
     }
 
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        plainOverflowIcon = binding.toolbar.overflowIcon
+        showOverflowIcon()
+    }
+
     override fun onStart() {
         super.onStart()
         activityVisibleIntent.onNext(true)
@@ -440,6 +451,22 @@ class ComposeActivity :
         binding.chips.setVisible(state.editingMode)
         binding.composeBar.setVisible(!state.loading)
 
+        val browsing = !state.editingMode && state.selectedMessages == 0 && state.query.isEmpty()
+        if (browsing != frostOverflow) {
+            frostOverflow = browsing
+            if (plainOverflowIcon != null) showOverflowIcon()
+        }
+        val chevron = browsing && state.conversationtitle.isNotEmpty()
+        if (chevron != titleChevron) {
+            titleChevron = chevron
+            binding.toolbarTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                0,
+                0,
+                if (chevron) R.drawable.thread_ic_chevron_right else 0,
+                0,
+            )
+        }
+
         // Don't set the adapters unless needed
         if (state.editingMode && binding.chips.adapter == null) binding.chips.adapter = chipsAdapter
 
@@ -464,7 +491,9 @@ class ComposeActivity :
         binding.toolbar.menu.findItem(R.id.react)?.isVisible =
             !state.editingMode && state.selectedMessagesCanReact
         binding.toolbar.menu.findItem(R.id.delete)?.isVisible =
-            !state.editingMode && ((state.selectedMessages > 0) || state.canSend)
+            !state.editingMode && state.selectedMessages > 0
+        binding.toolbar.menu.findItem(R.id.clearDraft)?.isVisible =
+            !state.editingMode && state.selectedMessages == 0 && state.canSend
         binding.toolbar.menu.findItem(R.id.forward)?.isVisible =
             !state.editingMode && state.selectedMessages == 1
         binding.toolbar.menu.findItem(R.id.show_status)?.isVisible =
@@ -787,11 +816,17 @@ class ComposeActivity :
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.compose, menu)
+        menu?.forEach { item ->
+            item.actionView?.let { view ->
+                TooltipCompat.setTooltipText(view, item.title)
+                view.setOnClickListener { optionsItemIntent.onNext(item.itemId) }
+            }
+        }
         return super.onCreateOptionsMenu(menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        optionsItemIntent.onNext(item.itemId)
+        optionsItemIntent.onNext(if (item.itemId == R.id.clearDraft) R.id.delete else item.itemId)
         return true
     }
 
@@ -867,6 +902,12 @@ class ComposeActivity :
         binding.message.requestFocus()
     }
 
+    private fun showOverflowIcon() {
+        binding.toolbar.overflowIcon =
+            if (frostOverflow) AppCompatResources.getDrawable(this, R.drawable.thread_more_circle)
+            else plainOverflowIcon
+    }
+
     private fun showReactionSheet(payload: MessageLongPress) {
         val view = layoutInflater.inflate(R.layout.reaction_sheet, null)
 
@@ -939,11 +980,15 @@ class ComposeActivity :
 
         // Measure popup content to calculate proper positioning
         view.measure(
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            View.MeasureSpec.makeMeasureSpec(
+                resources.displayMetrics.widthPixels - 32,
+                View.MeasureSpec.AT_MOST,
+            ),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
         val popupWidth = view.measuredWidth
         val popupHeight = view.measuredHeight
+        popup.width = popupWidth
 
         // Get anchor location and screen dimensions
         val location = IntArray(2)
