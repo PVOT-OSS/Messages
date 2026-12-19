@@ -22,7 +22,7 @@ data class SettingsState(
     val deliveryEnabled: Boolean = false,
     val unreadAtTopEnabled: Boolean = false,
     val signature: String = "",
-    val systemFontEnabled: Boolean = false,
+    val systemFontEnabled: Boolean = true,
     val splitSmsEnabled: Boolean = false,
     val stripUnicodeEnabled: Boolean = false,
     val mobileOnly: Boolean = false,
