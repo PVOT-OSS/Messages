@@ -5,33 +5,48 @@
 -->
 
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <group android:id="@+id/inbox_filter_group">
+    <group
+        android:id="@+id/inbox_filter_group"
+        android:checkableBehavior="single">
         <item
             android:id="@+id/inbox_filter_all"
-            android:icon="@drawable/inbox_menu_unchecked"
-            android:title="@string/main_filter_all" />
+            android:icon="@drawable/ic_message_black_24dp"
+            android:title="@string/app_name" />
 
         <item
-            android:id="@+id/inbox_filter_unread"
-            android:icon="@drawable/inbox_menu_unchecked"
-            android:title="@string/main_filter_unread" />
+            android:id="@+id/inbox_filter_unknown"
+            android:icon="@drawable/inbox_unknown_sender"
+            android:title="@string/inbox_view_unknown" />
 
         <item
             android:id="@+id/inbox_filter_archived"
-            android:icon="@drawable/inbox_menu_unchecked"
+            android:icon="@drawable/ic_archive_white_24dp"
             android:title="@string/drawer_archived" />
+    </group>
+
+    <group android:id="@+id/inbox_unread_group">
+        <item
+            android:id="@+id/inbox_filter_label"
+            android:enabled="false"
+            android:title="@string/inbox_filter_by" />
+
+        <item
+            android:id="@+id/inbox_filter_unread"
+            android:checkable="true"
+            android:icon="@drawable/ic_markunread_black_24dp"
+            android:title="@string/main_filter_unread" />
     </group>
 
     <group android:id="@+id/inbox_menu_group">
         <item
-            android:id="@+id/menu_backup"
-            android:icon="@drawable/ic_import_export_black_24dp"
-            android:title="@string/backup_title" />
-
-        <item
             android:id="@+id/menu_scheduled"
             android:icon="@drawable/ic_event_black_24dp"
             android:title="@string/drawer_scheduled" />
+
+        <item
+            android:id="@+id/menu_backup"
+            android:icon="@drawable/ic_import_export_black_24dp"
+            android:title="@string/backup_title" />
 
         <item
             android:id="@+id/menu_blocking"
