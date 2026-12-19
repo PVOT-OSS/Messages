@@ -138,12 +138,11 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginStart="12dp"
-        android:layout_marginEnd="8dp"
+        android:layout_marginEnd="12dp"
         android:layout_marginBottom="12dp"
-        android:background="@drawable/rounded_rectangle_22dp"
-        android:backgroundTint="?attr/bubbleColor"
+        android:background="@drawable/frost_pill"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/send"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/attach"
         app:layout_constraintTop_toTopOf="@id/scheduledCancel" />
 
@@ -235,7 +234,7 @@
         android:minHeight="44dp"
         android:paddingStart="16dp"
         android:paddingTop="12dp"
-        android:paddingEnd="16dp"
+        android:paddingEnd="4dp"
         android:paddingBottom="12dp"
         android:textColorHint="?android:attr/textColorTertiary"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
@@ -255,7 +254,7 @@
         android:src="@drawable/ic_sim_card_black_24dp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
-        app:layout_constraintEnd_toEndOf="@id/messageBackground"
+        app:layout_constraintEnd_toStartOf="@id/send"
         app:tint="?android:attr/textColorPrimary" />
 
     <org.prauga.messages.common.widget.QkTextView
@@ -290,14 +289,13 @@
         android:id="@+id/send"
         android:layout_width="44dp"
         android:layout_height="44dp"
-        android:layout_marginEnd="8dp"
         android:background="?android:attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/compose_send_cd"
         android:padding="10dp"
         android:src="@drawable/ic_send_black_24dp"
         android:visibility="invisible"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
-        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintEnd_toEndOf="@id/messageBackground"
         app:tint="?android:textColorSecondary"
         tools:visibility="visible" />
 
@@ -342,8 +340,10 @@
                 android:layout_height="52dp" />
 
             <org.prauga.messages.common.widget.QkTextView
-                android:layout_width="wrap_content"
                 android:id="@+id/toolbarTitle"
+                style="@style/ToolbarText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="-8dp"
                 android:background="@drawable/frost_pill"
                 android:gravity="center"
@@ -352,24 +352,24 @@
                 android:paddingTop="4dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="4dp"
-                style="@style/ToolbarText"
+                android:textDirection="ltr"
                 android:textStyle="bold"
                 app:textSize="primary"
-                android:layout_height="wrap_content"
-                android:textDirection="ltr"
                 tools:text="Moez Bhatti" />
 
             <org.prauga.messages.common.widget.QkTextView
+                android:id="@+id/toolbarSubtitle"
+                style="@style/ToolbarText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:gravity="center"
-                android:id="@+id/toolbarSubtitle"
-                style="@style/ToolbarText"
                 android:textColor="?android:attr/textColorTertiary"
                 android:visibility="gone"
                 app:textSize="secondary"
                 tools:text="3 of 9 results" />
+
+        </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/chips"
@@ -380,15 +380,13 @@
             android:scrollbars="vertical"
             tools:visibility="gone" />
 
-        </LinearLayout>
-
     </androidx.appcompat.widget.Toolbar>
 
     <View
         android:id="@+id/titleBarShadow"
-        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="8dp"
+        android:visibility="gone"
         android:background="@drawable/ab_shadow"
         app:layout_constraintTop_toBottomOf="@id/toolbar" />
 
@@ -650,13 +648,12 @@
         android:id="@+id/recordAudioMsg"
         android:layout_width="44dp"
         android:layout_height="44dp"
-        android:layout_marginEnd="8dp"
         android:background="?android:attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/compose_record_audio_msg_cd"
         android:padding="8dp"
         android:src="@android:drawable/ic_btn_speak_now"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
-        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintEnd_toEndOf="@id/messageBackground"
         app:tint="?android:textColorSecondary" />
 
     <LinearLayout
