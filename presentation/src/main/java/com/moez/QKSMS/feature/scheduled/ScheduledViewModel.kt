@@ -20,6 +20,7 @@ import org.prauga.messages.common.util.ClipboardUtils
 import org.prauga.messages.interactor.DeleteScheduledMessages
 import org.prauga.messages.interactor.SendScheduledMessage
 import org.prauga.messages.manager.BillingManager
+import org.prauga.messages.manager.PermissionManager
 import org.prauga.messages.repository.ScheduledMessageRepository
 
 class ScheduledViewModel
@@ -29,6 +30,7 @@ constructor(
     billingManager: BillingManager,
     private val context: Context,
     private val navigator: Navigator,
+    private val permissionManager: PermissionManager,
     private val scheduledMessageRepo: ScheduledMessageRepository,
     private val sendScheduledMessageInteractor: SendScheduledMessage,
     private val deleteScheduledMessagesInteractor: DeleteScheduledMessages,
@@ -37,6 +39,7 @@ constructor(
         ScheduledState(
             scheduledMessages = scheduledMessageRepo.getScheduledMessages(),
             conversationId = conversationId,
+            exactAlarmsAllowed = permissionManager.hasExactAlarms(),
         )
     ) {
 
@@ -167,6 +170,15 @@ constructor(
 
         view.upgradeIntent.autoDispose(view.scope()).subscribe {
             navigator.showQksmsPlusActivity("schedule_fab")
+        }
+
+        view.activityResumedIntent
+            .map { permissionManager.hasExactAlarms() }
+            .autoDispose(view.scope())
+            .subscribe { allowed -> newState { copy(exactAlarmsAllowed = allowed) } }
+
+        view.exactAlarmsIntent.autoDispose(view.scope()).subscribe {
+            navigator.showExactAlarmsSettings()
         }
     }
 

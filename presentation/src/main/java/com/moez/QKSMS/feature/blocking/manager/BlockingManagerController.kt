@@ -21,6 +21,7 @@ import org.prauga.messages.R
 import org.prauga.messages.common.base.QkController
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.extensions.resolveThemeColor
+import org.prauga.messages.feature.settings.bindToolbarDivider
 import org.prauga.messages.injection.appComponent
 import org.prauga.messages.util.Preferences
 
@@ -74,6 +75,7 @@ class BlockingManagerController :
         presenter.bindIntents(this)
         setTitle(R.string.blocking_manager_title)
         showBackButton(true)
+        bindToolbarDivider(view)
     }
 
     override fun onActivityResumed(activity: Activity) {

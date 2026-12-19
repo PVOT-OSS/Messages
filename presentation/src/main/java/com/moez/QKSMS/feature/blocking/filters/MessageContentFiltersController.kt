@@ -27,6 +27,7 @@ import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.common.widget.PreferenceView
+import org.prauga.messages.feature.settings.bindToolbarDivider
 import org.prauga.messages.injection.appComponent
 import org.prauga.messages.model.MessageContentFilterData
 
@@ -59,6 +60,7 @@ class MessageContentFiltersController :
         presenter.bindIntents(this)
         setTitle(R.string.message_content_filters_title)
         showBackButton(true)
+        bindToolbarDivider(filters)
     }
 
     override fun onViewCreated() {

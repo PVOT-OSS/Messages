@@ -14,36 +14,41 @@
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         style="@style/Toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        app:layout_constrainedHeight="true"
-        app:layout_constraintHeight_max="140dp"
-        app:layout_constraintTop_toTopOf="parent">
+        android:layout_height="@dimen/shared_screens_top_bar_height"
+        app:buttonGravity="center_vertical"
+        app:contentInsetStart="0dp"
+        app:contentInsetStartWithNavigation="0dp">
 
-        <LinearLayout
-
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center_vertical"
-            android:orientation="vertical">
-
-            <org.prauga.messages.common.widget.QkTextView
-                android:id="@+id/toolbarTitle"
-                style="@style/ToolbarText"
-                android:layout_height="wrap_content"
-                android:textDirection="ltr"
-                tools:text="Moez Bhatti" />
-
-        </LinearLayout>
+        <org.prauga.messages.common.widget.QkTextView
+            android:id="@+id/toolbarTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            tools:text="@string/scheduled_title" />
 
     </androidx.appcompat.widget.Toolbar>
+
+    <View
+        android:id="@+id/toolbarDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="@dimen/shared_screens_gutter"
+        android:layout_marginEnd="@dimen/shared_screens_gutter"
+        android:alpha="0"
+        android:background="?android:attr/listDivider" />
 
     <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
         <androidx.core.widget.NestedScrollView
+            android:id="@+id/scheduledScroll"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             app:layout_behavior="@string/appbar_scrolling_view_behavior">
@@ -55,12 +60,58 @@
                 android:orientation="vertical">
 
                 <LinearLayout
+                    android:id="@+id/alarmHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/shared_screens_gutter"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="@dimen/shared_screens_gutter"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/frost_card"
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <org.prauga.messages.common.widget.QkTextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/shared_screens_alarm_hint_title"
+                        android:textAlignment="viewStart"
+                        android:textColor="?android:attr/textColorPrimary"
+                        android:textStyle="bold"
+                        app:textSize="primary" />
+
+                    <org.prauga.messages.common.widget.QkTextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/shared_screens_alarm_hint_text"
+                        android:textAlignment="viewStart"
+                        android:textColor="?android:attr/textColorSecondary"
+                        app:textSize="secondary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/alarmHintButton"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minHeight="44dp"
+                        android:text="@string/main_permission_allow"
+                        android:textAllCaps="false" />
+
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/empty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:paddingStart="24dp"
-                    android:paddingEnd="24dp">
+                    android:paddingStart="@dimen/bubble_gutter"
+                    android:paddingEnd="@dimen/bubble_gutter">
 
                     <org.prauga.messages.common.widget.QkTextView
                         style="@style/TextPrimary"
@@ -68,42 +119,66 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="@string/scheduled_empty_description"
+                        android:textAlignment="viewStart"
                         android:textColor="?android:attr/textColorSecondary" />
 
                     <Space
                         android:layout_width="match_parent"
-                        android:layout_height="56dp" />
+                        android:layout_height="40dp" />
 
                     <org.prauga.messages.common.widget.TightTextView
                         style="@style/ScheduledSampleTextStyle"
                         android:layout_gravity="end"
-                        android:text="@string/scheduled_empty_message_1" />
+                        android:background="@drawable/message_only"
+                        android:backgroundTint="@color/bubbleOutgoing"
+                        android:maxWidth="@dimen/bubble_max_width"
+                        android:minHeight="@dimen/bubble_min_height"
+                        android:paddingStart="@dimen/bubble_padding_horizontal"
+                        android:paddingTop="@dimen/bubble_padding_vertical"
+                        android:paddingEnd="@dimen/bubble_padding_horizontal"
+                        android:paddingBottom="@dimen/bubble_padding_vertical"
+                        android:text="@string/scheduled_empty_message_1"
+                        android:textColor="@color/bubbleOutgoingText" />
 
                     <org.prauga.messages.common.widget.TightTextView
                         android:id="@+id/sampleMessage"
                         style="@style/ScheduledSampleTextStyle"
-                        android:layout_marginTop="16dp"
-                        android:background="@drawable/rounded_rectangle_22dp"
+                        android:layout_gravity="start"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/message_only"
+                        android:backgroundTint="@color/bubble_incoming_fill"
+                        android:maxWidth="@dimen/bubble_max_width"
+                        android:minHeight="@dimen/bubble_min_height"
+                        android:paddingStart="@dimen/bubble_padding_horizontal"
+                        android:paddingTop="@dimen/bubble_padding_vertical"
+                        android:paddingEnd="@dimen/bubble_padding_horizontal"
+                        android:paddingBottom="@dimen/bubble_padding_vertical"
                         android:text="@string/scheduled_empty_message_2"
-                        tools:backgroundTint="@color/tools_theme"
-                        tools:textColor="@color/textPrimaryDark" />
+                        android:textColor="?android:attr/textColorPrimary" />
 
                     <org.prauga.messages.common.widget.TightTextView
                         style="@style/ScheduledSampleTextStyle"
                         android:layout_gravity="end"
-                        android:layout_marginTop="16dp"
-                        android:text="@string/scheduled_empty_message_3" />
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/shared_screens_scheduled_dashed"
+                        android:backgroundTint="@color/bubbleOutgoing"
+                        android:maxWidth="@dimen/bubble_max_width"
+                        android:minHeight="@dimen/bubble_min_height"
+                        android:paddingStart="@dimen/bubble_padding_horizontal"
+                        android:paddingTop="@dimen/bubble_padding_vertical"
+                        android:paddingEnd="@dimen/bubble_padding_horizontal"
+                        android:paddingBottom="@dimen/bubble_padding_vertical"
+                        android:text="@string/scheduled_empty_message_3"
+                        android:textColor="?android:attr/textColorPrimary" />
 
                     <org.prauga.messages.common.widget.QkTextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="end"
-                        android:layout_marginTop="8dp"
-                        android:layout_marginEnd="16dp"
+                        android:layout_marginTop="6dp"
                         android:gravity="end"
                         android:text="@string/scheduled_empty_message_3_timestamp"
                         android:textColor="?android:attr/textColorSecondary"
-                        android:textStyle="italic"
                         app:textSize="secondary" />
 
                     <Space
@@ -116,8 +191,9 @@
                     android:id="@+id/messages"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:clipToPadding="false"
                     android:paddingTop="8dp"
-                    android:paddingBottom="8dp"
+                    android:paddingBottom="@dimen/shared_screens_fab_list_padding"
                     app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                     tools:listitem="@layout/scheduled_message_list_item" />
 
@@ -125,17 +201,22 @@
 
         </androidx.core.widget.NestedScrollView>
 
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
+        <ImageView
             android:id="@+id/compose"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="@dimen/shared_screens_fab_size"
+            android:layout_height="@dimen/shared_screens_fab_size"
             android:layout_gravity="bottom|end"
-            android:layout_margin="16dp"
+            android:layout_marginEnd="@dimen/shared_screens_gutter"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/frost_circle"
             android:contentDescription="@string/scheduled_compose_cd"
+            android:elevation="6dp"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:padding="14dp"
+            android:scaleType="centerInside"
             android:src="@drawable/ic_schedule_send_black_24dp"
-            android:tint="@color/white"
-            android:visibility="visible"
-            tools:backgroundTint="@color/tools_theme" />
+            app:tint="?android:attr/textColorPrimary" />
 
         <LinearLayout
             android:id="@+id/upgrade"
@@ -169,12 +250,6 @@
                 app:textSize="primary" />
 
         </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_gravity="bottom"
-            android:background="?android:attr/divider" />
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 </LinearLayout>

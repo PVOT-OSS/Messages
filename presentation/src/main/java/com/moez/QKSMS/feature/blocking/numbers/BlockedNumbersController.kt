@@ -9,7 +9,6 @@ package org.prauga.messages.feature.blocking.numbers
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.ImageView
-import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.RecyclerView
 import com.jakewharton.rxbinding2.view.clicks
@@ -20,8 +19,7 @@ import javax.inject.Inject
 import org.prauga.messages.R
 import org.prauga.messages.common.base.QkController
 import org.prauga.messages.common.util.Colors
-import org.prauga.messages.common.util.extensions.setBackgroundTint
-import org.prauga.messages.common.util.extensions.setTint
+import org.prauga.messages.feature.settings.bindToolbarDivider
 import org.prauga.messages.injection.appComponent
 import org.prauga.messages.util.PhoneNumberUtils
 
@@ -35,7 +33,7 @@ class BlockedNumbersController :
 
     private lateinit var add: ImageView
     private lateinit var numbers: RecyclerView
-    private lateinit var empty: TextView
+    private lateinit var empty: View
 
     private val adapter = BlockedNumbersAdapter()
     private val saveAddressSubject: Subject<String> = PublishSubject.create()
@@ -51,6 +49,7 @@ class BlockedNumbersController :
         presenter.bindIntents(this)
         setTitle(R.string.blocked_numbers_title)
         showBackButton(true)
+        bindToolbarDivider(numbers)
     }
 
     override fun onViewCreated() {
@@ -62,8 +61,6 @@ class BlockedNumbersController :
         numbers = view.findViewById(R.id.numbers)
         empty = view.findViewById(R.id.empty)
 
-        add.setBackgroundTint(colors.theme().theme)
-        add.setTint(colors.theme().textPrimary)
         adapter.emptyView = empty
         numbers.adapter = adapter
     }

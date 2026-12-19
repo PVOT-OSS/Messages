@@ -8,17 +8,14 @@ package org.prauga.messages.feature.backup
 
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.Typeface
 import android.net.Uri
 import android.view.View
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.core.view.children
 import androidx.core.view.isVisible
 import com.jakewharton.rxbinding2.view.clicks
 import io.reactivex.Observable
@@ -29,12 +26,12 @@ import org.prauga.messages.R
 import org.prauga.messages.common.base.QkController
 import org.prauga.messages.common.util.QkActivityResultContracts
 import org.prauga.messages.common.util.extensions.getLabel
-import org.prauga.messages.common.util.extensions.setBackgroundTint
+import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.setNegativeButton
 import org.prauga.messages.common.util.extensions.setPositiveButton
 import org.prauga.messages.common.util.extensions.setShowing
-import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.common.widget.PreferenceView
+import org.prauga.messages.feature.settings.bindToolbarDivider
 import org.prauga.messages.injection.appComponent
 import org.prauga.messages.repository.BackupRepository
 
@@ -42,17 +39,14 @@ class BackupController : QkController<BackupView, BackupState, BackupPresenter>(
 
     @Inject override lateinit var presenter: BackupPresenter
 
-    private lateinit var linearLayout: LinearLayout
     private lateinit var location: PreferenceView
     private lateinit var restore: PreferenceView
     private lateinit var progress: View
-    private lateinit var progressIcon: ImageView
     private lateinit var progressTitle: TextView
     private lateinit var progressSummary: TextView
     private lateinit var progressBar: ProgressBar
     private lateinit var progressCancel: View
     private lateinit var fab: LinearLayout
-    private lateinit var fabIcon: ImageView
     private lateinit var fabLabel: TextView
 
     private val selectFolderCancelSubject: Subject<Unit> = PublishSubject.create()
@@ -137,6 +131,7 @@ class BackupController : QkController<BackupView, BackupState, BackupPresenter>(
         presenter.bindIntents(this)
         setTitle(R.string.backup_title)
         showBackButton(true)
+        bindToolbarDivider(view)
     }
 
     override fun onViewCreated() {
@@ -144,41 +139,29 @@ class BackupController : QkController<BackupView, BackupState, BackupPresenter>(
 
         val view = containerView ?: return
 
-        linearLayout = view.findViewById(R.id.linearLayout)
         location = view.findViewById(R.id.location)
         restore = view.findViewById(R.id.restore)
         progress = view.findViewById(R.id.progress)
-        progressIcon = view.findViewById(R.id.progressIcon)
         progressTitle = view.findViewById(R.id.progressTitle)
         progressSummary = view.findViewById(R.id.progressSummary)
         progressBar = view.findViewById(R.id.progressBar)
         progressCancel = view.findViewById(R.id.progressCancel)
         fab = view.findViewById(R.id.fab)
-        fabIcon = view.findViewById(R.id.fabIcon)
         fabLabel = view.findViewById(R.id.fabLabel)
 
         themedActivity?.colors?.theme()?.let { theme ->
             progressBar.indeterminateTintList = ColorStateList.valueOf(theme.theme)
             progressBar.progressTintList = ColorStateList.valueOf(theme.theme)
-            fab.setBackgroundTint(theme.theme)
-            fabIcon.setTint(theme.textPrimary)
-            fabLabel.setTextColor(theme.textPrimary)
         }
-
-        // Make the list titles bold
-        linearLayout.children
-            .mapNotNull { it as? PreferenceView }
-            .map { it.findViewById<TextView>(R.id.titleView) }
-            .forEach { it.setTypeface(it.typeface, Typeface.BOLD) }
     }
 
     override fun render(state: BackupState) {
         when {
             state.backupProgress.running -> {
-                progressIcon.setImageResource(R.drawable.ic_file_upload_black_24dp)
                 progressTitle.setText(R.string.backup_backing_up)
                 progressSummary.text = state.backupProgress.getLabel(activity!!)
                 progressSummary.isVisible = progressSummary.text.isNotEmpty()
+                tintSummary(state.backupProgress)
                 progressCancel.isVisible = false
                 val running = (state.backupProgress as? BackupRepository.Progress.Running)
                 progressBar.isVisible = state.backupProgress.indeterminate || running?.max ?: 0 > 0
@@ -190,11 +173,13 @@ class BackupController : QkController<BackupView, BackupState, BackupPresenter>(
             }
 
             state.restoreProgress.running -> {
-                progressIcon.setImageResource(R.drawable.ic_file_download_black_24dp)
                 progressTitle.setText(R.string.backup_restoring)
                 progressSummary.text = state.restoreProgress.getLabel(activity!!)
                 progressSummary.isVisible = progressSummary.text.isNotEmpty()
-                progressCancel.isVisible = true
+                tintSummary(state.restoreProgress)
+                progressCancel.isVisible =
+                    state.restoreProgress !is BackupRepository.Progress.Finished &&
+                        state.restoreProgress !is BackupRepository.Progress.Failed
                 val running = (state.restoreProgress as? BackupRepository.Progress.Running)
                 progressBar.isVisible = state.restoreProgress.indeterminate || running?.max ?: 0 > 0
                 progressBar.isIndeterminate = state.restoreProgress.indeterminate
@@ -219,12 +204,8 @@ class BackupController : QkController<BackupView, BackupState, BackupPresenter>(
 
         stopRestoreDialog.setShowing(state.showStopRestoreDialog)
 
-        fabIcon.setImageResource(
-            when (state.upgraded) {
-                true -> R.drawable.ic_file_upload_black_24dp
-                false -> R.drawable.ic_star_black_24dp
-            }
-        )
+        location.summary =
+            state.backupFolder.ifEmpty { activity?.getString(R.string.backup_location_summary) }
 
         fabLabel.setText(
             when (state.upgraded) {
@@ -232,6 +213,15 @@ class BackupController : QkController<BackupView, BackupState, BackupPresenter>(
                 false -> R.string.title_qksms_plus
             }
         )
+    }
+
+    private fun tintSummary(progress: BackupRepository.Progress) {
+        val color =
+            when (progress) {
+                is BackupRepository.Progress.Failed -> R.attr.colorError
+                else -> android.R.attr.textColorSecondary
+            }
+        activity?.resolveThemeColor(color)?.let { progressSummary.setTextColor(it) }
     }
 
     override fun setBackupLocationClicks(): Observable<*> = location.clicks()
