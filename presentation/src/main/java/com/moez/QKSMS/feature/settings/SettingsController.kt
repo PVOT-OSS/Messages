@@ -380,7 +380,6 @@ class SettingsController :
             }
         val picker =
             MaterialTimePicker.Builder()
-                .setTheme(R.style.shared_settings_time_picker)
                 .setTimeFormat(format)
                 .setHour(hour)
                 .setMinute(minute)

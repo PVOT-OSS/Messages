@@ -37,8 +37,5 @@
         <item name="android:layout_marginEnd">@dimen/shared_settings_gutter</item>
     </style>
 
-    <style name="shared_settings_time_picker" parent="ThemeOverlay.Material3.MaterialTimePicker">
-        <item name="colorSurfaceContainerHigh">@color/frost_surface</item>
-        <item name="shapeCornerSizeExtraLarge">24dp</item>
-    </style>
+    <color name="shared_settings_swipe_card">@color/bubbleIncomingLight</color>
 </resources>

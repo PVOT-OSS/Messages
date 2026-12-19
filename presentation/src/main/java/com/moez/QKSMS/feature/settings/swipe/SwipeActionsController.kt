@@ -9,6 +9,7 @@ package org.prauga.messages.feature.settings.swipe
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
@@ -24,6 +25,7 @@ import org.prauga.messages.common.QkDialog
 import org.prauga.messages.common.base.QkController
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.extensions.animateLayoutChanges
+import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.feature.settings.bindToolbarDivider
@@ -42,13 +44,14 @@ class SwipeActionsController :
     private lateinit var left: ConstraintLayout
     private lateinit var leftIcon: ImageView
     private lateinit var leftLabel: TextView
+    private lateinit var leftAlerts: ImageView
 
     /** Allows us to subscribe to [actionClicks] more than once */
     private val actionClicks: Subject<SwipeActionsView.Action> = PublishSubject.create()
 
     init {
         appComponent.inject(this)
-        layoutRes = R.layout.swipe_actions_controller
+        layoutRes = R.layout.shared_settings_swipe_actions
 
         actionsDialog.adapter.setData(R.array.settings_swipe_actions)
     }
@@ -64,12 +67,11 @@ class SwipeActionsController :
         left = view.findViewById(R.id.left)
         leftIcon = view.findViewById(R.id.leftIcon)
         leftLabel = view.findViewById(R.id.leftLabel)
+        leftAlerts = view.findViewById(R.id.leftAlerts)
 
         colors.theme().let { theme ->
-            rightIcon.setBackgroundTint(theme.theme)
-            rightIcon.setTint(theme.textPrimary)
-            leftIcon.setBackgroundTint(theme.theme)
-            leftIcon.setTint(theme.textPrimary)
+            leftAlerts.setBackgroundTint(theme.theme)
+            leftAlerts.setTint(theme.textPrimary)
         }
 
         right.postDelayed({ right.animateLayoutChanges = true }, 100)
@@ -102,12 +104,23 @@ class SwipeActionsController :
     }
 
     override fun render(state: SwipeActionsState) {
-        rightIcon.isVisible = state.rightIcon != 0
-        rightIcon.setImageResource(state.rightIcon)
+        rightIcon.showAction(state.rightIcon, state.rightDestructive)
         rightLabel.text = state.rightLabel
 
-        leftIcon.isVisible = state.leftIcon != 0
-        leftIcon.setImageResource(state.leftIcon)
+        leftIcon.showAction(state.leftIcon, state.leftDestructive)
         leftLabel.text = state.leftLabel
+    }
+
+    private fun ImageView.showAction(@DrawableRes icon: Int, destructive: Boolean) {
+        isVisible = icon != 0
+        setImageResource(icon)
+        if (destructive) {
+            setBackgroundTint(context.resolveThemeColor(R.attr.colorError))
+            setTint(context.resolveThemeColor(R.attr.colorOnError))
+        } else {
+            val theme = colors.theme()
+            setBackgroundTint(theme.theme)
+            setTint(theme.textPrimary)
+        }
     }
 }
