@@ -10,54 +10,48 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/vCardBackground"
     android:layout_width="wrap_content"
-    android:layout_height="wrap_content">
-
-<ImageView
-    android:id="@+id/vCardAvatar"
-    android:layout_width="24dp"
-    android:layout_height="24dp"
-    android:layout_gravity="center_vertical"
-    android:layout_marginStart="6dp"
-    android:src="@drawable/ic_person_black_24dp"
-    app:layout_constraintBottom_toBottomOf="parent"
-    app:layout_constraintStart_toStartOf="parent"
-    app:layout_constraintTop_toTopOf="parent"
-    app:tint="?android:attr/textColorSecondary" />
-
-<LinearLayout
-    android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:layout_marginTop="@dimen/bubble_gap"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    tools:background="@drawable/message_in_last"
+    tools:backgroundTint="@color/tools_theme">
 
-    <org.prauga.messages.common.widget.QkTextView
-        android:id="@+id/name"
+    <ImageView
+        android:id="@+id/vCardAvatar"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginEnd="10dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_person_black_24dp"
+        app:tint="?android:attr/textColorSecondary" />
+
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:paddingStart="12dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="12dp"
-        android:singleLine="true"
-        android:textColor="?android:attr/textColorPrimary"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@id/icon"
-        app:layout_constraintTop_toTopOf="parent"
-        app:textSize="primary"
-        tools:text="Person Name" />
+        android:orientation="vertical">
 
-    <org.prauga.messages.common.widget.QkTextView
-        android:id="@+id/label"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="8dp"
-        android:singleLine="true"
-        android:text="@string/compose_vcard_label"
-        android:textColor="?android:attr/textColorTertiary"
-        app:layout_constraintStart_toEndOf="@id/icon"
-        app:layout_constraintTop_toBottomOf="@id/filename"
-        app:textSize="secondary" />
-</LinearLayout>
+        <org.prauga.messages.common.widget.QkTextView
+            android:id="@+id/name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxWidth="@dimen/bubble_card_text_max_width"
+            android:singleLine="true"
+            android:textColor="?android:attr/textColorPrimary"
+            app:textSize="primary"
+            tools:text="Person Name" />
+
+        <org.prauga.messages.common.widget.QkTextView
+            android:id="@+id/label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxWidth="@dimen/bubble_card_text_max_width"
+            android:singleLine="true"
+            android:text="@string/compose_vcard_label"
+            android:textColor="?android:attr/textColorTertiary"
+            app:textSize="secondary" />
+
+    </LinearLayout>
 
 </LinearLayout>

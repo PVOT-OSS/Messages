@@ -59,7 +59,7 @@ class VCardBinder @Inject constructor(colors: Colors, private val context: Conte
                 binding.name.isVisible = displayName.isNotEmpty()
             }
 
-        if (!message.isMe()) {
+        if (message.isMe()) {
             binding.vCardBackground.setBackgroundTint(theme.theme)
             binding.vCardAvatar.setTint(theme.textPrimary)
             binding.name.setTextColor(theme.textPrimary)

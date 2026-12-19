@@ -39,19 +39,7 @@ class ImageBinder @Inject constructor(colors: Colors, private val context: Conte
         binding.video.setVisible(part.isVideo())
         holder.containerView.setOnClickListener { clicks.onNext(part.id) }
 
-        binding.thumbnail.bubbleStyle =
-            when {
-                !canGroupWithPrevious && canGroupWithNext ->
-                    if (message.isMe()) BubbleImageView.Style.OUT_FIRST
-                    else BubbleImageView.Style.IN_FIRST
-                canGroupWithPrevious && canGroupWithNext ->
-                    if (message.isMe()) BubbleImageView.Style.OUT_MIDDLE
-                    else BubbleImageView.Style.IN_MIDDLE
-                canGroupWithPrevious && !canGroupWithNext ->
-                    if (message.isMe()) BubbleImageView.Style.OUT_LAST
-                    else BubbleImageView.Style.IN_LAST
-                else -> BubbleImageView.Style.ONLY
-            }
+        binding.thumbnail.bubbleStyle = BubbleImageView.Style.ONLY
 
         GlideApp.with(context).load(part.getUri()).fitCenter().into(binding.thumbnail)
     }

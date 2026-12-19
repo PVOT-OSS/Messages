@@ -8,7 +8,6 @@ package org.prauga.messages.feature.compose
 
 import android.animation.ObjectAnimator
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
@@ -44,6 +43,7 @@ import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.DateFormatter
 import org.prauga.messages.common.util.TextViewStyler
 import org.prauga.messages.common.util.extensions.dpToPx
+import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setPadding
 import org.prauga.messages.common.util.extensions.setTint
@@ -104,6 +104,8 @@ constructor(
         override val reactions = binding.reactions
         override val reactionText = binding.reactionText
         val avatar = binding.avatar
+        val bubbleSender = binding.bubbleSender
+        val bubbleAvatarSpace = binding.bubbleAvatarSpace
     }
 
     // Wrapper for MessageListItemOutBinding
@@ -169,6 +171,12 @@ constructor(
     private val subs = subscriptionManager.activeSubscriptionInfoList
 
     var theme: Colors.Theme = colors.theme()
+        set(value) {
+            if (field == value) return
+
+            field = value
+            notifyDataSetChanged()
+        }
 
     private val audioState = AudioState()
 
@@ -178,10 +186,6 @@ constructor(
 
         return if (viewType == VIEW_TYPE_MESSAGE_OUT) {
             val binding = MessageListItemOutBinding.inflate(inflater, parent, false)
-            binding.cancelIcon.setTint(theme.theme)
-            binding.cancel.setTint(theme.theme)
-            binding.sendNowIcon.setTint(theme.theme)
-            binding.resendIcon.setTint(theme.theme)
             binding.body.hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
 
             // register recycler view with compose activity for context menus
@@ -254,17 +258,16 @@ constructor(
         val previous = if (position == 0) null else getItem(position - 1)
         val next = if (position == itemCount - 1) null else getItem(position + 1)
 
-        val theme =
-            when (message.isOutgoingMessage()) {
-                true -> colors.theme()
-                false -> colors.theme(contactCache[message.address])
-            }
-
         // Create binding wrapper based on view type
         val binding: MessageBinding =
             if (message.isMe()) {
                 val outBinding = MessageListItemOutBinding.bind(holder.containerView)
                 val wrapper = OutBindingWrapper(outBinding)
+
+                outBinding.cancelIcon.setTint(theme.theme)
+                wrapper.cancel.setTint(theme.theme)
+                wrapper.sendNowIcon.setTint(theme.theme)
+                wrapper.resendIcon.setTint(theme.theme)
 
                 // Bind outgoing-specific views
                 val isCancellable = message.isSending() && message.date > System.currentTimeMillis()
@@ -366,36 +369,32 @@ constructor(
 
         // Bind the grouping
         holder.containerView.setPadding(
-            bottom = if (canGroup(message, next)) 0 else 16.dpToPx(context)
+            bottom = if (canGroup(message, next)) 0 else 4.dpToPx(context)
         )
 
-        val isDarkMode =
-            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
-
         if (!message.isMe()) {
-            (binding as InBindingWrapper).avatar.apply {
-                val isGroupChat = (conversation?.recipients?.size ?: 0) > 1
+            val incoming = binding as InBindingWrapper
+            val isGroupChat = (conversation?.recipients?.size ?: 0) > 1
+            val sender = if (isGroupChat) contactCache[message.address] else null
+
+            incoming.avatar.apply {
                 if (isGroupChat) {
-                    setRecipient(contactCache[message.address])
+                    setRecipient(sender)
                     setVisible(!canGroup(message, next), View.INVISIBLE)
                 } else {
                     visibility = View.GONE
                 }
             }
+            incoming.bubbleAvatarSpace.setVisible(isGroupChat)
+            incoming.bubbleSender.apply {
+                text = sender?.getDisplayName()
+                setVisible(sender != null && !canGroup(message, previous))
+            }
 
-            val incomingBubbleColor =
-                if (isDarkMode) {
-                    context.getColor(R.color.bubbleIncomingDark)
-                } else {
-                    context.getColor(R.color.bubbleIncomingLight)
-                }
+            val themedContext = holder.containerView.context
+            val incomingBubbleColor = themedContext.resolveThemeColor(R.attr.bubbleColor)
             val incomingTextColor =
-                if (isDarkMode) {
-                    context.getColor(R.color.white)
-                } else {
-                    context.getColor(R.color.black)
-                }
+                themedContext.resolveThemeColor(android.R.attr.textColorPrimary)
 
             binding.body.apply {
                 setTextColor(incomingTextColor)
@@ -408,8 +407,8 @@ constructor(
                 }
             }
         } else {
-            val outgoingBubbleColor = context.getColor(R.color.bubbleOutgoing)
-            val outgoingTextColor = context.getColor(R.color.bubbleOutgoingText)
+            val outgoingBubbleColor = theme.theme
+            val outgoingTextColor = theme.textPrimary
 
             binding.body.apply {
                 setTextColor(outgoingTextColor)
@@ -489,7 +488,7 @@ constructor(
         // Bind the parts
         binding.parts.adapter =
             partsAdapterProvider.get().apply {
-                this.theme = theme
+                this.theme = this@MessagesAdapter.theme
                 setData(message, previous, next, holder, audioState)
                 contextMenuValue = message.id
                 clicks.subscribe(partClicks) // part clicks gets passed back to compose view model
@@ -513,22 +512,26 @@ constructor(
                     .joinToString("")
 
             binding.reactionText.text = uniqueEmojis
-            binding.reactions.setVisible(true)
-            makeRoomForEmojis(binding.reactions)
-        } else {
-            binding.reactions.setVisible(false)
         }
+
+        binding.reactions.setVisible(hasReactions)
+        makeRoomForEmojis(binding.reactions, hasReactions)
     }
 
-    private fun makeRoomForEmojis(reactionsContainer: View) {
-        val paddingBottom = context.resources.getDimensionPixelSize(R.dimen.padding_reactions)
+    private fun makeRoomForEmojis(reactionsContainer: View, hasReactions: Boolean) {
+        val paddingTop =
+            when (hasReactions) {
+                true ->
+                    context.resources.getDimensionPixelSize(R.dimen.bubble_reaction_overhang)
+                false -> 0
+            }
 
-        (reactionsContainer.parent?.parent as? ViewGroup)?.let { parent ->
-            parent.setPadding(
-                parent.paddingLeft,
-                parent.paddingTop,
-                parent.paddingRight,
-                paddingBottom,
+        (reactionsContainer.parent as? ViewGroup)?.let { parent ->
+            parent.setPaddingRelative(
+                parent.paddingStart,
+                paddingTop,
+                parent.paddingEnd,
+                parent.paddingBottom,
             )
         }
     }
@@ -562,6 +565,15 @@ constructor(
                     else -> dateFormatter.getTimestamp(message.date)
                 }
 
+            val themedContext = holder.containerView.context
+            val statusColor = themedContext.resolveThemeColor(android.R.attr.textColorSecondary)
+            setTextColor(
+                when (message.isFailedMessage()) {
+                    true -> themedContext.resolveThemeColor(R.attr.colorError, statusColor)
+                    false -> statusColor
+                }
+            )
+
             val age = TimeUnit.MILLISECONDS.toMinutes(System.currentTimeMillis() - message.date)
 
             setVisible(
@@ -573,10 +585,6 @@ constructor(
                     message.isFailedMessage() -> true
                     bodyTextTruncated -> true
                     expanded[message.id] == false -> false
-                    ((conversation?.recipients?.size ?: 0) > 1) &&
-                        !message.isMe() &&
-                        next?.compareSender(message) != true -> true
-
                     (message.isDelivered() &&
                         (next?.isDelivered() != true) &&
                         (age <= BubbleUtils.TIMESTAMP_THRESHOLD)) -> true
