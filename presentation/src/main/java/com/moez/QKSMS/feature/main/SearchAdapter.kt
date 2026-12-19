@@ -37,6 +37,7 @@ constructor(
     companion object {
         private const val VIEW_TYPE_HEADER = 0
         private const val VIEW_TYPE_MESSAGE = 1
+        private val WHITESPACE = Regex("\\s+")
     }
 
     private val highlightColor: Int by lazy { colors.theme().highlight }
@@ -129,11 +130,9 @@ constructor(
         }
 
         fun bind(message: SearchItem.Message) {
-            binding.messageBody.text = highlightText(message.body, query)
-            // Use getConversationTimestamp for date (no time included)
-            binding.messageDate.text = dateFormatter.getConversationTimestamp(message.timestamp)
-            // Use getTimestamp for time only
-            binding.messageTime.text = dateFormatter.getTimestamp(message.timestamp)
+            val body = message.body.replace(WHITESPACE, " ")
+            binding.messageBody.text = highlightText(body, query)
+            binding.messageDate.text = dateFormatter.getMessageTimestamp(message.timestamp)
         }
     }
 
