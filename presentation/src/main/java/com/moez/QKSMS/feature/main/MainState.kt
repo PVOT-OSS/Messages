@@ -33,6 +33,7 @@ data class Inbox(
     val markRead: Boolean = false,
     val data: RealmResults<Conversation>? = null,
     val selected: Int = 0,
+    val pins: RealmResults<Conversation>? = null,
 ) : MainPage()
 
 data class Searching(

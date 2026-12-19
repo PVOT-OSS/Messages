@@ -26,10 +26,17 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mockStatic
+import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.prauga.messages.interactor.MarkArchived
+import org.prauga.messages.interactor.MarkPinned
+import org.prauga.messages.interactor.MarkUnarchived
+import org.prauga.messages.interactor.MarkUnpinned
 import org.prauga.messages.manager.BillingManager
 import org.prauga.messages.manager.ChangelogManager
 import org.prauga.messages.manager.RatingManager
@@ -60,7 +67,7 @@ class MainViewModelTest {
         override val conversationsSelectedIntent = PublishSubject.create<List<Long>>()
         override val confirmDeleteIntent = PublishSubject.create<List<Long>>()
         override val renameConversationIntent = PublishSubject.create<String>()
-        override val swipeConversationIntent = PublishSubject.create<Pair<Long, Int>>()
+        override val swipeConversationIntent = PublishSubject.create<Pair<Long, RowAction>>()
         override val changelogMoreIntent = PublishSubject.create<Unit>()
         override val undoArchiveIntent = PublishSubject.create<Unit>()
         override val snackbarButtonIntent = PublishSubject.create<Unit>()
@@ -101,8 +108,13 @@ class MainViewModelTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val conversationRepo: ConversationRepository = mock()
+    private val markArchived: MarkArchived = mock()
+    private val markPinned: MarkPinned = mock()
+    private val markUnarchived: MarkUnarchived = mock()
+    private val markUnpinned: MarkUnpinned = mock()
     private val view = TestView()
     private lateinit var realm: MockedStatic<Realm>
+    private lateinit var prefs: Preferences
 
     private val state
         get() = view.states.last()
@@ -114,7 +126,7 @@ class MainViewModelTest {
         realm.`when`<Realm> { Realm.getDefaultInstance() }.thenReturn(realmInstance)
 
         val sharedPrefs = context.getSharedPreferences("main-test", 0)
-        val prefs = Preferences(context, RxSharedPreferences.create(sharedPrefs), sharedPrefs)
+        prefs = Preferences(context, RxSharedPreferences.create(sharedPrefs), sharedPrefs)
         val billingManager: BillingManager = mock()
         whenever(billingManager.upgradeStatus).thenReturn(Observable.empty())
         val ratingManager: RatingManager = mock()
@@ -128,6 +140,7 @@ class MainViewModelTest {
                     anyBoolean(),
                     anyBoolean(),
                     anyBoolean(),
+                    anyOrNull(),
                 )
             )
             .thenReturn(conversations)
@@ -143,11 +156,11 @@ class MainViewModelTest {
                 conversationRepo = conversationRepo,
                 messageRepo = mock(),
                 deleteConversations = mock(),
-                markArchived = mock(),
-                markPinned = mock(),
+                markArchived = markArchived,
+                markPinned = markPinned,
                 markRead = mock(),
-                markUnarchived = mock(),
-                markUnpinned = mock(),
+                markUnarchived = markUnarchived,
+                markUnpinned = markUnpinned,
                 markUnread = mock(),
                 speakThreads = mock(),
                 navigator = mock(),
@@ -192,8 +205,91 @@ class MainViewModelTest {
         onlyUnknownSenders: Boolean = false,
         count: Int = 1,
     ) {
+        val messages = !archived && !onlyUnread && !onlyUnknownSenders
         verify(conversationRepo, times(count))
-            .getConversations(false, archived, onlyUnread, onlyUnknownSenders)
+            .getConversations(
+                false,
+                archived,
+                onlyUnread,
+                onlyUnknownSenders,
+                false.takeIf { messages },
+            )
+    }
+
+    private fun verifyPinsLoaded(count: Int = 1) {
+        verify(conversationRepo, times(count)).getConversations(false, false, false, false, true)
+    }
+
+    private fun act(threadId: Long, action: RowAction) {
+        view.swipeConversationIntent.onNext(threadId to action)
+        idle()
+    }
+
+    @Test
+    fun givenMessages_thenPinnedConversationsAreLoadedApartFromTheList() {
+        val page = state.page as Inbox
+
+        assertTrue(page.pins != null)
+        verifyLoaded()
+        verifyPinsLoaded()
+    }
+
+    @Test
+    fun givenMessages_whenUnknownSendersPicked_thenPinnedConversationsStayInTheList() {
+        pick(MessageCategory.UNKNOWN)
+
+        assertEquals(null, (state.page as Inbox).pins)
+        verifyPinsLoaded()
+    }
+
+    @Test
+    fun givenMessages_whenUnreadToggled_thenPinnedConversationsStayInTheList() {
+        toggleUnread()
+
+        assertEquals(null, (state.page as Inbox).pins)
+        verifyLoaded(onlyUnread = true)
+    }
+
+    @Test
+    fun givenAConversation_whenAlertsHidden_thenItsNotificationsAreOff() {
+        act(THREAD_ID, RowAction.MUTE)
+
+        assertFalse(prefs.notifications(THREAD_ID).get())
+        assertTrue(prefs.notifications(OTHER_THREAD_ID).get())
+    }
+
+    @Test
+    fun givenHiddenAlerts_whenAlertsShown_thenItsNotificationsAreOn() {
+        act(THREAD_ID, RowAction.MUTE)
+
+        act(THREAD_ID, RowAction.UNMUTE)
+
+        assertTrue(prefs.notifications(THREAD_ID).get())
+    }
+
+    @Test
+    fun givenAConversation_whenPinnedFromARow_thenOnlyItIsPinned() {
+        act(THREAD_ID, RowAction.PIN)
+
+        verify(markPinned).execute(eq(listOf(THREAD_ID)), any())
+    }
+
+    @Test
+    fun givenAPin_whenUnpinned_thenOnlyItIsUnpinned() {
+        act(THREAD_ID, RowAction.UNPIN)
+
+        verify(markUnpinned).execute(eq(listOf(THREAD_ID)), any())
+    }
+
+    @Test
+    fun givenAnUnarchivedRow_whenUndone_thenItIsArchivedAgain() {
+        act(THREAD_ID, RowAction.UNARCHIVE)
+
+        view.undoArchiveIntent.onNext(Unit)
+        idle()
+
+        verify(markUnarchived).execute(eq(listOf(THREAD_ID)), any())
+        verify(markArchived).execute(eq(listOf(THREAD_ID)), any())
     }
 
     @Test
@@ -307,5 +403,10 @@ class MainViewModelTest {
         back()
 
         assertTrue(state.hasError)
+    }
+
+    private companion object {
+        const val THREAD_ID = 5L
+        const val OTHER_THREAD_ID = 6L
     }
 }

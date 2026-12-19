@@ -13,6 +13,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.ImageView
 import androidx.core.text.buildSpannedString
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
@@ -21,20 +22,24 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.moez.QKSMS.common.widget.FastScrollerView
 import io.reactivex.disposables.CompositeDisposable
+import io.reactivex.rxkotlin.Observables
 import io.reactivex.rxkotlin.plusAssign
 import javax.inject.Inject
 import org.prauga.messages.R
 import org.prauga.messages.common.Navigator
+import org.prauga.messages.common.base.QkBindingViewHolder
 import org.prauga.messages.common.base.QkRealmAdapter
-import org.prauga.messages.common.base.QkViewHolder
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.DateFormatter
 import org.prauga.messages.common.util.extensions.resolveThemeColor
+import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.databinding.ConversationListItemBinding
+import org.prauga.messages.feature.main.RowAction
 import org.prauga.messages.model.Conversation
 import org.prauga.messages.model.Message
 import org.prauga.messages.repository.ScheduledMessageRepository
+import org.prauga.messages.util.Preferences
 
 class ConversationsAdapter
 @Inject
@@ -42,13 +47,20 @@ constructor(
     private val colors: Colors,
     private val context: Context,
     private val dateFormatter: DateFormatter,
+    private val prefs: Preferences,
     private val scheduledMessageRepo: ScheduledMessageRepository,
     private val navigator: Navigator,
-) : QkRealmAdapter<Conversation, QkViewHolder>(), FastScrollerView.SectionTitleProvider {
+) :
+    QkRealmAdapter<Conversation, QkBindingViewHolder<ConversationListItemBinding>>(),
+    FastScrollerView.SectionTitleProvider {
     private val disposables = CompositeDisposable()
     private val selectionWatch = CompositeDisposable()
     private var scheduledConversations = emptySet<Long>()
     private var selectedIds = emptyList<Long>()
+    private var swipeStart = prefs.swipeRight.get()
+    private var swipeEnd = prefs.swipeLeft.get()
+
+    var onAction: ((View, Long, RowAction) -> Unit)? = null
 
     var selecting = false
         set(value) {
@@ -56,6 +68,20 @@ constructor(
             val wasShowing = showChecks
             field = value
             if (showChecks != wasShowing) notifyItemRangeChanged(0, itemCount)
+        }
+
+    var archived = false
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyItemRangeChanged(0, itemCount)
+        }
+
+    var editingPins = false
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyItemRangeChanged(0, itemCount)
         }
 
     val selectedConversations: List<Long>
@@ -76,9 +102,13 @@ constructor(
             }
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): QkViewHolder {
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int,
+    ): QkBindingViewHolder<ConversationListItemBinding> {
         val layoutInflater = LayoutInflater.from(parent.context)
         val binding = ConversationListItemBinding.inflate(layoutInflater, parent, false)
+        val holder = QkBindingViewHolder(binding)
 
         binding.title.setTypeface(binding.title.typeface, Typeface.BOLD)
         binding.snippet.setTag(R.id.snippet, binding.snippet.typeface)
@@ -113,32 +143,59 @@ constructor(
             },
         )
 
-        return QkViewHolder(binding.root).apply {
-            binding.root.setOnClickListener {
-                val conversation = getItem(adapterPosition) ?: return@setOnClickListener
-                when (toggleSelection(conversation.id, selecting)) {
-                    true -> binding.root.isActivated = isSelected(conversation.id)
-                    false -> navigator.showConversation(conversation.id)
-                }
-            }
-            binding.root.setOnLongClickListener {
-                val conversation = getItem(adapterPosition) ?: return@setOnLongClickListener true
-                toggleSelection(conversation.id)
-                binding.root.isActivated = isSelected(conversation.id)
-                true
+        binding.root.setOnClickListener {
+            val conversation = getItem(holder.bindingAdapterPosition) ?: return@setOnClickListener
+            when (toggleSelection(conversation.id, selecting)) {
+                true -> binding.root.isActivated = isSelected(conversation.id)
+                false -> navigator.showConversation(conversation.id)
             }
         }
+        binding.root.setOnLongClickListener {
+            if (editingPins) return@setOnLongClickListener true
+            val conversation =
+                getItem(holder.bindingAdapterPosition) ?: return@setOnLongClickListener true
+            toggleSelection(conversation.id)
+            binding.root.isActivated = isSelected(conversation.id)
+            true
+        }
+
+        binding.inboxPinButton.setTag(R.id.inbox_row_action, RowAction.PIN)
+        listOf(
+                binding.inboxSwipeStartButton,
+                binding.inboxSwipeAlerts,
+                binding.inboxSwipeAction,
+                binding.inboxPinButton,
+            )
+            .forEach { button ->
+                button.setOnClickListener {
+                    val conversation =
+                        getItem(holder.bindingAdapterPosition) ?: return@setOnClickListener
+                    val action =
+                        button.getTag(R.id.inbox_row_action) as? RowAction
+                            ?: return@setOnClickListener
+                    onAction?.invoke(button, conversation.id, action)
+                }
+            }
+
+        return holder
     }
 
-    override fun onBindViewHolder(holder: QkViewHolder, position: Int) {
+    override fun onBindViewHolder(
+        holder: QkBindingViewHolder<ConversationListItemBinding>,
+        position: Int,
+    ) {
         val conversation = getItem(position) ?: return
-        val binding = ConversationListItemBinding.bind(holder.containerView)
+        val binding = holder.binding
         val lastMessage = conversation.lastMessage
 
+        binding.inboxRowContent.animate().cancel()
+        binding.showSwipe(0f)
         holder.containerView.isActivated = isSelected(conversation.id)
 
         binding.selectCheck.isVisible = showChecks
-        binding.openChat.isVisible = !showChecks
+        binding.openChat.isVisible = !showChecks && !editingPins
+        binding.date.isVisible = !editingPins
+        binding.inboxPinButton.isVisible = editingPins
         binding.unread.setTint(colors.theme().theme)
 
         binding.avatars.recipients = conversation.recipients
@@ -162,9 +219,24 @@ constructor(
             if (conversation.draft.isNotEmpty()) Typeface.ITALIC else Typeface.NORMAL,
         )
 
+        val muted = !prefs.notifications(conversation.id).get()
         binding.failed.isVisible = lastMessage?.isFailedMessage() == true
         binding.scheduled.isVisible = conversation.id in scheduledConversations
         binding.pinned.isVisible = conversation.pinned
+        binding.inboxMuted.isVisible = muted
+
+        val swipes = !showChecks && !editingPins
+        val start = action(swipeStart, conversation).takeIf { swipes }
+        val alerts = (if (muted) RowAction.UNMUTE else RowAction.MUTE).takeIf { swipes }
+        val end = action(swipeEnd, conversation).takeIf { swipes }
+        bindButton(binding.inboxSwipeStartButton, start)
+        bindButton(binding.inboxSwipeAlerts, alerts)
+        bindButton(binding.inboxSwipeAction, end)
+        describeActions(
+            binding.root,
+            conversation.id,
+            if (editingPins) listOf(RowAction.PIN) else listOfNotNull(start, alerts, end),
+        )
 
         ViewCompat.setStateDescription(
             holder.containerView,
@@ -192,6 +264,25 @@ constructor(
                     scheduledConversations = ids
                     notifyItemRangeChanged(0, itemCount)
                 }
+
+        disposables +=
+            Observables.combineLatest(
+                    prefs.swipeRight.asObservable(),
+                    prefs.swipeLeft.asObservable(),
+                ) { right, left ->
+                    right to left
+                }
+                .subscribe { (right, left) ->
+                    if (right == swipeStart && left == swipeEnd) return@subscribe
+                    swipeStart = right
+                    swipeEnd = left
+                    notifyItemRangeChanged(0, itemCount, ROW_ACTIONS)
+                }
+
+        disposables +=
+            prefs.keyChanges
+                .filter { key -> key == ALERTS_KEY || threadOf(key) != null }
+                .subscribe { key -> refreshAlerts(threadOf(key)) }
     }
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
@@ -223,6 +314,73 @@ constructor(
         }
     }
 
+    private fun action(setting: Int, conversation: Conversation): RowAction? =
+        when (setting) {
+            Preferences.SWIPE_ACTION_ARCHIVE ->
+                if (archived) RowAction.UNARCHIVE else RowAction.ARCHIVE
+            Preferences.SWIPE_ACTION_DELETE -> RowAction.DELETE
+            Preferences.SWIPE_ACTION_BLOCK -> RowAction.BLOCK
+            Preferences.SWIPE_ACTION_CALL -> RowAction.CALL.takeIf { dialable(conversation) }
+            Preferences.SWIPE_ACTION_READ,
+            Preferences.SWIPE_ACTION_UNREAD ->
+                if (conversation.unread) RowAction.READ else RowAction.UNREAD
+            Preferences.SWIPE_ACTION_SPEAK -> RowAction.SPEAK
+            else -> null
+        }
+
+    private fun dialable(conversation: Conversation): Boolean {
+        val address = conversation.recipients.singleOrNull()?.address?.trim() ?: return false
+        return address.isNotEmpty() && address.none { char -> char.isLetter() } && '@' !in address
+    }
+
+    private fun bindButton(button: ImageView, action: RowAction?) {
+        button.setTag(R.id.inbox_row_action, action)
+        button.isVisible = action != null
+        if (action == null) return
+
+        val viewContext = button.context
+        val theme = colors.theme()
+        button.setImageResource(action.icon)
+        button.contentDescription = context.getString(action.label)
+        if (action.destructive) {
+            button.setBackgroundTint(viewContext.resolveThemeColor(R.attr.colorError))
+            button.setTint(viewContext.resolveThemeColor(R.attr.colorOnError))
+        } else {
+            button.setBackgroundTint(theme.theme)
+            button.setTint(theme.textPrimary)
+        }
+    }
+
+    private fun describeActions(row: View, threadId: Long, actions: List<RowAction>) {
+        (row.getTag(R.id.inbox_row_actions) as? IntArray)?.forEach { id ->
+            ViewCompat.removeAccessibilityAction(row, id)
+        }
+        val ids =
+            actions.map { action ->
+                ViewCompat.addAccessibilityAction(row, context.getString(action.label)) { view, _ ->
+                    onAction?.invoke(view, threadId, action)
+                    true
+                }
+            }
+        row.setTag(R.id.inbox_row_actions, ids.toIntArray())
+    }
+
+    private fun refreshAlerts(threadId: Long?) {
+        val conversations = data?.takeIf { it.isValid } ?: return
+        if (threadId == null) {
+            notifyItemRangeChanged(0, itemCount, ROW_ACTIONS)
+            return
+        }
+        val index = conversations.indexOfFirst { conversation -> conversation.id == threadId }
+        if (index >= 0) notifyItemChanged(index, ROW_ACTIONS)
+    }
+
+    private fun threadOf(key: String): Long? =
+        key.takeIf { it.startsWith(ALERTS_THREAD_PREFIX) }
+            ?.removePrefix(ALERTS_THREAD_PREFIX)
+            ?.takeIf { id -> id.isNotEmpty() && id.all { char -> char.isDigit() } }
+            ?.toLongOrNull()
+
     private fun mmsSummary(message: Message): String? =
         (listOf(message.getCleansedSubject()) + message.parts.mapNotNull { it.getSummary() })
             .map { part -> part.replace(WHITESPACE, " ").trim() }
@@ -232,5 +390,8 @@ constructor(
 
     private companion object {
         val WHITESPACE = Regex("\\s+")
+        const val ROW_ACTIONS = "row_actions"
+        const val ALERTS_KEY = "notifications"
+        const val ALERTS_THREAD_PREFIX = "notifications_"
     }
 }

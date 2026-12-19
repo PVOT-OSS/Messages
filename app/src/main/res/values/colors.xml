@@ -52,9 +52,6 @@
     <color name="avatar_view_color">#f0f0f0</color>
     <color name="avatar_icon_color">#6B5CEE</color>
 
-    <!-- Swipe action color -->
-    <color name="swipe_delete">#D70015</color>
-
     <!-- Compose Activity -->
     <color name="bubbleOutgoing">#34C759</color>
     <color name="bubbleOutgoingText">#FFFFFF</color>
