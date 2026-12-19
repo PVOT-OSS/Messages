@@ -11,8 +11,9 @@ import org.prauga.messages.common.base.QkAdapter
 import org.prauga.messages.common.base.QkBindingViewHolder
 import org.prauga.messages.databinding.ContactNumberListItemBinding
 import org.prauga.messages.model.PhoneNumber
+import org.prauga.messages.util.PhoneNumberUtils
 
-class PhoneNumberAdapter :
+class PhoneNumberAdapter(private val phoneNumberUtils: PhoneNumberUtils) :
     QkAdapter<PhoneNumber, QkBindingViewHolder<ContactNumberListItemBinding>>() {
 
     override fun onCreateViewHolder(
@@ -30,7 +31,7 @@ class PhoneNumberAdapter :
     ) {
         val number = getItem(position)
 
-        holder.binding.address.text = number.address
+        holder.binding.address.text = phoneNumberUtils.formatNumber(number.address)
         holder.binding.type.text = number.type
     }
 

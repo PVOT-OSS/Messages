@@ -26,7 +26,8 @@
         android:layout_marginStart="8dp"
         android:layout_weight="1"
         android:gravity="center_vertical"
-        tools:text="(123) 456-7890"
-        android:textDirection="ltr" />
+        android:textAlignment="viewStart"
+        android:textDirection="ltr"
+        tools:text="(123) 456-7890" />
 
 </LinearLayout>

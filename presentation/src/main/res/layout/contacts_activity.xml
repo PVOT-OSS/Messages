@@ -26,8 +26,46 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/toolbar"
-        tools:listitem="@layout/contact_list_item"
-        android:textDirection="ltr" />
+        tools:listitem="@layout/contact_list_item" />
+
+    <org.prauga.messages.common.widget.QkTextView
+        android:id="@+id/empty"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="32dp"
+        android:layout_marginTop="32dp"
+        android:layout_marginEnd="32dp"
+        android:gravity="center"
+        android:textColor="?android:attr/textColorSecondary"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbar"
+        app:textSize="primary"
+        tools:text="@string/inbox_search_empty_text"
+        tools:visibility="visible" />
+
+    <org.prauga.messages.common.widget.QkTextView
+        android:id="@+id/allowContacts"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="center"
+        android:minWidth="48dp"
+        android:minHeight="48dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="@string/main_permission_allow"
+        android:textStyle="bold"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/empty"
+        app:textColor="theme"
+        app:textSize="primary"
+        tools:textColor="@color/tools_theme"
+        tools:visibility="visible" />
 
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
@@ -51,7 +89,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="10dp"
                 android:layout_marginEnd="16dp"
                 android:minHeight="44dp">
 
@@ -66,8 +104,8 @@
                     android:gravity="center"
                     android:maxLines="1"
                     android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="17sp"
                     android:textStyle="bold"
-                    app:textSize="primary"
                     tools:text="@string/shortcut_compose_long_label" />
 
                 <ImageView
@@ -109,6 +147,20 @@
                     app:textSize="primary"
                     tools:text="To:" />
 
+                <org.prauga.messages.common.widget.QkTextView
+                    android:id="@+id/selected"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:ellipsize="end"
+                    android:maxWidth="@dimen/newmsg_selected_max_width"
+                    android:maxLines="1"
+                    android:visibility="gone"
+                    app:textSize="primary"
+                    tools:text="Zoya Khan,"
+                    tools:textColor="@color/tools_theme"
+                    tools:visibility="visible" />
+
                 <org.prauga.messages.common.widget.QkEditText
                     android:id="@+id/search"
                     style="@style/ToolbarText"
@@ -117,6 +169,7 @@
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:hint="@string/title_compose"
+                    android:imeOptions="flagNoExtractUi|actionDone"
                     android:inputType="textFilter|textNoSuggestions"
                     android:maxLines="1"
                     android:minHeight="44dp"
@@ -128,26 +181,6 @@
                     android:textColorHint="?android:attr/textColorTertiary"
                     app:textSize="primary"
                     tools:textSize="16sp" />
-
-<!--            <org.prauga.messages.common.widget.QkEditText-->
-<!--                android:id="@+id/search"-->
-<!--                android:layout_width="match_parent"-->
-<!--                android:layout_height="match_parent"-->
-<!--                android:layout_marginTop="8dp"-->
-<!--                android:layout_marginEnd="8dp"-->
-<!--                android:layout_marginBottom="8dp"-->
-<!--                android:background="@drawable/rounded_rectangle_24dp"-->
-<!--                android:backgroundTint="?attr/bubbleColor"-->
-<!--                android:hint="@string/title_compose"-->
-<!--                android:imeOptions="flagNoExtractUi"-->
-<!--                android:inputType="textFilter|textNoSuggestions"-->
-<!--                android:padding="8dp"-->
-<!--                android:paddingStart="16dp"-->
-<!--                android:paddingEnd="40dp"-->
-<!--                android:privateImeOptions="nm"-->
-<!--                android:textColor="?android:attr/textColorPrimary"-->
-<!--                android:textColorHint="?android:attr/textColorTertiary"-->
-<!--                app:textSize="primary" />-->
 
                 <ImageView
                     android:id="@+id/cancel"
@@ -165,11 +198,5 @@
         </LinearLayout>
 
     </androidx.appcompat.widget.Toolbar>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="?android:attr/divider"
-        app:layout_constraintBottom_toBottomOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

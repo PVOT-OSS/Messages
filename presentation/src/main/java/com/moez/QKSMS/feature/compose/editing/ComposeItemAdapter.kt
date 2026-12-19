@@ -21,14 +21,20 @@ import org.prauga.messages.common.base.QkViewHolder
 import org.prauga.messages.common.util.extensions.forwardTouches
 import org.prauga.messages.databinding.ContactListItemBinding
 import org.prauga.messages.extensions.associateByNotNull
+import org.prauga.messages.extensions.removeAccents
 import org.prauga.messages.model.Contact
 import org.prauga.messages.model.ContactGroup
 import org.prauga.messages.model.Conversation
 import org.prauga.messages.model.Recipient
 import org.prauga.messages.repository.ConversationRepository
+import org.prauga.messages.util.PhoneNumberUtils
 
-class ComposeItemAdapter @Inject constructor(private val conversationRepo: ConversationRepository) :
-    QkAdapter<ComposeItem, QkViewHolder>() {
+class ComposeItemAdapter
+@Inject
+constructor(
+    private val conversationRepo: ConversationRepository,
+    private val phoneNumberUtils: PhoneNumberUtils,
+) : QkAdapter<ComposeItem, QkViewHolder>() {
 
     val clicks: Subject<ComposeItem> = PublishSubject.create()
     val longClicks: Subject<ComposeItem> = PublishSubject.create()
@@ -42,12 +48,14 @@ class ComposeItemAdapter @Inject constructor(private val conversationRepo: Conve
             notifyDataSetChanged()
         }
 
+    var showIndex: Boolean = true
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): QkViewHolder {
         val layoutInflater = LayoutInflater.from(parent.context)
         val binding = ContactListItemBinding.inflate(layoutInflater, parent, false)
 
         binding.numbers.setRecycledViewPool(numbersViewPool)
-        binding.numbers.adapter = PhoneNumberAdapter()
+        binding.numbers.adapter = PhoneNumberAdapter(phoneNumberUtils)
         binding.numbers.forwardTouches(binding.root)
 
         return QkViewHolder(binding.root).apply {
@@ -106,9 +114,7 @@ class ComposeItemAdapter @Inject constructor(private val conversationRepo: Conve
 
         binding.subtitle.isVisible = conversation.recipients.size > 1 && conversation.name.isBlank()
         binding.subtitle.text =
-            conversation.recipients.joinToString(", ") { recipient ->
-                recipient.contact?.name ?: recipient.address
-            }
+            conversation.recipients.joinToString(", ") { recipient -> recipient.getDisplayName() }
         binding.subtitle.collapseEnabled = conversation.recipients.size > 1
 
         binding.numbers.isVisible = conversation.recipients.size == 1
@@ -158,14 +164,10 @@ class ComposeItemAdapter @Inject constructor(private val conversationRepo: Conve
     private fun bindPerson(holder: QkViewHolder, contact: Contact, prev: ComposeItem?) {
         val binding = ContactListItemBinding.bind(holder.containerView)
 
-        binding.index.isVisible = true
-        binding.index.text =
-            if (contact.name.getOrNull(0)?.isLetter() == true) contact.name[0].toString() else "#"
+        val index = indexLabel(contact.name)
+        binding.index.text = index
         binding.index.isVisible =
-            prev !is ComposeItem.Person ||
-                (contact.name[0].isLetter() &&
-                    !contact.name[0].equals(prev.value.name[0], ignoreCase = true)) ||
-                (!contact.name[0].isLetter() && prev.value.name[0].isLetter())
+            showIndex && (prev !is ComposeItem.Person || indexLabel(prev.value.name) != index)
 
         binding.icon.isVisible = false
 
@@ -177,6 +179,12 @@ class ComposeItemAdapter @Inject constructor(private val conversationRepo: Conve
 
         binding.numbers.isVisible = true
         (binding.numbers.adapter as PhoneNumberAdapter).data = contact.numbers
+    }
+
+    private fun indexLabel(name: String): String {
+        val first = name.firstOrNull()?.takeIf { it.isLetter() } ?: return "#"
+        val base = first.toString().removeAccents().firstOrNull() ?: first
+        return base.uppercaseChar().toString()
     }
 
     private fun createRecipient(contact: Contact): Recipient {
