@@ -75,4 +75,16 @@ class AvatarViewTest {
         assertEquals(54f, avatarInitialSize(100, 1), 0.01f)
         assertEquals(40f, avatarInitialSize(100, 2), 0.01f)
     }
+
+    @Test
+    fun givenABusinessSender_whenShaping_thenRoundedSquare() {
+        assertEquals(24f, avatarCornerRadius(100, business = true), 0.01f)
+        assertEquals(21.12f, avatarCornerRadius(88, business = true), 0.01f)
+    }
+
+    @Test
+    fun givenAPerson_whenShaping_thenCircle() {
+        assertEquals(50f, avatarCornerRadius(100, business = false), 0.01f)
+        assertEquals(14f, avatarCornerRadius(28, business = false), 0.01f)
+    }
 }

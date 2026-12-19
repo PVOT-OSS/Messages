@@ -6,6 +6,7 @@
 package org.prauga.messages.common.widget
 
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -24,11 +25,18 @@ class GroupAvatarView @JvmOverloads constructor(context: Context, attrs: Attribu
     private var layout: GroupAvatarViewBinding =
         GroupAvatarViewBinding.inflate(LayoutInflater.from(context), this)
 
+    private val ring: GradientDrawable? =
+        layout.avatar1Frame.background?.mutate() as? GradientDrawable
+
     var recipients: List<Recipient> = ArrayList()
         set(value) {
             field = value.sortedWith(compareByDescending { contact -> contact.contact?.lookupKey })
             updateView()
         }
+
+    init {
+        layout.avatar1Frame.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateRing() }
+    }
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -56,6 +64,15 @@ class GroupAvatarView @JvmOverloads constructor(context: Context, attrs: Attribu
 
         recipients.getOrNull(0).run(layout.avatar1::setRecipient)
         recipients.getOrNull(1).run(layout.avatar2::setRecipient)
+        updateRing()
+    }
+
+    private fun updateRing() {
+        val ring = ring ?: return
+        val radius = layout.avatar1.cornerRadius() + layout.avatar1Frame.paddingTop
+        if (ring.cornerRadius != radius) {
+            ring.cornerRadius = radius
+        }
     }
 
     private companion object {

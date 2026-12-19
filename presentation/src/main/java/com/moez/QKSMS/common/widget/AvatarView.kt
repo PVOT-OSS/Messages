@@ -28,7 +28,7 @@ import org.prauga.messages.util.GlideApp
 private const val SHORT_CODE_MAX_DIGITS = 6
 private const val SINGLE_INITIAL_SIZE = 0.54f
 private const val PAIRED_INITIALS_SIZE = 0.4f
-private const val BUSINESS_CORNER = 0.22f
+private const val BUSINESS_CORNER = 0.24f
 
 fun isBusinessSender(address: String, saved: Boolean): Boolean {
     if (saved || '@' in address) return false
@@ -59,6 +59,9 @@ fun avatarInitialSize(avatarSize: Int, count: Int): Float {
     val scale = if (count > 1) PAIRED_INITIALS_SIZE else SINGLE_INITIAL_SIZE
     return avatarSize * scale
 }
+
+fun avatarCornerRadius(size: Int, business: Boolean): Float =
+    if (business) size * BUSINESS_CORNER else size / 2f
 
 class AvatarView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     FrameLayout(context, attrs) {
@@ -193,8 +196,5 @@ class AvatarView @JvmOverloads constructor(context: Context, attrs: AttributeSet
         }
     }
 
-    private fun cornerRadius(): Float {
-        val size = min(width, height)
-        return if (business) size * BUSINESS_CORNER else size / 2f
-    }
+    fun cornerRadius(): Float = avatarCornerRadius(min(width, height), business)
 }
