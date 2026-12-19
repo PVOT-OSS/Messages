@@ -41,6 +41,8 @@ constructor(
     /** Setting the adapter allows us to animate back to the original position */
     var adapter: RecyclerView.Adapter<*>? = null
 
+    var swipeEnabled = true
+
     private val backgroundPaint = Paint()
     private val leftBackgroundPaint = Paint()
     private var rightAction = 0
@@ -79,6 +81,11 @@ constructor(
                 .subscribeOn(Schedulers.io())
                 .subscribe()
     }
+
+    override fun getSwipeDirs(
+        recyclerView: RecyclerView,
+        viewHolder: RecyclerView.ViewHolder,
+    ): Int = if (swipeEnabled) super.getSwipeDirs(recyclerView, viewHolder) else 0
 
     override fun onMove(
         recyclerView: RecyclerView,
@@ -180,6 +187,7 @@ constructor(
             }
 
         return res?.let(context.resources::getDrawable)
+            ?.mutate()
             ?.apply { setTint(tint) }
             ?.toBitmap(iconLength, iconLength)
     }

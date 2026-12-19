@@ -7,6 +7,7 @@
 <resources>
     <string name="inbox_edit">Edit</string>
     <string name="inbox_select_conversations">Select conversations</string>
+    <string name="inbox_deselect_all">Deselect all</string>
     <string name="inbox_view_unknown">Unknown senders</string>
     <string name="inbox_filter_by">Filter by</string>
     <string name="inbox_empty_title">No conversations</string>
@@ -15,11 +16,22 @@
     <string name="inbox_empty_unknown_text">Conversations with senders who are not in your contacts will appear here</string>
     <string name="inbox_empty_unknown_unread_text">Unread conversations with unknown senders will appear here</string>
     <string name="inbox_empty_archived_unread_text">Your unread archived conversations will appear here</string>
+    <string name="inbox_search_empty_query">No results for “%s”</string>
+    <string name="inbox_search_empty_hint">Check the spelling or try a different search.</string>
+    <string name="inbox_row_pinned">Pinned</string>
+    <string name="inbox_subtitle_pair">%1$s · %2$s</string>
+    <string name="inbox_state_pair">%1$s, %2$s</string>
+
+    <item name="inbox_menu_select_conversations" type="id" />
 
     <dimen name="inbox_top_bar_height">56dp</dimen>
     <dimen name="inbox_top_bar_title_max_size">22dp</dimen>
     <dimen name="inbox_top_bar_subtitle_max_size">15dp</dimen>
+    <dimen name="inbox_top_bar_title_gap">8dp</dimen>
     <dimen name="inbox_title_height">57dp</dimen>
+    <dimen name="inbox_bottom_bar_space">76dp</dimen>
+    <dimen name="inbox_bottom_bar_gap">12dp</dimen>
+    <dimen name="inbox_touch_target_extra">2dp</dimen>
     <dimen name="inbox_filter_menu_width">270dp</dimen>
     <dimen name="inbox_filter_menu_offset">8dp</dimen>
     <dimen name="inbox_filter_menu_elevation">8dp</dimen>

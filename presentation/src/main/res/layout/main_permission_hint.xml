@@ -5,55 +5,56 @@
      SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    app:cardBackgroundColor="@color/frost_surface"
+    app:cardCornerRadius="24dp"
+    app:cardElevation="0dp"
+    app:cardUseCompatPadding="false"
+    app:strokeColor="@color/frost_stroke"
+    app:strokeWidth="1dp">
 
-    <org.prauga.messages.common.widget.QkTextView
-        android:id="@+id/snackbarTitle"
-        android:layout_width="0dp"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:paddingTop="16dp"
-        android:textColor="?android:attr/textColorPrimary"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toTopOf="@id/snackbarMessage"
-        app:layout_constraintEnd_toStartOf="@id/snackbarButton"
-        app:layout_constraintHorizontal_bias="0"
-        app:layout_constraintStart_toStartOf="parent"
-        app:textSize="primary"
-        tools:text="Love texting again" />
+        android:orientation="vertical"
+        android:padding="16dp">
 
-    <org.prauga.messages.common.widget.QkTextView
-        android:id="@+id/snackbarMessage"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:paddingBottom="16dp"
-        android:textColor="?android:attr/textColorSecondary"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/snackbarButton"
-        app:layout_constraintHorizontal_bias="0"
-        app:layout_constraintStart_toStartOf="parent"
-        app:textSize="secondary"
-        tools:text="Make Messages your default SMS app" />
+        <org.prauga.messages.common.widget.QkTextView
+            android:id="@+id/snackbarTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAlignment="viewStart"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textStyle="bold"
+            app:textSize="primary"
+            tools:text="@string/main_permission_required" />
 
-    <org.prauga.messages.common.widget.QkTextView
-        android:id="@+id/snackbarButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="8dp"
-        android:background="?attr/selectableItemBackground"
-        android:padding="16dp"
-        android:textColor="@color/tools_theme"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="@id/snackbarMessage"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="@id/snackbarTitle"
-        app:textColor="theme"
-        app:textSize="secondary"
-        tools:text="Change" />
+        <org.prauga.messages.common.widget.QkTextView
+            android:id="@+id/snackbarMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textAlignment="viewStart"
+            android:textColor="?android:attr/textColorSecondary"
+            app:textSize="secondary"
+            tools:text="@string/main_permission_sms" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/snackbarButton"
+            style="@style/Widget.Material3.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="44dp"
+            android:textAllCaps="false"
+            tools:text="@string/main_permission_allow" />
+
+    </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

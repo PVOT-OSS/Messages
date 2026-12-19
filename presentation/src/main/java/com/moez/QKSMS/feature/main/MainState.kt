@@ -36,7 +36,11 @@ data class Inbox(
     val selected: Int = 0,
 ) : MainPage()
 
-data class Searching(val loading: Boolean = false, val data: List<SearchItem>? = null) : MainPage()
+data class Searching(
+    val loading: Boolean = false,
+    val data: List<SearchItem>? = null,
+    val query: String = "",
+) : MainPage()
 
 data class Archived(
     val addContact: Boolean = false,
