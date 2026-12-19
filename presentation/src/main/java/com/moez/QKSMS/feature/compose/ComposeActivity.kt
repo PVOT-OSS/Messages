@@ -67,6 +67,7 @@ import org.prauga.messages.common.base.Selection
 import org.prauga.messages.common.util.DateFormatter
 import org.prauga.messages.common.util.extensions.autoScrollToStart
 import org.prauga.messages.common.util.extensions.dpToPx
+import org.prauga.messages.common.util.extensions.getColorCompat
 import org.prauga.messages.common.util.extensions.hideKeyboard
 import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.scrapViews
@@ -98,8 +99,8 @@ class ComposeActivity :
     override val chipDeletedIntent: Subject<Recipient> by lazy { chipsAdapter.chipDeleted }
     override val menuReadyIntent: Observable<Unit> = menu.map { Unit }
     override val optionsItemIntent: Subject<Int> = PublishSubject.create()
-    override val contextItemIntent: Subject<MenuItem> = PublishSubject.create()
     private var avatarThreadId = -1L
+    override val contextItemIntent: Subject<MenuItem> = PublishSubject.create()
     override val scheduleAction: Subject<Boolean> = PublishSubject.create()
     override val sendAsGroupIntent by lazy { binding.sendAsGroupBackground.clicks() }
     override val messagePartClickIntent: Subject<Long> by lazy { messageAdapter.partClicks }
@@ -191,7 +192,6 @@ class ComposeActivity :
         AndroidInjection.inject(this)
         super.onCreate(savedInstanceState)
         showBackButton(true)
-        viewModel.bindView(this)
         supportActionBar?.setDisplayShowTitleEnabled(false)
         binding.toolbar.setNavigationIcon(R.drawable.ic_back_circle)
         binding.toolbarTitle.setOnClickListener {
@@ -199,6 +199,7 @@ class ComposeActivity :
                 optionsItemIntent.onNext(R.id.info)
             }
         }
+        viewModel.bindView(this)
 
         binding.contentView.layoutTransition =
             LayoutTransition().apply { disableTransitionType(LayoutTransition.CHANGING) }
@@ -222,8 +223,8 @@ class ComposeActivity :
                 binding.loading.setTint(it.theme)
 
                 // entire attach menu
-                binding.attach.setBackgroundTint(it.theme)
-                binding.attach.setTint(it.textPrimary)
+                binding.attach.setBackgroundTint(getColorCompat(R.color.frost_surface))
+                binding.attach.setTint(resolveThemeColor(android.R.attr.textColorPrimary))
                 binding.contact.setBackgroundTint(it.theme)
                 binding.contact.setTint(it.textPrimary)
                 binding.contactLabel.setBackgroundTint(it.theme)
