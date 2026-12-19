@@ -40,6 +40,9 @@
 
     <!-- Main Activity -->
 
+    <color name="avatar_gradient_top">#A9C1E1</color>
+    <color name="avatar_gradient_bottom">#7580B9</color>
+
     <color name="avatar_view_color">#45556c</color>
     <color name="avatar_icon_color">@android:color/white</color>
 
