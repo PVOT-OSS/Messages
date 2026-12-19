@@ -7,188 +7,314 @@
 package org.prauga.messages.feature.conversations
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.Rect
-import androidx.core.graphics.drawable.toBitmap
-import androidx.recyclerview.widget.ItemTouchHelper
+import android.view.MotionEvent
+import android.view.VelocityTracker
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.animation.DecelerateInterpolator
+import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
-import io.reactivex.disposables.CompositeDisposable
-import io.reactivex.rxkotlin.Observables
-import io.reactivex.rxkotlin.plusAssign
-import io.reactivex.schedulers.Schedulers
-import io.reactivex.subjects.PublishSubject
-import io.reactivex.subjects.Subject
 import javax.inject.Inject
-import kotlin.math.max
-import kotlin.math.min
+import kotlin.math.abs
 import org.prauga.messages.R
-import org.prauga.messages.common.util.Colors
-import org.prauga.messages.util.Preferences
+import org.prauga.messages.common.base.QkBindingViewHolder
+import org.prauga.messages.databinding.ConversationListItemBinding
 
-class ConversationItemTouchCallback
-@Inject
-constructor(
-    colors: Colors,
-    disposables: CompositeDisposable,
-    prefs: Preferences,
-    private val context: Context,
-) : ItemTouchHelper.SimpleCallback(0, 0) {
-
-    val swipes: Subject<Pair<Long, Int>> = PublishSubject.create()
-
-    /** Setting the adapter allows us to animate back to the original position */
-    var adapter: RecyclerView.Adapter<*>? = null
+class ConversationItemTouchCallback @Inject constructor(context: Context) :
+    RecyclerView.OnItemTouchListener {
 
     var swipeEnabled = true
+        set(value) {
+            if (field == value) return
+            field = value
+            if (!value) {
+                candidate = null
+                swallowTap = false
+                close(animate = false)
+            }
+        }
 
-    private val backgroundPaint = Paint()
-    private val leftBackgroundPaint = Paint()
-    private var rightAction = 0
-    private var swipeRightIcon: Bitmap? = null
-    private var leftAction = 0
-    private var swipeLeftIcon: Bitmap? = null
+    private val config = ViewConfiguration.get(context)
+    private val touchSlop = config.scaledTouchSlop
+    private val flingVelocity = config.scaledMinimumFlingVelocity * FLING_SCALE
+    private val gap = context.resources.getDimension(R.dimen.inbox_swipe_gap)
+    private val interpolator = DecelerateInterpolator()
+    private val bounds = Rect()
 
-    private val iconLength = context.resources.getDimensionPixelSize(R.dimen.icon_size_small)
+    private var recyclerView: RecyclerView? = null
+    private var velocity: VelocityTracker? = null
+    private var candidate: ConversationListItemBinding? = null
+    private var open: ConversationListItemBinding? = null
+    private var dragging = false
+    private var swallowTap = false
+    private var downX = 0f
+    private var downY = 0f
+    private var startX = 0f
 
-    init {
-        leftBackgroundPaint.color = context.resources.getColor(R.color.swipe_delete, null)
+    private val scrollListener =
+        object : RecyclerView.OnScrollListener() {
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                if (newState == RecyclerView.SCROLL_STATE_DRAGGING) close()
+            }
+        }
 
-        disposables +=
-            colors
-                .themeObservable()
-                .doOnNext { theme -> backgroundPaint.color = theme.theme }
-                .subscribeOn(Schedulers.io())
-                .subscribe()
-
-        disposables +=
-            Observables.combineLatest(
-                    prefs.swipeRight.asObservable(),
-                    prefs.swipeLeft.asObservable(),
-                    colors.themeObservable(),
-                ) { right, left, theme ->
-                    rightAction = right
-                    swipeRightIcon = iconForAction(right, theme.textPrimary)
-                    leftAction = left
-                    swipeLeftIcon = iconForAction(left, theme.textPrimary)
-                    setDefaultSwipeDirs(
-                        (if (right == Preferences.SWIPE_ACTION_NONE) 0
-                        else ItemTouchHelper.RIGHT) or
-                            (if (left == Preferences.SWIPE_ACTION_NONE) 0 else ItemTouchHelper.LEFT)
-                    )
-                }
-                .subscribeOn(Schedulers.io())
-                .subscribe()
+    fun attachToRecyclerView(view: RecyclerView?) {
+        if (recyclerView === view) return
+        recyclerView?.let { old ->
+            close(animate = false)
+            old.removeOnItemTouchListener(this)
+            old.removeOnScrollListener(scrollListener)
+        }
+        recyclerView = view
+        candidate = null
+        view?.addOnItemTouchListener(this)
+        view?.addOnScrollListener(scrollListener)
     }
 
-    override fun getSwipeDirs(
-        recyclerView: RecyclerView,
-        viewHolder: RecyclerView.ViewHolder,
-    ): Int = if (swipeEnabled) super.getSwipeDirs(recyclerView, viewHolder) else 0
+    fun close(animate: Boolean = true) {
+        val row = open ?: return
+        open = null
+        if (animate) {
+            settle(row, 0f)
+        } else {
+            row.inboxRowContent.animate().cancel()
+            row.showSwipe(0f)
+        }
+    }
 
-    override fun onMove(
-        recyclerView: RecyclerView,
-        viewHolder: RecyclerView.ViewHolder,
-        target: RecyclerView.ViewHolder,
-    ): Boolean {
+    override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                velocity?.recycle()
+                velocity = VelocityTracker.obtain().apply { addMovement(e) }
+                downX = e.x
+                downY = e.y
+                dragging = false
+                swallowTap = false
+                val touched = rowAt(rv, e.x, e.y)
+                val opened = open?.takeIf { row -> isOpen(row) }
+                candidate =
+                    when {
+                        !swipeEnabled -> null
+                        opened == null -> touched?.takeIf { row -> row.canSwipe() }
+                        touched === opened && onButton(opened, e) -> null
+                        touched === opened -> {
+                            swallowTap = true
+                            opened
+                        }
+                        else -> {
+                            swallowTap = true
+                            close()
+                            null
+                        }
+                    }
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                velocity?.addMovement(e)
+                val dx = e.x - downX
+                val dy = e.y - downY
+                if (abs(dx) > touchSlop || abs(dy) > touchSlop) swallowTap = false
+                val row = candidate ?: return false
+                if (abs(dy) > touchSlop && abs(dy) >= abs(dx)) {
+                    candidate = null
+                    return false
+                }
+                if (abs(dx) > touchSlop && abs(dx) > abs(dy)) {
+                    if (!isOpen(row) && !row.canSwipe(dx)) {
+                        candidate = null
+                        return false
+                    }
+                    startDrag(rv, row, e.x)
+                    return true
+                }
+            }
+
+            MotionEvent.ACTION_UP -> {
+                val swallow = swallowTap
+                endGesture()
+                if (swallow) {
+                    close()
+                    return true
+                }
+            }
+
+            MotionEvent.ACTION_CANCEL -> endGesture()
+        }
         return false
     }
 
-    override fun onChildDraw(
-        c: Canvas,
-        recyclerView: RecyclerView,
-        viewHolder: RecyclerView.ViewHolder,
-        dX: Float,
-        dY: Float,
-        actionState: Int,
-        isCurrentlyActive: Boolean,
-    ) {
-        if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE) {
-            val itemView = viewHolder.itemView
+    override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) {
+        val row = candidate ?: return
+        velocity?.addMovement(e)
+        when (e.actionMasked) {
+            MotionEvent.ACTION_MOVE -> row.showSwipe(clamp(row, startX + e.x - downX))
 
-            if (dX > 0) {
-                c.drawRect(
-                    itemView.left.toFloat(),
-                    itemView.top.toFloat(),
-                    dX,
-                    itemView.bottom.toFloat(),
-                    backgroundPaint,
-                )
-
-                swipeRightIcon?.let { icon ->
-                    val availablePx = dX.toInt() - iconLength
-                    if (availablePx > 0) {
-                        val src = Rect(0, 0, min(availablePx, icon.width), icon.height)
-                        val dstTop =
-                            itemView.top + (itemView.bottom - itemView.top - icon.height) / 2
-                        val dst =
-                            Rect(
-                                iconLength,
-                                dstTop,
-                                iconLength + src.width(),
-                                dstTop + src.height(),
-                            )
-                        c.drawBitmap(icon, src, dst, null)
-                    }
-                }
-            } else if (dX < 0) {
-                c.drawRect(
-                    itemView.right.toFloat() + dX,
-                    itemView.top.toFloat(),
-                    itemView.right.toFloat(),
-                    itemView.bottom.toFloat(),
-                    leftBackgroundPaint,
-                )
-
-                swipeLeftIcon?.let { icon ->
-                    val availablePx = -dX.toInt() - iconLength
-                    if (availablePx > 0) {
-                        val src = Rect(max(0, icon.width - availablePx), 0, icon.width, icon.height)
-                        val dstTop =
-                            itemView.top + (itemView.bottom - itemView.top - icon.height) / 2
-                        val dst =
-                            Rect(
-                                itemView.right - iconLength - src.width(),
-                                dstTop,
-                                itemView.right - iconLength,
-                                dstTop + src.height(),
-                            )
-                        c.drawBitmap(icon, src, dst, null)
-                    }
-                }
+            MotionEvent.ACTION_UP -> {
+                val speed =
+                    velocity?.run {
+                        computeCurrentVelocity(VELOCITY_UNITS)
+                        xVelocity
+                    } ?: 0f
+                endGesture()
+                release(row, speed)
             }
 
-            super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
+            MotionEvent.ACTION_CANCEL -> {
+                endGesture()
+                release(row, 0f)
+            }
         }
     }
 
-    override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
-        swipes.onNext(Pair(viewHolder.itemId, direction))
-
-        // This will trigger the animation back to neutral state
-        val action = if (direction == ItemTouchHelper.RIGHT) rightAction else leftAction
-        if (action != Preferences.SWIPE_ACTION_ARCHIVE) {
-            adapter?.notifyItemChanged(viewHolder.adapterPosition)
+    override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
+        if (disallowIntercept && !dragging) {
+            candidate = null
+            swallowTap = false
         }
     }
 
-    private fun iconForAction(action: Int, tint: Int): Bitmap? {
-        val res =
-            when (action) {
-                Preferences.SWIPE_ACTION_ARCHIVE -> R.drawable.ic_archive_white_24dp
-                Preferences.SWIPE_ACTION_DELETE -> R.drawable.ic_delete_white_24dp
-                Preferences.SWIPE_ACTION_BLOCK -> R.drawable.ic_block_white_24dp
-                Preferences.SWIPE_ACTION_CALL -> R.drawable.ic_call_white_24dp
-                Preferences.SWIPE_ACTION_READ -> R.drawable.ic_check_white_24dp
-                Preferences.SWIPE_ACTION_UNREAD -> R.drawable.ic_markunread_black_24dp
-                Preferences.SWIPE_ACTION_SPEAK -> R.drawable.ic_speaker_black_24dp
-                else -> null
+    private fun startDrag(rv: RecyclerView, row: ConversationListItemBinding, x: Float) {
+        dragging = true
+        swallowTap = false
+        open?.takeIf { opened -> opened !== row }?.let { close() }
+        row.inboxRowContent.animate().cancel()
+        downX = x
+        startX = row.inboxRowContent.translationX
+        rv.parent?.requestDisallowInterceptTouchEvent(true)
+    }
+
+    private fun endGesture() {
+        dragging = false
+        candidate = null
+        swallowTap = false
+        velocity?.recycle()
+        velocity = null
+    }
+
+    private fun release(row: ConversationListItemBinding, speed: Float) {
+        val sign = row.direction()
+        val offset = row.inboxRowContent.translationX * sign
+        if (offset == 0f) {
+            settle(row, 0f)
+            return
+        }
+
+        val end = offset < 0f
+        val reveal = (if (end) row.inboxSwipeEnd else row.inboxSwipeStart).width + gap
+        val target = (if (end) -reveal else reveal) * sign
+        val outermost =
+            if (end) row.outermostEnd() else row.inboxSwipeStartButton.takeIf { it.isVisible }
+
+        when {
+            outermost != null && abs(offset) >= row.root.width * FULL_SWIPE -> {
+                settle(row, target)
+                outermost.performClick()
             }
 
-        return res?.let(context.resources::getDrawable)
-            ?.mutate()
-            ?.apply { setTint(tint) }
-            ?.toBitmap(iconLength, iconLength)
+            abs(speed) > flingVelocity -> {
+                val opening = (speed * sign < 0f) == end
+                settle(row, if (opening) target else 0f)
+            }
+
+            else -> settle(row, if (abs(offset) > reveal / 2) target else 0f)
+        }
     }
+
+    private fun settle(row: ConversationListItemBinding, target: Float) {
+        if (target != 0f) {
+            open?.takeIf { opened -> opened !== row }?.let { close() }
+            open = row
+        } else if (open === row) {
+            open = null
+        }
+
+        val content = row.inboxRowContent
+        content.animate().cancel()
+        if (content.translationX == target) {
+            row.showSwipe(target)
+            return
+        }
+
+        content
+            .animate()
+            .translationX(target)
+            .setDuration(SETTLE_DURATION)
+            .setInterpolator(interpolator)
+            .setUpdateListener { row.showSwipe(content.translationX) }
+            .withEndAction { row.showSwipe(target) }
+            .start()
+    }
+
+    private fun clamp(row: ConversationListItemBinding, translation: Float): Float {
+        val sign = row.direction()
+        val width = row.root.width.toFloat()
+        val min = if (row.hasEnd()) -width else 0f
+        val max = if (row.hasStart()) width else 0f
+        return (translation * sign).coerceIn(min, max) * sign
+    }
+
+    private fun isOpen(row: ConversationListItemBinding) = row.inboxRowContent.translationX != 0f
+
+    private fun rowAt(rv: RecyclerView, x: Float, y: Float): ConversationListItemBinding? {
+        val child = rv.findChildViewUnder(x, y) ?: return null
+        val holder = rv.getChildViewHolder(child) as? QkBindingViewHolder<*> ?: return null
+        return holder.binding as? ConversationListItemBinding
+    }
+
+    private fun onButton(row: ConversationListItemBinding, e: MotionEvent): Boolean {
+        val buttons = listOf(row.inboxSwipeStartButton, row.inboxSwipeAlerts, row.inboxSwipeAction)
+        return buttons.any { button -> button.isShown && hits(row, button, e.x, e.y) }
+    }
+
+    private fun hits(row: ConversationListItemBinding, view: View, x: Float, y: Float): Boolean {
+        view.getDrawingRect(bounds)
+        row.root.offsetDescendantRectToMyCoords(view, bounds)
+        bounds.offset(row.root.left, row.root.top)
+        return bounds.contains(x.toInt(), y.toInt())
+    }
+
+    private fun ConversationListItemBinding.canSwipe(): Boolean = hasStart() || hasEnd()
+
+    private fun ConversationListItemBinding.canSwipe(dx: Float): Boolean =
+        if (dx * direction() > 0f) hasStart() else hasEnd()
+
+    private fun ConversationListItemBinding.hasStart(): Boolean = inboxSwipeStartButton.isVisible
+
+    private fun ConversationListItemBinding.hasEnd(): Boolean =
+        inboxSwipeAlerts.isVisible || inboxSwipeAction.isVisible
+
+    private fun ConversationListItemBinding.outermostEnd(): View? =
+        inboxSwipeAction.takeIf { it.isVisible } ?: inboxSwipeAlerts.takeIf { it.isVisible }
+
+    private companion object {
+        const val FULL_SWIPE = 0.6f
+        const val FLING_SCALE = 4
+        const val SETTLE_DURATION = 200L
+        const val VELOCITY_UNITS = 1000
+    }
+}
+
+internal fun ConversationListItemBinding.direction(): Float =
+    if (root.layoutDirection == View.LAYOUT_DIRECTION_RTL) -1f else 1f
+
+internal fun ConversationListItemBinding.showSwipe(translation: Float) {
+    val content = inboxRowContent
+    content.translationX = translation
+    val moved = translation != 0f
+    if (content.getTag(R.id.inbox_row_moved) != moved) {
+        content.setTag(R.id.inbox_row_moved, moved)
+        content.setBackgroundResource(
+            if (moved) R.drawable.inbox_swipe_card else R.drawable.conversation_item_background
+        )
+        divider.isInvisible = moved
+    }
+
+    val offset = translation * direction()
+    inboxSwipeStart.isInvisible = offset <= 0f
+    inboxSwipeEnd.isInvisible = offset >= 0f
+    val group = if (offset > 0f) inboxSwipeStart else inboxSwipeEnd
+    if (moved && group.width > 0) group.alpha = (abs(offset) / group.width).coerceAtMost(1f)
 }

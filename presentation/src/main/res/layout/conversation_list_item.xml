@@ -5,173 +5,269 @@
      SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/conversation_item_background"
-    android:gravity="center_vertical"
-    android:nextFocusRight="@+id/compose"
-    android:orientation="horizontal"
-    android:paddingStart="0dp"
-    android:paddingTop="0dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="0dp">
+    android:nextFocusRight="@+id/compose">
 
-    <ImageView
-        android:id="@+id/selectCheck"
-        android:layout_width="22dp"
-        android:layout_height="22dp"
-        android:layout_marginStart="16dp"
-        android:background="@drawable/inbox_select_circle"
-        android:importantForAccessibility="no"
-        android:padding="4dp"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@id/avatars"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/avatars"
-        app:srcCompat="@drawable/inbox_select_check"
-        tools:visibility="visible" />
-
-    <org.prauga.messages.common.widget.GroupAvatarView
-        android:id="@+id/avatars"
-        android:layout_width="53dp"
-        android:layout_height="53dp"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toEndOf="@id/selectCheck"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_goneMarginStart="22dp" />
-
-    <org.prauga.messages.common.widget.QkTextView
-        android:id="@+id/title"
-        style="@style/TextPrimary"
+    <LinearLayout
+        android:id="@+id/inboxSwipeStart"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="8dp"
-        android:ellipsize="end"
-        android:lines="1"
-        android:textDirection="ltr"
-        android:textStyle="bold"
-        app:layout_constrainedWidth="true"
-        app:layout_constraintEnd_toStartOf="@id/date"
-        app:layout_constraintHorizontal_bias="0"
-        app:layout_constraintStart_toEndOf="@id/avatars"
-        app:layout_constraintTop_toTopOf="parent"
-        tools:text="@tools:sample/full_names" />
+        android:layout_gravity="start|center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="0dp"
+        android:visibility="invisible">
 
-    <org.prauga.messages.common.widget.QkTextView
-        android:id="@+id/snippet"
-        style="@style/TextSecondary"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:layout_marginEnd="4dp"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:minLines="2"
-        app:layout_constraintEnd_toStartOf="@id/failed"
-        app:layout_constraintStart_toStartOf="@id/title"
-        app:layout_constraintTop_toBottomOf="@id/title"
-        app:layout_goneMarginEnd="0dp"
-        tools:text="@tools:sample/lorem/random" />
+        <ImageView
+            android:id="@+id/inboxSwipeStartButton"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/inbox_swipe_button"
+            android:foreground="@drawable/inbox_circle_ripple"
+            android:padding="10dp"
+            android:visibility="gone"
+            app:tint="@android:color/white"
+            tools:src="@drawable/inbox_menu_archived"
+            tools:visibility="visible" />
 
-    <ImageView
-        android:id="@+id/failed"
-        android:layout_width="20dp"
-        android:layout_height="16dp"
-        android:layout_marginTop="2dp"
-        android:contentDescription="@string/notification_message_failed_title"
-        android:paddingStart="4dp"
-        android:src="@drawable/ic_notification_failed"
-        android:visibility="gone"
-        app:layout_constraintEnd_toStartOf="@id/pinned"
-        app:layout_constraintTop_toTopOf="@id/snippet"
-        app:tint="?attr/colorError"
-        tools:visibility="visible" />
+    </LinearLayout>
 
-    <ImageView
-        android:id="@+id/pinned"
-        android:layout_width="20dp"
-        android:layout_height="16dp"
-        android:layout_marginTop="2dp"
-        android:contentDescription="@string/inbox_row_pinned"
-        android:paddingStart="4dp"
-        android:paddingTop="2dp"
-        android:src="@drawable/ic_baseline_push_pin_24"
-        android:visibility="gone"
-        app:layout_constraintEnd_toStartOf="@id/scheduled"
-        app:layout_constraintTop_toTopOf="@id/snippet"
-        app:tint="?android:attr/textColorTertiary"
-        tools:visibility="visible" />
-
-    <ImageView
-        android:id="@+id/scheduled"
-        android:layout_width="20dp"
-        android:layout_height="16dp"
-        android:layout_marginTop="2dp"
-        android:contentDescription="@string/scheduled_title"
-        android:paddingStart="4dp"
-        android:src="@drawable/ic_event_black_24dp"
-        android:visibility="gone"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="@id/snippet"
-        app:tint="?android:attr/textColorTertiary"
-        tools:visibility="visible" />
-
-    <ImageView
-        android:id="@+id/unread"
-        android:layout_width="11dp"
-        android:layout_height="11dp"
-        android:layout_marginEnd="4dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/circle"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@id/avatars"
-        app:layout_constraintEnd_toStartOf="@id/avatars"
-        app:layout_constraintTop_toTopOf="@id/avatars"
-        tools:tint="@color/tools_theme"
-        tools:visibility="visible" />
-
-    <org.prauga.messages.common.widget.QkTextView
-        android:id="@+id/date"
-        style="@style/TextSecondary"
+    <LinearLayout
+        android:id="@+id/inboxSwipeEnd"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="12dp"
-        android:lines="1"
-        app:layout_constraintBaseline_toBaselineOf="@id/title"
-        app:layout_constraintEnd_toStartOf="@id/openChat"
-        app:layout_goneMarginEnd="0dp"
-        tools:text="Oct 11" />
+        android:layout_gravity="end|center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="0dp"
+        android:paddingEnd="16dp"
+        android:visibility="invisible">
 
-    <ImageView
-        android:id="@+id/openChat"
-        android:layout_width="10dp"
-        android:layout_height="24dp"
-        android:importantForAccessibility="no"
-        android:scaleType="center"
-        android:src="@drawable/ic_arrow_right"
-        app:layout_constraintBottom_toBottomOf="@id/title"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="@id/title"
-        app:tint="?android:attr/textColorTertiary" />
+        <ImageView
+            android:id="@+id/inboxSwipeAlerts"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/inbox_swipe_button"
+            android:foreground="@drawable/inbox_circle_ripple"
+            android:padding="10dp"
+            android:visibility="gone"
+            app:tint="@android:color/white"
+            tools:src="@drawable/inbox_alerts_off"
+            tools:visibility="visible" />
 
-    <View
-        android:id="@+id/divider"
-        android:layout_width="0dp"
-        android:layout_height="1dp"
-        android:layout_marginTop="10dp"
-        android:background="?android:attr/listDivider"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="@id/title"
-        app:layout_constraintTop_toBottomOf="@id/snippet"
-        app:layout_constraintVertical_bias="1" />
+        <ImageView
+            android:id="@+id/inboxSwipeAction"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="@dimen/inbox_swipe_gap"
+            android:background="@drawable/inbox_swipe_button"
+            android:foreground="@drawable/inbox_circle_ripple"
+            android:padding="10dp"
+            android:visibility="gone"
+            app:tint="@android:color/white"
+            tools:src="@drawable/inbox_action_delete"
+            tools:visibility="visible" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    </LinearLayout>
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/inboxRowContent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/conversation_item_background"
+        android:paddingStart="0dp"
+        android:paddingTop="0dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="0dp">
+
+        <ImageView
+            android:id="@+id/selectCheck"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="16dp"
+            android:background="@drawable/inbox_select_circle"
+            android:importantForAccessibility="no"
+            android:padding="4dp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="@id/avatars"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/avatars"
+            app:srcCompat="@drawable/inbox_select_check"
+            tools:visibility="visible" />
+
+        <org.prauga.messages.common.widget.GroupAvatarView
+            android:id="@+id/avatars"
+            android:layout_width="53dp"
+            android:layout_height="53dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toEndOf="@id/selectCheck"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_goneMarginStart="22dp" />
+
+        <org.prauga.messages.common.widget.QkTextView
+            android:id="@+id/title"
+            style="@style/TextPrimary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="8dp"
+            android:ellipsize="end"
+            android:lines="1"
+            android:textDirection="ltr"
+            android:textStyle="bold"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintEnd_toStartOf="@id/date"
+            app:layout_constraintHorizontal_bias="0"
+            app:layout_constraintStart_toEndOf="@id/avatars"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="@tools:sample/full_names" />
+
+        <org.prauga.messages.common.widget.QkTextView
+            android:id="@+id/snippet"
+            style="@style/TextSecondary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:layout_marginEnd="4dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:minLines="2"
+            app:layout_constraintEnd_toStartOf="@id/failed"
+            app:layout_constraintStart_toStartOf="@id/title"
+            app:layout_constraintTop_toBottomOf="@id/title"
+            app:layout_goneMarginEnd="0dp"
+            tools:text="@tools:sample/lorem/random" />
+
+        <ImageView
+            android:id="@+id/failed"
+            android:layout_width="20dp"
+            android:layout_height="16dp"
+            android:layout_marginTop="2dp"
+            android:contentDescription="@string/notification_message_failed_title"
+            android:paddingStart="4dp"
+            android:src="@drawable/ic_notification_failed"
+            android:visibility="gone"
+            app:layout_constraintEnd_toStartOf="@id/pinned"
+            app:layout_constraintTop_toTopOf="@id/snippet"
+            app:tint="?attr/colorError"
+            tools:visibility="visible" />
+
+        <ImageView
+            android:id="@+id/pinned"
+            android:layout_width="20dp"
+            android:layout_height="16dp"
+            android:layout_marginTop="2dp"
+            android:contentDescription="@string/inbox_row_pinned"
+            android:paddingStart="4dp"
+            android:paddingTop="2dp"
+            android:src="@drawable/ic_baseline_push_pin_24"
+            android:visibility="gone"
+            app:layout_constraintEnd_toStartOf="@id/scheduled"
+            app:layout_constraintTop_toTopOf="@id/snippet"
+            app:tint="?android:attr/textColorTertiary"
+            tools:visibility="visible" />
+
+        <ImageView
+            android:id="@+id/scheduled"
+            android:layout_width="20dp"
+            android:layout_height="16dp"
+            android:layout_marginTop="2dp"
+            android:contentDescription="@string/scheduled_title"
+            android:paddingStart="4dp"
+            android:src="@drawable/ic_event_black_24dp"
+            android:visibility="gone"
+            app:layout_constraintEnd_toStartOf="@id/inboxMuted"
+            app:layout_constraintTop_toTopOf="@id/snippet"
+            app:tint="?android:attr/textColorTertiary"
+            tools:visibility="visible" />
+
+        <ImageView
+            android:id="@+id/inboxMuted"
+            android:layout_width="20dp"
+            android:layout_height="16dp"
+            android:layout_marginTop="2dp"
+            android:contentDescription="@string/inbox_alerts_hidden"
+            android:paddingStart="4dp"
+            android:src="@drawable/inbox_alerts_off"
+            android:visibility="gone"
+            app:layout_constraintEnd_toStartOf="@id/inboxPinButton"
+            app:layout_constraintTop_toTopOf="@id/snippet"
+            app:tint="?android:attr/textColorTertiary"
+            tools:visibility="visible" />
+
+        <ImageView
+            android:id="@+id/unread"
+            android:layout_width="11dp"
+            android:layout_height="11dp"
+            android:layout_marginEnd="4dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/circle"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="@id/avatars"
+            app:layout_constraintEnd_toStartOf="@id/avatars"
+            app:layout_constraintTop_toTopOf="@id/avatars"
+            tools:tint="@color/tools_theme"
+            tools:visibility="visible" />
+
+        <org.prauga.messages.common.widget.QkTextView
+            android:id="@+id/date"
+            style="@style/TextSecondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="12dp"
+            android:lines="1"
+            app:layout_constraintBaseline_toBaselineOf="@id/title"
+            app:layout_constraintEnd_toStartOf="@id/openChat"
+            app:layout_goneMarginEnd="0dp"
+            tools:text="Oct 11" />
+
+        <ImageView
+            android:id="@+id/openChat"
+            android:layout_width="10dp"
+            android:layout_height="24dp"
+            android:importantForAccessibility="no"
+            android:scaleType="center"
+            android:src="@drawable/ic_arrow_right"
+            app:layout_constraintBottom_toBottomOf="@id/title"
+            app:layout_constraintEnd_toStartOf="@id/inboxPinButton"
+            app:layout_constraintTop_toTopOf="@id/title"
+            app:tint="?android:attr/textColorTertiary" />
+
+        <ImageView
+            android:id="@+id/inboxPinButton"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/inbox_pin_button"
+            android:contentDescription="@string/main_menu_pin"
+            android:foreground="@drawable/inbox_circle_ripple"
+            android:padding="10dp"
+            android:src="@drawable/inbox_menu_pin"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="@android:color/white"
+            tools:visibility="visible" />
+
+        <View
+            android:id="@+id/divider"
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_marginTop="10dp"
+            android:background="?android:attr/listDivider"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="@id/title"
+            app:layout_constraintTop_toBottomOf="@id/snippet"
+            app:layout_constraintVertical_bias="1" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</FrameLayout>

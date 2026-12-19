@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingBottom="8dp">
+
+    <FrameLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content">
+
+        <org.prauga.messages.common.widget.GroupAvatarView
+            android:id="@+id/inboxPinAvatar"
+            android:layout_width="@dimen/inbox_pin_avatar_size"
+            android:layout_height="@dimen/inbox_pin_avatar_size"
+            android:layout_margin="12dp"
+            android:importantForAccessibility="no" />
+
+        <ImageView
+            android:id="@+id/inboxPinUnread"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="8dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/circle"
+            android:visibility="gone"
+            tools:tint="@color/tools_theme"
+            tools:visibility="visible" />
+
+        <ImageView
+            android:id="@+id/inboxPinRemove"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_gravity="top|start"
+            android:background="@drawable/inbox_pin_remove"
+            android:padding="10dp"
+            android:visibility="gone"
+            app:srcCompat="@drawable/inbox_minus"
+            app:tint="@android:color/white"
+            tools:visibility="visible" />
+
+    </FrameLayout>
+
+    <org.prauga.messages.common.widget.QkTextView
+        android:id="@+id/inboxPinName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="-8dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:maxLines="1"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:textColor="?android:attr/textColorSecondary"
+        app:textSize="tertiary"
+        tools:text="@tools:sample/first_names" />
+
+</LinearLayout>

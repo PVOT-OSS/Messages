@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<resources>
+
+    <color name="inbox_swipe_card">@color/bubbleIncomingDark</color>
+    <color name="inbox_pin_button">#FFD60A</color>
+    <color name="inbox_pin_remove">#98989D</color>
+
+</resources>

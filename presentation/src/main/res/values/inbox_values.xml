@@ -21,8 +21,23 @@
     <string name="inbox_row_pinned">Pinned</string>
     <string name="inbox_subtitle_pair">%1$s · %2$s</string>
     <string name="inbox_state_pair">%1$s, %2$s</string>
+    <string name="inbox_done">Done</string>
+    <string name="inbox_edit_pins">Edit pins</string>
+    <string name="inbox_hide_alerts">Hide alerts</string>
+    <string name="inbox_show_alerts">Show alerts</string>
+    <string name="inbox_alerts_hidden">Alerts hidden</string>
+    <string name="inbox_speak">Speak</string>
+
+    <color name="inbox_swipe_card">@color/bubbleIncomingLight</color>
+    <color name="inbox_pin_button">#FFCC00</color>
+    <color name="inbox_pin_remove">#8E8E93</color>
 
     <item name="inbox_menu_select_conversations" type="id" />
+    <item name="inbox_menu_edit_pins" type="id" />
+    <item name="inbox_row_action" type="id" />
+    <item name="inbox_row_actions" type="id" />
+    <item name="inbox_row_moved" type="id" />
+    <item name="inbox_pin_typeface" type="id" />
 
     <dimen name="inbox_top_bar_height">56dp</dimen>
     <dimen name="inbox_top_bar_title_max_size">22dp</dimen>
@@ -36,4 +51,8 @@
     <dimen name="inbox_filter_menu_offset">8dp</dimen>
     <dimen name="inbox_filter_menu_elevation">8dp</dimen>
     <dimen name="inbox_filter_menu_margin">16dp</dimen>
+    <dimen name="inbox_swipe_gap">8dp</dimen>
+    <dimen name="inbox_swipe_card_radius">20dp</dimen>
+    <dimen name="inbox_pin_avatar_size">84dp</dimen>
+    <dimen name="inbox_delete_popover_width">260dp</dimen>
 </resources>

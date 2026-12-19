@@ -7,7 +7,10 @@
 package org.prauga.messages.feature.main
 
 import android.content.Intent
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import io.reactivex.Observable
+import org.prauga.messages.R
 import org.prauga.messages.common.base.QkView
 import org.prauga.messages.manager.ChangelogManager
 
@@ -30,7 +33,7 @@ interface MainView : QkView<MainState> {
     val conversationsSelectedIntent: Observable<List<Long>>
     val confirmDeleteIntent: Observable<List<Long>>
     val renameConversationIntent: Observable<String>
-    val swipeConversationIntent: Observable<Pair<Long, Int>>
+    val swipeConversationIntent: Observable<Pair<Long, RowAction>>
     val changelogMoreIntent: Observable<*>
     val undoArchiveIntent: Observable<Unit>
     val snackbarButtonIntent: Observable<Unit>
@@ -73,4 +76,23 @@ enum class NavItem {
     PLUS,
     HELP,
     INVITE,
+}
+
+enum class RowAction(
+    @DrawableRes val icon: Int,
+    @StringRes val label: Int,
+    val destructive: Boolean = false,
+) {
+    ARCHIVE(R.drawable.inbox_menu_archived, R.string.main_menu_archive),
+    UNARCHIVE(R.drawable.inbox_action_unarchive, R.string.main_menu_unarchive),
+    DELETE(R.drawable.inbox_action_delete, R.string.main_menu_delete, destructive = true),
+    BLOCK(R.drawable.inbox_menu_blocking, R.string.main_menu_block, destructive = true),
+    CALL(R.drawable.ic_call_white_24dp, R.string.menu_call),
+    READ(R.drawable.inbox_menu_read, R.string.main_menu_read),
+    UNREAD(R.drawable.inbox_menu_unread, R.string.main_menu_unread),
+    SPEAK(R.drawable.ic_round_volume_up_24, R.string.inbox_speak),
+    MUTE(R.drawable.inbox_alerts_off, R.string.inbox_hide_alerts),
+    UNMUTE(R.drawable.inbox_alerts_on, R.string.inbox_show_alerts),
+    PIN(R.drawable.inbox_menu_pin, R.string.main_menu_pin),
+    UNPIN(R.drawable.inbox_menu_pin, R.string.main_menu_unpin),
 }
