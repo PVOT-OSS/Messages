@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<resources>
+    <string name="inbox_edit">Edit</string>
+    <string name="inbox_select_conversations">Select conversations</string>
+    <string name="inbox_view_unknown">Unknown senders</string>
+    <string name="inbox_filter_by">Filter by</string>
+    <string name="inbox_empty_title">No conversations</string>
+    <string name="inbox_empty_unread_title">No unread conversations</string>
+    <string name="inbox_empty_unread_text">Conversations with unread messages will appear here</string>
+    <string name="inbox_empty_unknown_text">Conversations with senders who are not in your contacts will appear here</string>
+    <string name="inbox_empty_unknown_unread_text">Unread conversations with unknown senders will appear here</string>
+    <string name="inbox_empty_archived_unread_text">Your unread archived conversations will appear here</string>
+
+    <dimen name="inbox_top_bar_height">56dp</dimen>
+    <dimen name="inbox_top_bar_title_max_size">22dp</dimen>
+    <dimen name="inbox_top_bar_subtitle_max_size">15dp</dimen>
+    <dimen name="inbox_title_height">57dp</dimen>
+    <dimen name="inbox_filter_menu_width">270dp</dimen>
+    <dimen name="inbox_filter_menu_offset">8dp</dimen>
+    <dimen name="inbox_filter_menu_elevation">8dp</dimen>
+    <dimen name="inbox_filter_menu_margin">16dp</dimen>
+</resources>

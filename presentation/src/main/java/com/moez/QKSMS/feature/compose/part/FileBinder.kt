@@ -65,7 +65,7 @@ class FileBinder @Inject constructor(colors: Colors, private val context: Contex
 
         binding.filename.text = part.name
 
-        if (!message.isMe()) {
+        if (message.isMe()) {
             binding.fileBackground.setBackgroundTint(theme.theme)
             binding.icon.setTint(theme.textPrimary)
             binding.filename.setTextColor(theme.textPrimary)

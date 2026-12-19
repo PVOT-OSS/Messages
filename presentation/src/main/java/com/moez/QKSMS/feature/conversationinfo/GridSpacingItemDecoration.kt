@@ -11,7 +11,6 @@ import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import org.prauga.messages.common.util.extensions.dpToPx
 import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoMedia
-import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoRecipient
 
 class GridSpacingItemDecoration(
     private val adapter: ConversationInfoAdapter,
@@ -30,22 +29,20 @@ class GridSpacingItemDecoration(
         super.getItemOffsets(outRect, view, parent, state)
 
         val position = parent.getChildAdapterPosition(view)
-        val item = adapter.getItem(position)
+        val item = adapter.getItemOrNull(position)
 
-        if (
-            item is ConversationInfoRecipient &&
-                adapter.getItem(position + 1) !is ConversationInfoRecipient
-        ) {
-            outRect.bottom = 8.dpToPx(context)
-        } else if (item is ConversationInfoMedia) {
+        if (item is ConversationInfoMedia) {
             val firstPartIndex = adapter.data.indexOfFirst { it is ConversationInfoMedia }
             val localPartIndex = position - firstPartIndex
 
             val column = localPartIndex % spanCount
+            val start = column * spacing / spanCount
+            val end = spacing - (column + 1) * spacing / spanCount
+            val rtl = parent.layoutDirection == View.LAYOUT_DIRECTION_RTL
 
             outRect.top = spacing
-            outRect.left = column * spacing / spanCount
-            outRect.right = spacing - (column + 1) * spacing / spanCount
+            outRect.left = if (rtl) end else start
+            outRect.right = if (rtl) start else end
         }
     }
 }

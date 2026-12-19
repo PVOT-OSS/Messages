@@ -22,7 +22,6 @@ import org.prauga.messages.common.base.QkRealmAdapter
 import org.prauga.messages.common.base.QkViewHolder
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.DateFormatter
-import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.databinding.ConversationListItemBinding
 import org.prauga.messages.model.Conversation
 import org.prauga.messages.repository.ScheduledMessageRepository
@@ -40,6 +39,8 @@ constructor(
 ) : QkRealmAdapter<Conversation, QkViewHolder>(), FastScrollerView.SectionTitleProvider {
     private val disposables = CompositeDisposable()
 
+    var selecting = false
+
     init {
         // This is how we access the threadId for the swipe actions
         setHasStableIds(true)
@@ -52,22 +53,13 @@ constructor(
         binding.title.setTypeface(binding.title.typeface, Typeface.BOLD)
 
         if (viewType == 1) {
-            val textColorPrimary = parent.context.resolveThemeColor(android.R.attr.textColorPrimary)
-
-            binding.snippet.setTypeface(binding.snippet.typeface, Typeface.BOLD)
-            binding.snippet.setTextColor(textColorPrimary)
-            binding.snippet.maxLines = 5
-
             binding.unread.isVisible = true
-
-            binding.date.setTypeface(binding.date.typeface, Typeface.BOLD)
-            binding.date.setTextColor(textColorPrimary)
         }
 
         return QkViewHolder(binding.root).apply {
             binding.root.setOnClickListener {
                 val conversation = getItem(adapterPosition) ?: return@setOnClickListener
-                when (toggleSelection(conversation.id, false)) {
+                when (toggleSelection(conversation.id, selecting)) {
                     true -> binding.root.isActivated = isSelected(conversation.id)
                     false -> navigator.showConversation(conversation.id)
                 }
@@ -105,13 +97,14 @@ constructor(
         binding.title.text = buildSpannedString { append(conversation.getTitle()) }
         binding.date.text =
             conversation.date.takeIf { it > 0 }?.let(dateFormatter::getConversationTimestamp)
-        binding.snippet.text =
+        val snippet =
             when {
                 conversation.draft.isNotEmpty() ->
                     context.getString(R.string.main_sender_draft, conversation.draft)
                 conversation.me -> context.getString(R.string.main_sender_you, conversation.snippet)
                 else -> conversation.snippet
             }
+        binding.snippet.text = snippet?.replace(WHITESPACE, " ")
 
         // Make the preview in italics if draft
         if (conversation.draft.isNotEmpty()) binding.snippet.setTypeface(null, Typeface.ITALIC)
@@ -158,5 +151,9 @@ constructor(
         } else {
             ""
         }
+    }
+
+    private companion object {
+        val WHITESPACE = Regex("\\s+")
     }
 }

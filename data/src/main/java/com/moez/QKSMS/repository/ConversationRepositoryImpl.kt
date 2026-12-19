@@ -48,6 +48,7 @@ constructor(
         unreadAtTop: Boolean,
         archived: Boolean,
         onlyUnread: Boolean,
+        onlyUnknownSenders: Boolean,
     ): RealmResults<Conversation> {
         val sortOrder: MutableList<String> = arrayListOf("pinned", "draft", "lastMessage.date")
         val sortDirections: MutableList<Sort> =
@@ -73,6 +74,9 @@ constructor(
                 .endGroup()
         if (onlyUnread) {
             query.equalTo("lastMessage.read", false)
+        }
+        if (onlyUnknownSenders) {
+            query.rawPredicate(NO_RECIPIENT_HAS_CONTACT)
         }
 
         return query.sort(sortOrder.toTypedArray(), sortDirections.toTypedArray()).findAllAsync()
@@ -607,5 +611,7 @@ constructor(
 
     companion object {
         const val MAX_SEARCH_MESSAGES = 500L
+        private const val NO_RECIPIENT_HAS_CONTACT =
+            "SUBQUERY(recipients, \$recipient, \$recipient.contact != NULL).@count == 0"
     }
 }

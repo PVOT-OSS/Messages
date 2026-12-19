@@ -7,20 +7,58 @@
 package org.prauga.messages.common.widget
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Path
+import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.widget.FrameLayout
+import com.bumptech.glide.RequestManager
 import javax.inject.Inject
+import kotlin.math.min
 import org.prauga.messages.R
 import org.prauga.messages.common.Navigator
 import org.prauga.messages.common.util.Colors
-import org.prauga.messages.common.util.extensions.getColorCompat
-import org.prauga.messages.common.util.extensions.setBackgroundTint
-import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.databinding.AvatarViewBinding
 import org.prauga.messages.injection.appComponent
 import org.prauga.messages.model.Recipient
 import org.prauga.messages.util.GlideApp
+
+private const val SHORT_CODE_MAX_DIGITS = 6
+private const val SINGLE_INITIAL_SIZE = 0.54f
+private const val PAIRED_INITIALS_SIZE = 0.4f
+private const val BUSINESS_CORNER = 0.22f
+
+fun isBusinessSender(address: String, saved: Boolean): Boolean {
+    if (saved || '@' in address) return false
+
+    val sender = address.trim()
+    return sender.any { char -> char.isLetter() } ||
+        (sender.length in 1..SHORT_CODE_MAX_DIGITS && sender.all { char -> char.isDigit() })
+}
+
+fun avatarInitials(name: String?): String {
+    val initials =
+        name
+            ?.substringBefore(',')
+            ?.split(" ")
+            .orEmpty()
+            .filter { part -> part.isNotEmpty() }
+            .map { part -> part[0] }
+            .filter { initial -> initial.isLetterOrDigit() }
+
+    return when (initials.size) {
+        0 -> ""
+        1 -> initials.first().toString()
+        else -> "${initials.first()}${initials.last()}"
+    }
+}
+
+fun avatarInitialSize(avatarSize: Int, count: Int): Float {
+    val scale = if (count > 1) PAIRED_INITIALS_SIZE else SINGLE_INITIAL_SIZE
+    return avatarSize * scale
+}
 
 class AvatarView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     FrameLayout(context, attrs) {
@@ -32,18 +70,22 @@ class AvatarView @JvmOverloads constructor(context: Context, attrs: AttributeSet
     private var fullName: String? = null
     private var photoUri: String? = null
     private var lastUpdated: Long? = null
-    private var theme: Colors.Theme
+    private var business = false
+    private var initials = ""
+    private var glyph = R.drawable.avatar_base_profile
+    private var photoRequests: RequestManager? = null
     private var layout: AvatarViewBinding
+    private val tile: GradientDrawable?
+    private val softwareClip by lazy(LazyThreadSafetyMode.NONE) { Path() }
 
     init {
         if (!isInEditMode) {
             appComponent.inject(this)
         }
 
-        theme = colors.theme()
-
         layout = AvatarViewBinding.inflate(LayoutInflater.from(context), this)
         setBackgroundResource(R.drawable.avatar_circle)
+        tile = background?.mutate() as? GradientDrawable
         clipToOutline = true
     }
 
@@ -53,7 +95,8 @@ class AvatarView @JvmOverloads constructor(context: Context, attrs: AttributeSet
         fullName = recipient?.contact?.name
         photoUri = recipient?.contact?.photoUri
         lastUpdated = recipient?.contact?.lastUpdate
-        theme = colors.theme(recipient)
+        business =
+            recipient != null && isBusinessSender(recipient.address, recipient.contact != null)
         updateView()
     }
 
@@ -65,38 +108,93 @@ class AvatarView @JvmOverloads constructor(context: Context, attrs: AttributeSet
         }
     }
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        scaleInitials(
+            min(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
+        )
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        updateShape()
+    }
+
+    override fun draw(canvas: Canvas) {
+        if (canvas.isHardwareAccelerated) {
+            super.draw(canvas)
+            return
+        }
+
+        val radius = cornerRadius()
+        softwareClip.rewind()
+        softwareClip.addRoundRect(
+            0f,
+            0f,
+            width.toFloat(),
+            height.toFloat(),
+            radius,
+            radius,
+            Path.Direction.CW,
+        )
+
+        val checkpoint = canvas.save()
+        canvas.clipPath(softwareClip)
+        super.draw(canvas)
+        canvas.restoreToCount(checkpoint)
+    }
+
     private fun updateView() {
-        // Apply theme
-        layout.initial.setTextColor(theme.textPrimary)
-        layout.icon.setTint(context.getColorCompat(R.color.avatar_icon_color))
-
-        val initials =
-            fullName
-                ?.substringBefore(',')
-                ?.split(" ")
-                .orEmpty()
-                .filter { name -> name.isNotEmpty() }
-                .map { name -> name[0] }
-                .filter { initial -> initial.isLetterOrDigit() }
-                .map { initial -> initial.toString() }
-
-        val hasAlphabetInitial =
-            initials.any { initial -> initial.firstOrNull()?.isLetter() == true }
+        initials = avatarInitials(fullName)
 
         if (initials.isNotEmpty()) {
-            layout.initial.text =
-                if (initials.size > 1) initials.first() + initials.last() else initials.first()
+            layout.initial.text = initials
             layout.icon.visibility = GONE
         } else {
             layout.initial.text = null
             layout.icon.visibility = VISIBLE
         }
 
-        setBackgroundTint(
-            if (hasAlphabetInitial) context.getColorCompat(R.color.avatar_background) else null
-        )
+        val wanted = if (business) R.drawable.avatar_business else R.drawable.avatar_base_profile
+        if (wanted != glyph) {
+            glyph = wanted
+            layout.icon.setImageResource(wanted)
+        }
+
+        scaleInitials(min(width, height))
+        updateShape()
 
         layout.photo.setImageDrawable(null)
-        photoUri?.let { photoUri -> GlideApp.with(layout.photo).load(photoUri).into(layout.photo) }
+        val uri = photoUri
+        if (uri != null) {
+            val requests = GlideApp.with(layout.photo)
+            requests.load(uri).into(layout.photo)
+            photoRequests = requests
+        } else {
+            photoRequests?.clear(layout.photo)
+            photoRequests = null
+        }
+    }
+
+    private fun scaleInitials(size: Int) {
+        if (size > 0 && initials.isNotEmpty()) {
+            layout.initial.setTextSize(
+                TypedValue.COMPLEX_UNIT_PX,
+                avatarInitialSize(size, initials.length),
+            )
+        }
+    }
+
+    private fun updateShape() {
+        val radius = cornerRadius()
+        if (tile != null && tile.cornerRadius != radius) {
+            tile.cornerRadius = radius
+            invalidateOutline()
+        }
+    }
+
+    private fun cornerRadius(): Float {
+        val size = min(width, height)
+        return if (business) size * BUSINESS_CORNER else size / 2f
     }
 }

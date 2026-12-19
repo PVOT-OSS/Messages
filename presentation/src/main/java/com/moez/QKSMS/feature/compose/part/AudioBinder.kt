@@ -193,10 +193,10 @@ class AudioBinder @Inject constructor(colors: Colors, private val context: Conte
 
         // tint colours
         val secondaryColor =
-            if (!message.isMe()) theme.theme
+            if (message.isMe()) theme.theme
             else holder.containerView.context.resolveThemeColor(R.attr.bubbleColor)
         val primaryColor =
-            if (!message.isMe()) theme.textPrimary
+            if (message.isMe()) theme.textPrimary
             else holder.containerView.context.resolveThemeColor(android.R.attr.textColorPrimary)
 
         // sound wave
@@ -264,22 +264,7 @@ class AudioBinder @Inject constructor(colors: Colors, private val context: Conte
 
             // bubble / embedded image
             binding.thumbnail.apply {
-                bubbleStyle =
-                    when {
-                        !canGroupWithPrevious && canGroupWithNext ->
-                            if (message.isMe()) BubbleImageView.Style.OUT_FIRST
-                            else BubbleImageView.Style.IN_FIRST
-
-                        canGroupWithPrevious && canGroupWithNext ->
-                            if (message.isMe()) BubbleImageView.Style.OUT_MIDDLE
-                            else BubbleImageView.Style.IN_MIDDLE
-
-                        canGroupWithPrevious && !canGroupWithNext ->
-                            if (message.isMe()) BubbleImageView.Style.OUT_LAST
-                            else BubbleImageView.Style.IN_LAST
-
-                        else -> BubbleImageView.Style.ONLY
-                    }
+                bubbleStyle = BubbleImageView.Style.ONLY
 
                 val embeddedPicture = if (readable) tryOrNull(false) { embeddedPicture } else null
                 if (embeddedPicture == null) {

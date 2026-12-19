@@ -22,6 +22,7 @@ interface MainView : QkView<MainState> {
     val navigationIntent: Observable<NavItem>
     val optionsItemIntent: Observable<Int>
     val filterSelectedIntent: Observable<MessageCategory>
+    val unreadToggledIntent: Observable<Unit>
 
     //    val plusBannerIntent: Observable<*>
     val dismissRatingIntent: Observable<*>

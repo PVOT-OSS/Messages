@@ -24,7 +24,8 @@ import org.prauga.messages.common.util.ClipboardUtils
 import org.prauga.messages.common.util.extensions.makeToast
 import org.prauga.messages.extensions.asObservable
 import org.prauga.messages.extensions.mapNotNull
-import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoRecipient
+import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoHeader
+import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoRecipients
 import org.prauga.messages.interactor.DeleteConversations
 import org.prauga.messages.interactor.MarkArchived
 import org.prauga.messages.interactor.MarkUnarchived
@@ -90,7 +91,17 @@ constructor(
                         return@combineLatest
                     }
 
-                    header += conversation.recipients.map(::ConversationInfoRecipient)
+                    val recipients = conversation.recipients.toList()
+                    header +=
+                        ConversationInfoHeader(
+                            title =
+                                recipients.singleOrNull()?.getDisplayName()
+                                    ?: conversation.getTitle(),
+                            recipients = recipients,
+                        )
+                    if (recipients.size > 1) {
+                        header += ConversationInfoRecipients(recipients)
+                    }
                     header +=
                         ConversationInfoItem.ConversationInfoSettings(
                             name = conversation.name,
@@ -130,6 +141,13 @@ constructor(
                 ClipboardUtils.copy(context, address)
                 context.makeToast(R.string.info_copied_address)
             }
+
+        view
+            .callClicks()
+            .mapNotNull(conversationRepo::getRecipient)
+            .map { recipient -> recipient.address }
+            .autoDispose(view.scope())
+            .subscribe(navigator::makePhoneCall)
 
         // Show the theme settings for the conversation
         view.themeClicks().autoDispose(view.scope()).subscribe(view::showThemePicker)

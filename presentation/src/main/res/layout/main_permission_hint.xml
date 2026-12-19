@@ -47,7 +47,6 @@
         android:layout_marginEnd="8dp"
         android:background="?attr/selectableItemBackground"
         android:padding="16dp"
-        android:textAllCaps="true"
         android:textColor="@color/tools_theme"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="@id/snackbarMessage"

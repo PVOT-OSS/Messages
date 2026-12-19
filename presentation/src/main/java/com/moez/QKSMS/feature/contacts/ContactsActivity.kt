@@ -8,7 +8,7 @@ package org.prauga.messages.feature.contacts
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.core.view.isVisible
+import androidx.core.view.isInvisible
 import androidx.lifecycle.ViewModelProvider
 import com.jakewharton.rxbinding2.view.clicks
 import com.jakewharton.rxbinding2.widget.editorActions
@@ -76,14 +76,17 @@ class ContactsActivity :
     override fun onCreate(savedInstanceState: Bundle?) {
         AndroidInjection.inject(this)
         super.onCreate(savedInstanceState)
-        showBackButton(true)
+        supportActionBar?.setDisplayShowTitleEnabled(false)
+        setTitle(R.string.shortcut_compose_long_label)
+        binding.toLabel.text = getString(R.string.compose_details_to, "").trim()
+        binding.close.setOnClickListener { onBackPressed() }
         viewModel.bindView(this)
 
         binding.contacts.adapter = contactsAdapter
     }
 
     override fun render(state: ContactsState) {
-        binding.cancel.isVisible = state.query.length > 1
+        binding.cancel.isInvisible = state.query.length <= 1
 
         contactsAdapter.data = state.composeItems
 

@@ -11,7 +11,10 @@ import org.prauga.messages.model.Recipient
 
 sealed class ConversationInfoItem {
 
-    data class ConversationInfoRecipient(val value: Recipient) : ConversationInfoItem()
+    data class ConversationInfoHeader(val title: String, val recipients: List<Recipient>) :
+        ConversationInfoItem()
+
+    data class ConversationInfoRecipients(val recipients: List<Recipient>) : ConversationInfoItem()
 
     data class ConversationInfoSettings(
         val name: String,

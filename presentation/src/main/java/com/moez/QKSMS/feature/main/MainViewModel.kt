@@ -97,14 +97,23 @@ constructor(
     ) {
     private var lastArchivedThreadIds = listOf<Long>(0)
 
-    private fun inboxData(filter: ConversationFilterType) =
-        conversationRepo.getConversations(prefs.unreadAtTop.get(), onlyUnread = filter == UNREAD)
-
-    private fun archivedData(filter: ConversationFilterType) =
+    private fun conversationData(category: MessageCategory, filter: ConversationFilterType) =
         conversationRepo.getConversations(
             prefs.unreadAtTop.get(),
-            archived = true,
+            archived = category == MessageCategory.ARCHIVED,
             onlyUnread = filter == UNREAD,
+            onlyUnknownSenders = category == MessageCategory.UNKNOWN,
+        )
+
+    private fun MainState.showing(category: MessageCategory, filter: ConversationFilterType) =
+        copy(
+            activeChip = category,
+            currentFilter = filter,
+            page =
+                when (category) {
+                    MessageCategory.ARCHIVED -> Archived(data = conversationData(category, filter))
+                    else -> Inbox(data = conversationData(category, filter))
+                },
         )
 
     init {
@@ -192,10 +201,8 @@ constructor(
             .debounce(400, TimeUnit.MILLISECONDS)
             .observeOn(AndroidSchedulers.mainThread())
             .withLatestFrom(state) { _, state ->
-                if (state.page is Inbox)
-                    newState { copy(page = Inbox(data = inboxData(currentFilter))) }
-                else if (state.page is Archived)
-                    newState { copy(page = Archived(data = archivedData(currentFilter))) }
+                if (state.page is Inbox || state.page is Archived)
+                    newState { showing(activeChip, currentFilter) }
             }
             .autoDispose(view.scope())
             .subscribe()
@@ -300,14 +307,7 @@ constructor(
             .switchMap { (query, currentState) ->
                 if (query.isEmpty()) {
                     if (currentState.page is Searching) {
-                        newState {
-                            when (activeChip) {
-                                MessageCategory.ARCHIVED ->
-                                    copy(page = Archived(data = archivedData(currentFilter)))
-
-                                else -> copy(page = Inbox(data = inboxData(currentFilter)))
-                            }
-                        }
+                        newState { showing(activeChip, currentFilter) }
                     }
                     Observable.empty<List<SearchItem>>()
                 } else {
@@ -323,36 +323,15 @@ constructor(
             .autoDispose(view.scope())
             .subscribe { data -> newState { copy(page = Searching(loading = false, data = data)) } }
 
-        view.filterSelectedIntent.distinctUntilChanged().autoDispose(view.scope()).subscribe { chip
-            ->
-            when (chip) {
-                MessageCategory.ALL ->
-                    newState {
-                        copy(
-                            activeChip = chip,
-                            currentFilter = ALL,
-                            page = Inbox(data = inboxData(ALL)),
-                        )
-                    }
+        view.filterSelectedIntent
+            .withLatestFrom(state) { chip, state -> Pair(chip, state.activeChip) }
+            .filter { (chip, activeChip) -> chip != activeChip }
+            .map { (chip, _) -> chip }
+            .autoDispose(view.scope())
+            .subscribe { chip -> newState { showing(chip, currentFilter) } }
 
-                MessageCategory.UNREAD ->
-                    newState {
-                        copy(
-                            activeChip = chip,
-                            currentFilter = UNREAD,
-                            page = Inbox(data = inboxData(UNREAD)),
-                        )
-                    }
-
-                MessageCategory.ARCHIVED ->
-                    newState {
-                        copy(
-                            activeChip = chip,
-                            currentFilter = ALL,
-                            page = Archived(data = archivedData(ALL)),
-                        )
-                    }
-            }
+        view.unreadToggledIntent.autoDispose(view.scope()).subscribe {
+            newState { showing(activeChip, if (currentFilter == UNREAD) ALL else UNREAD) }
         }
 
         view.activityResumedIntent
@@ -402,16 +381,8 @@ constructor(
                             state.page is Inbox && state.page.selected > 0 -> view.clearSelection()
                             state.page is Archived && state.page.selected > 0 ->
                                 view.clearSelection()
-                            state.page !is Inbox -> {
-                                newState {
-                                    copy(
-                                        page = Inbox(data = inboxData(currentFilter)),
-                                        activeChip =
-                                            if (currentFilter == UNREAD) MessageCategory.UNREAD
-                                            else MessageCategory.ALL,
-                                    )
-                                }
-                            }
+                            state.page !is Inbox || state.activeChip != MessageCategory.ALL ->
+                                newState { showing(MessageCategory.ALL, currentFilter) }
 
                             else -> newState { copy(hasError = true) }
                         }
@@ -431,24 +402,10 @@ constructor(
             .distinctUntilChanged()
             .doOnNext { drawerItem ->
                 when (drawerItem) {
-                    NavItem.INBOX ->
-                        newState {
-                            copy(
-                                page = Inbox(data = inboxData(currentFilter)),
-                                activeChip =
-                                    if (currentFilter == UNREAD) MessageCategory.UNREAD
-                                    else MessageCategory.ALL,
-                            )
-                        }
+                    NavItem.INBOX -> newState { showing(MessageCategory.ALL, currentFilter) }
 
                     NavItem.ARCHIVED ->
-                        newState {
-                            copy(
-                                page = Archived(data = archivedData(ALL)),
-                                currentFilter = ALL,
-                                activeChip = MessageCategory.ARCHIVED,
-                            )
-                        }
+                        newState { showing(MessageCategory.ARCHIVED, currentFilter) }
 
                     else -> Unit
                 }

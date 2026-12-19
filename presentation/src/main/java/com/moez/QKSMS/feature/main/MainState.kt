@@ -53,6 +53,6 @@ enum class ConversationFilterType {
 
 enum class MessageCategory {
     ALL,
-    UNREAD,
+    UNKNOWN,
     ARCHIVED,
 }
