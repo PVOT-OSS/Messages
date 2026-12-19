@@ -26,7 +26,12 @@ data class ReactionSelection(
     val isRemoval: Boolean = false,
 )
 
-data class MessageLongPress(val messageId: Long, val body: String, val anchor: View)
+data class MessageLongPress(
+    val messageId: Long,
+    val body: String,
+    val anchor: View,
+    val canReact: Boolean = false,
+)
 
 interface ComposeView : QkView<ComposeState> {
 
@@ -118,7 +123,7 @@ interface ComposeView : QkView<ComposeState> {
 
     fun requestFile()
 
-    fun requestDatePicker()
+    fun requestDatePicker(initial: Long)
 
     fun requestContact()
 

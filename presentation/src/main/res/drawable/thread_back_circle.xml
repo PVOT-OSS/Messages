@@ -21,7 +21,7 @@
     <item
         android:width="24dp"
         android:height="24dp"
-        android:drawable="@drawable/ic_chevron_left"
+        android:drawable="@drawable/thread_ic_chevron_left"
         android:gravity="center"
         android:start="16dp" />
 
