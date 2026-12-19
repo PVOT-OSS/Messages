@@ -8,6 +8,7 @@ package org.prauga.messages.feature.compose
 
 import android.animation.ObjectAnimator
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
@@ -391,10 +392,21 @@ constructor(
                 setVisible(sender != null && !canGroup(message, previous))
             }
 
-            val themedContext = holder.containerView.context
-            val incomingBubbleColor = themedContext.resolveThemeColor(R.attr.bubbleColor)
+            val uiMode = holder.containerView.resources.configuration.uiMode
+            val isDarkMode =
+                (uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+            val incomingBubbleColor =
+                if (isDarkMode) {
+                    context.getColor(R.color.bubbleIncomingDark)
+                } else {
+                    context.getColor(R.color.bubbleIncomingLight)
+                }
             val incomingTextColor =
-                themedContext.resolveThemeColor(android.R.attr.textColorPrimary)
+                if (isDarkMode) {
+                    context.getColor(R.color.white)
+                } else {
+                    context.getColor(R.color.black)
+                }
 
             binding.body.apply {
                 setTextColor(incomingTextColor)
@@ -407,8 +419,8 @@ constructor(
                 }
             }
         } else {
-            val outgoingBubbleColor = theme.theme
-            val outgoingTextColor = theme.textPrimary
+            val outgoingBubbleColor = context.getColor(R.color.bubbleOutgoing)
+            val outgoingTextColor = context.getColor(R.color.bubbleOutgoingText)
 
             binding.body.apply {
                 setTextColor(outgoingTextColor)
