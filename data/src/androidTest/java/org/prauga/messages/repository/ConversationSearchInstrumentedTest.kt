@@ -10,6 +10,7 @@ import android.os.Debug
 import android.provider.Telephony
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
 import io.realm.Realm
 import io.realm.RealmList
@@ -161,6 +162,43 @@ class ConversationSearchInstrumentedTest {
         }
 
     private fun bytesAllocated() = Debug.getRuntimeStat("art.gc.bytes-allocated").toLong()
+
+    private fun listed(pinned: Boolean?): List<Long> {
+        var ids = emptyList<Long>()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val results = repository.getConversations(false, pinned = pinned)
+            results.load()
+            ids = results.map { conversation -> conversation.id }
+            results.realm.close()
+        }
+        return ids
+    }
+
+    @Test
+    fun givenPinnedAndUnpinnedConversations_whenListing_thenThePinnedFilterSplitsThem() {
+        realm.executeTransaction { r ->
+            r.insert((1L..4L).map { id -> sms(id, id, "hello") })
+            r.conversation(1, listOf(Recipient(id = 1, address = "5550001")), sms(1, 1, ""))
+            r.conversation(
+                2,
+                listOf(Recipient(id = 2, address = "5550002")),
+                sms(2, 2, ""),
+                pinned = true,
+            )
+            r.conversation(3, listOf(Recipient(id = 3, address = "5550003")), sms(3, 3, ""))
+            r.conversation(
+                4,
+                listOf(Recipient(id = 4, address = "5550004")),
+                sms(4, 4, ""),
+                pinned = true,
+                archived = true,
+            )
+        }
+
+        assertThat(listed(pinned = null)).containsExactly(2L, 3L, 1L).inOrder()
+        assertThat(listed(pinned = true)).containsExactly(2L)
+        assertThat(listed(pinned = false)).containsExactly(3L, 1L).inOrder()
+    }
 
     @Test
     fun givenHugeInboxMatchingTheQuery_whenSearching_thenResultsAndMemoryStayBounded() {

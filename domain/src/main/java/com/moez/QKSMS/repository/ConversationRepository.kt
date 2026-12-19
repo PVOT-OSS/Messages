@@ -19,6 +19,7 @@ interface ConversationRepository {
         archived: Boolean = false,
         onlyUnread: Boolean = false,
         onlyUnknownSenders: Boolean = false,
+        pinned: Boolean? = null,
     ): RealmResults<Conversation>
 
     fun getConversationsSnapshot(unreadAtTop: Boolean): List<Conversation>

@@ -49,6 +49,7 @@ constructor(
         archived: Boolean,
         onlyUnread: Boolean,
         onlyUnknownSenders: Boolean,
+        pinned: Boolean?,
     ): RealmResults<Conversation> {
         val sortOrder: MutableList<String> = arrayListOf("pinned", "draft", "lastMessage.date")
         val sortDirections: MutableList<Sort> =
@@ -78,6 +79,7 @@ constructor(
         if (onlyUnknownSenders) {
             query.rawPredicate(NO_RECIPIENT_HAS_CONTACT)
         }
+        pinned?.let { query.equalTo("pinned", it) }
 
         return query.sort(sortOrder.toTypedArray(), sortDirections.toTypedArray()).findAllAsync()
     }
