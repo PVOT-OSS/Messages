@@ -16,7 +16,6 @@ import org.prauga.messages.R
 import org.prauga.messages.common.Navigator
 import org.prauga.messages.common.base.QkViewHolder
 import org.prauga.messages.common.util.Colors
-import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.databinding.MmsFileListItemBinding
@@ -65,24 +64,11 @@ class FileBinder @Inject constructor(colors: Colors, private val context: Contex
 
         binding.filename.text = part.name
 
-        if (message.isMe()) {
-            binding.fileBackground.setBackgroundTint(theme.theme)
-            binding.icon.setTint(theme.textPrimary)
-            binding.filename.setTextColor(theme.textPrimary)
-            binding.size.setTextColor(theme.textTertiary)
-        } else {
-            binding.fileBackground.setBackgroundTint(
-                holder.containerView.context.resolveThemeColor(R.attr.bubbleColor)
-            )
-            binding.icon.setTint(
-                holder.containerView.context.resolveThemeColor(android.R.attr.textColorSecondary)
-            )
-            binding.filename.setTextColor(
-                holder.containerView.context.resolveThemeColor(android.R.attr.textColorPrimary)
-            )
-            binding.size.setTextColor(
-                holder.containerView.context.resolveThemeColor(android.R.attr.textColorTertiary)
-            )
-        }
+        val viewContext = holder.containerView.context
+        val isMe = message.isMe()
+        binding.fileBackground.setBackgroundTint(BubbleUtils.bubbleColor(viewContext, isMe))
+        binding.icon.setTint(BubbleUtils.bubbleSubtextColor(viewContext, isMe))
+        binding.filename.setTextColor(BubbleUtils.bubbleTextColor(viewContext, isMe))
+        binding.size.setTextColor(BubbleUtils.bubbleSubtextColor(viewContext, isMe))
     }
 }

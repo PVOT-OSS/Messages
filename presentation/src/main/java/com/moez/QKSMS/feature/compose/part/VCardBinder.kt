@@ -17,7 +17,6 @@ import org.prauga.messages.R
 import org.prauga.messages.common.base.QkViewHolder
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.extensions.getDisplayName
-import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.databinding.MmsVcardListItemBinding
@@ -59,24 +58,11 @@ class VCardBinder @Inject constructor(colors: Colors, private val context: Conte
                 binding.name.isVisible = displayName.isNotEmpty()
             }
 
-        if (message.isMe()) {
-            binding.vCardBackground.setBackgroundTint(theme.theme)
-            binding.vCardAvatar.setTint(theme.textPrimary)
-            binding.name.setTextColor(theme.textPrimary)
-            binding.label.setTextColor(theme.textTertiary)
-        } else {
-            binding.vCardBackground.setBackgroundTint(
-                holder.containerView.context.resolveThemeColor(R.attr.bubbleColor)
-            )
-            binding.vCardAvatar.setTint(
-                holder.containerView.context.resolveThemeColor(android.R.attr.textColorSecondary)
-            )
-            binding.name.setTextColor(
-                holder.containerView.context.resolveThemeColor(android.R.attr.textColorPrimary)
-            )
-            binding.label.setTextColor(
-                holder.containerView.context.resolveThemeColor(android.R.attr.textColorTertiary)
-            )
-        }
+        val viewContext = holder.containerView.context
+        val isMe = message.isMe()
+        binding.vCardBackground.setBackgroundTint(BubbleUtils.bubbleColor(viewContext, isMe))
+        binding.vCardAvatar.setTint(BubbleUtils.bubbleSubtextColor(viewContext, isMe))
+        binding.name.setTextColor(BubbleUtils.bubbleTextColor(viewContext, isMe))
+        binding.label.setTextColor(BubbleUtils.bubbleSubtextColor(viewContext, isMe))
     }
 }

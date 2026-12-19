@@ -5,13 +5,18 @@
 
 package org.prauga.messages.feature.compose
 
+import android.content.Context
 import java.util.concurrent.TimeUnit
 import org.prauga.messages.R
+import org.prauga.messages.common.util.extensions.resolveThemeColor
+import org.prauga.messages.common.util.extensions.withAlpha
 import org.prauga.messages.model.Message
 
 object BubbleUtils {
 
     const val TIMESTAMP_THRESHOLD = 10
+
+    private const val SUBTEXT_ALPHA_ON_OUTGOING = 0xB3
 
     fun canGroup(message: Message, other: Message?): Boolean {
         if (other == null) return false
@@ -35,4 +40,15 @@ object BubbleUtils {
             else -> if (isMe) R.drawable.message_out_last else R.drawable.message_in_last
         }
     }
+
+    fun bubbleColor(context: Context, isMe: Boolean): Int =
+        context.getColor(if (isMe) R.color.bubbleOutgoing else R.color.bubble_incoming_fill)
+
+    fun bubbleTextColor(context: Context, isMe: Boolean): Int =
+        if (isMe) context.getColor(R.color.bubbleOutgoingText)
+        else context.resolveThemeColor(android.R.attr.textColorPrimary)
+
+    fun bubbleSubtextColor(context: Context, isMe: Boolean): Int =
+        if (isMe) context.getColor(R.color.bubbleOutgoingText).withAlpha(SUBTEXT_ALPHA_ON_OUTGOING)
+        else context.resolveThemeColor(android.R.attr.textColorSecondary)
 }
