@@ -19,16 +19,32 @@
     android:paddingEnd="16dp"
     android:paddingBottom="0dp">
 
+    <ImageView
+        android:id="@+id/selectCheck"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:layout_marginStart="16dp"
+        android:background="@drawable/inbox_select_circle"
+        android:importantForAccessibility="no"
+        android:padding="4dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/avatars"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/avatars"
+        app:srcCompat="@drawable/inbox_select_check"
+        tools:visibility="visible" />
+
     <org.prauga.messages.common.widget.GroupAvatarView
         android:id="@+id/avatars"
         android:layout_width="53dp"
         android:layout_height="53dp"
-        android:layout_marginStart="22dp"
+        android:layout_marginStart="24dp"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintStart_toEndOf="@id/selectCheck"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_goneMarginStart="22dp" />
 
     <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/title"
@@ -59,17 +75,32 @@
         android:ellipsize="end"
         android:maxLines="2"
         android:minLines="2"
-        app:layout_constraintEnd_toStartOf="@id/pinned"
+        app:layout_constraintEnd_toStartOf="@id/failed"
         app:layout_constraintStart_toStartOf="@id/title"
         app:layout_constraintTop_toBottomOf="@id/title"
         app:layout_goneMarginEnd="0dp"
         tools:text="@tools:sample/lorem/random" />
 
     <ImageView
+        android:id="@+id/failed"
+        android:layout_width="20dp"
+        android:layout_height="16dp"
+        android:layout_marginTop="2dp"
+        android:contentDescription="@string/notification_message_failed_title"
+        android:paddingStart="4dp"
+        android:src="@drawable/ic_notification_failed"
+        android:visibility="gone"
+        app:layout_constraintEnd_toStartOf="@id/pinned"
+        app:layout_constraintTop_toTopOf="@id/snippet"
+        app:tint="?attr/colorError"
+        tools:visibility="visible" />
+
+    <ImageView
         android:id="@+id/pinned"
         android:layout_width="20dp"
         android:layout_height="16dp"
         android:layout_marginTop="2dp"
+        android:contentDescription="@string/inbox_row_pinned"
         android:paddingStart="4dp"
         android:paddingTop="2dp"
         android:src="@drawable/ic_baseline_push_pin_24"
@@ -84,6 +115,7 @@
         android:layout_width="20dp"
         android:layout_height="16dp"
         android:layout_marginTop="2dp"
+        android:contentDescription="@string/scheduled_title"
         android:paddingStart="4dp"
         android:src="@drawable/ic_event_black_24dp"
         android:visibility="gone"
@@ -97,6 +129,7 @@
         android:layout_width="11dp"
         android:layout_height="11dp"
         android:layout_marginEnd="4dp"
+        android:importantForAccessibility="no"
         android:src="@drawable/circle"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/avatars"
@@ -114,6 +147,7 @@
         android:lines="1"
         app:layout_constraintBaseline_toBaselineOf="@id/title"
         app:layout_constraintEnd_toStartOf="@id/openChat"
+        app:layout_goneMarginEnd="0dp"
         tools:text="Oct 11" />
 
     <ImageView

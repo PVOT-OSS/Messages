@@ -13,10 +13,11 @@
     android:layout_height="match_parent">
 
     <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/inboxContent"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:animateLayoutChanges="true"
-        android:paddingTop="8dp">
+        android:paddingTop="4dp">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
@@ -64,7 +65,7 @@
             android:clipChildren="false"
             android:clipToPadding="false"
             android:paddingTop="@dimen/inbox_title_height"
-            android:paddingBottom="12dp"
+            android:paddingBottom="@dimen/inbox_bottom_bar_space"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toBottomOf="@id/inboxTopBar"
@@ -80,9 +81,9 @@
             android:paddingStart="32dp"
             android:paddingTop="@dimen/inbox_title_height"
             android:paddingEnd="32dp"
-            android:paddingBottom="76dp"
+            android:paddingBottom="@dimen/inbox_bottom_bar_gap"
             android:visibility="gone"
-            app:layout_constraintBottom_toTopOf="@id/bottom"
+            app:layout_constraintBottom_toTopOf="@id/inboxBottomStackTop"
             app:layout_constraintTop_toBottomOf="@id/inboxTopBar"
             tools:visibility="invisible">
 
@@ -99,7 +100,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:ellipsize="end"
                 android:gravity="center"
+                android:maxLines="2"
                 android:text="@string/inbox_empty_title"
                 android:textColor="?android:attr/textColorPrimary"
                 android:textStyle="bold"
@@ -124,28 +127,39 @@
             android:orientation="vertical"
             android:padding="32dp"
             android:visibility="gone"
-            app:layout_constraintBottom_toTopOf="@id/bottom"
-            app:layout_constraintTop_toBottomOf="@id/toolbar">
+            app:layout_constraintBottom_toTopOf="@id/inboxBottomStackTop"
+            app:layout_constraintTop_toBottomOf="@id/inboxTopBar">
 
-            <TextView
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_message_black_24dp"
+                app:tint="?android:attr/textColorTertiary" />
+
+            <org.prauga.messages.common.widget.QkTextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:gravity="center"
-                android:paddingStart="24dp"
-                android:paddingEnd="24dp"
+                android:maxWidth="280dp"
                 android:text="@string/main_not_default_sms_message"
                 android:textColor="?android:attr/textColorPrimary"
-                android:textSize="18sp"
-                android:textStyle="normal" />
+                app:textSize="primary" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnChangeDefaultSms"
-                style="@style/Widget.MaterialComponents.Button"
+                style="@style/Widget.Material3.Button"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="20dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="48dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
                 android:text="@string/main_change_default_app"
-                android:textColor="?android:attr/textColorPrimary" />
+                android:textAllCaps="false" />
 
         </LinearLayout>
 
@@ -156,7 +170,7 @@
             android:layout_marginEnd="3dp"
             android:layout_marginBottom="16dp"
             android:elevation="2dp"
-            app:layout_constraintBottom_toTopOf="@id/compose"
+            app:layout_constraintBottom_toTopOf="@id/inboxBottomStackTop"
             app:layout_constraintEnd_toEndOf="@id/recyclerView"
             app:layout_constraintStart_toStartOf="@id/recyclerView"
             app:layout_constraintTop_toTopOf="@id/recyclerView" />
@@ -199,11 +213,14 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="5dp"
                             android:background="@android:color/transparent"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="@string/app_name"
-                            android:textAlignment="center"
+                            android:textAlignment="viewStart"
                             android:textColor="?android:attr/textColorPrimary"
                             android:textSize="34sp"
                             android:textStyle="bold"
+                            app:layout_constrainedWidth="true"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toEndOf="parent"
                             app:layout_constraintStart_toStartOf="parent"
@@ -237,6 +254,15 @@
                     android:layout_marginEnd="16dp"
                     android:background="?android:attr/listDivider" />
 
+                <ViewStub
+                    android:id="@+id/syncing"
+                    android:layout_width="match_parent"
+                    android:layout_height="2dp"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="-2dp"
+                    android:layout_marginEnd="16dp"
+                    android:layout="@layout/main_syncing" />
+
             </LinearLayout>
 
         </FrameLayout>
@@ -254,8 +280,6 @@
             android:id="@+id/inboxTopBarDivider"
             android:layout_width="0dp"
             android:layout_height="1dp"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
             android:alpha="0"
             android:background="?android:attr/listDivider"
             app:layout_constraintBottom_toBottomOf="@id/inboxTopBar"
@@ -269,6 +293,7 @@
             android:layout_marginStart="16dp"
             android:clickable="true"
             android:focusable="true"
+            android:theme="@style/ThemeOverlay.Messages.Frost"
             app:cardBackgroundColor="@color/frost_surface"
             app:cardCornerRadius="22dp"
             app:cardElevation="6dp"
@@ -346,6 +371,7 @@
             android:clickable="true"
             android:contentDescription="@string/drawer_more"
             android:focusable="true"
+            android:theme="@style/ThemeOverlay.Messages.Frost"
             app:cardBackgroundColor="@color/frost_surface"
             app:cardCornerRadius="22dp"
             app:cardElevation="6dp"
@@ -375,17 +401,55 @@
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/inboxSelectAll"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="16dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:theme="@style/ThemeOverlay.Messages.Frost"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/frost_surface"
+            app:cardCornerRadius="22dp"
+            app:cardElevation="6dp"
+            app:cardUseCompatPadding="false"
+            app:layout_constraintBottom_toBottomOf="@id/cVTopBar3"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@id/cVTopBar3"
+            app:strokeColor="@color/frost_stroke"
+            app:strokeWidth="1dp"
+            tools:visibility="visible">
+
+            <org.prauga.messages.common.widget.QkTextView
+                android:id="@+id/inboxSelectAllLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:maxLines="1"
+                android:minHeight="44dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="@string/main_menu_select_all"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="16sp" />
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/searchPill"
             android:layout_width="0dp"
             android:layout_height="52dp"
             android:layout_marginStart="16dp"
             android:layout_marginEnd="12dp"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="@dimen/inbox_bottom_bar_gap"
+            android:clickable="true"
+            android:focusable="false"
+            android:theme="@style/ThemeOverlay.Messages.Frost"
             app:cardBackgroundColor="@color/frost_surface"
             app:cardCornerRadius="26dp"
             app:cardElevation="6dp"
             app:cardUseCompatPadding="false"
-            app:layout_constraintBottom_toTopOf="@id/snackbar"
+            app:layout_constraintBottom_toTopOf="@id/navSpacer"
             app:layout_constraintEnd_toStartOf="@id/compose"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_goneMarginEnd="16dp"
@@ -416,6 +480,8 @@
                     android:background="@android:color/transparent"
                     android:gravity="center_vertical"
                     android:hint="@string/title_conversations"
+                    android:imeOptions="actionSearch|flagNoExtractUi"
+                    android:inputType="text"
                     android:maxLines="1"
                     android:paddingStart="10dp"
                     android:paddingEnd="4dp"
@@ -429,8 +495,9 @@
                     android:id="@+id/clearSearch"
                     android:layout_width="44dp"
                     android:layout_height="44dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/button_clear"
-                    android:padding="10dp"
+                    android:padding="12dp"
                     android:visibility="gone"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -446,15 +513,16 @@
             android:layout_width="52dp"
             android:layout_height="52dp"
             android:layout_marginEnd="16dp"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="@dimen/inbox_bottom_bar_gap"
             android:clickable="true"
             android:contentDescription="@string/main_fab_cd"
             android:focusable="true"
+            android:theme="@style/ThemeOverlay.Messages.Frost"
             app:cardBackgroundColor="@color/frost_surface"
             app:cardCornerRadius="26dp"
             app:cardElevation="6dp"
             app:cardUseCompatPadding="false"
-            app:layout_constraintBottom_toTopOf="@id/snackbar"
+            app:layout_constraintBottom_toTopOf="@id/navSpacer"
             app:layout_constraintEnd_toEndOf="parent"
             app:strokeColor="@color/frost_stroke"
             app:strokeWidth="1dp">
@@ -470,6 +538,190 @@
 
         </com.google.android.material.card.MaterialCardView>
 
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/searchClose"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="@dimen/inbox_bottom_bar_gap"
+            android:clickable="true"
+            android:contentDescription="@string/button_cancel"
+            android:focusable="true"
+            android:theme="@style/ThemeOverlay.Messages.Frost"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/frost_surface"
+            app:cardCornerRadius="26dp"
+            app:cardElevation="6dp"
+            app:cardUseCompatPadding="false"
+            app:layout_constraintBottom_toTopOf="@id/navSpacer"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:strokeColor="@color/frost_stroke"
+            app:strokeWidth="1dp">
+
+            <ImageView
+                android:id="@+id/searchCloseIcon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/ic_close_black_24dp"
+                app:tint="?android:attr/textColorPrimary" />
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/inboxSelectionRead"
+            android:layout_width="wrap_content"
+            android:layout_height="52dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="@dimen/inbox_bottom_bar_gap"
+            android:clickable="true"
+            android:focusable="true"
+            android:theme="@style/ThemeOverlay.Messages.Frost"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/frost_surface"
+            app:cardCornerRadius="26dp"
+            app:cardElevation="6dp"
+            app:cardUseCompatPadding="false"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintBottom_toTopOf="@id/navSpacer"
+            app:layout_constraintEnd_toStartOf="@id/inboxSelectionArchive"
+            app:layout_constraintHorizontal_bias="0"
+            app:layout_constraintStart_toStartOf="parent"
+            app:strokeColor="@color/frost_stroke"
+            app:strokeWidth="1dp"
+            tools:visibility="visible">
+
+            <org.prauga.messages.common.widget.QkTextView
+                android:id="@+id/inboxSelectionReadLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:text="@string/main_menu_read"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="16sp" />
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/inboxSelectionArchive"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="@dimen/inbox_bottom_bar_gap"
+            android:clickable="true"
+            android:contentDescription="@string/main_menu_archive"
+            android:focusable="true"
+            android:theme="@style/ThemeOverlay.Messages.Frost"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/frost_surface"
+            app:cardCornerRadius="26dp"
+            app:cardElevation="6dp"
+            app:cardUseCompatPadding="false"
+            app:layout_constraintBottom_toTopOf="@id/navSpacer"
+            app:layout_constraintEnd_toStartOf="@id/inboxSelectionDelete"
+            app:strokeColor="@color/frost_stroke"
+            app:strokeWidth="1dp"
+            tools:visibility="visible">
+
+            <ImageView
+                android:id="@+id/inboxSelectionArchiveIcon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/inbox_menu_archived"
+                app:tint="?android:attr/textColorPrimary" />
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/inboxSelectionDelete"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="@dimen/inbox_bottom_bar_gap"
+            android:clickable="true"
+            android:contentDescription="@string/main_menu_delete"
+            android:focusable="true"
+            android:theme="@style/ThemeOverlay.Messages.Frost"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/frost_surface"
+            app:cardCornerRadius="26dp"
+            app:cardElevation="6dp"
+            app:cardUseCompatPadding="false"
+            app:layout_constraintBottom_toTopOf="@id/navSpacer"
+            app:layout_constraintEnd_toStartOf="@id/inboxSelectionMore"
+            app:strokeColor="@color/frost_stroke"
+            app:strokeWidth="1dp"
+            tools:visibility="visible">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/inbox_action_delete"
+                app:tint="?attr/colorError" />
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/inboxSelectionMore"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="@dimen/inbox_bottom_bar_gap"
+            android:clickable="true"
+            android:contentDescription="@string/button_more"
+            android:focusable="true"
+            android:theme="@style/ThemeOverlay.Messages.Frost"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/frost_surface"
+            app:cardCornerRadius="26dp"
+            app:cardElevation="6dp"
+            app:cardUseCompatPadding="false"
+            app:layout_constraintBottom_toTopOf="@id/navSpacer"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:strokeColor="@color/frost_stroke"
+            app:strokeWidth="1dp"
+            tools:visibility="visible">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/inbox_action_more"
+                app:tint="?android:attr/textColorPrimary" />
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <androidx.constraintlayout.widget.Barrier
+            android:id="@+id/inboxBottomBarTop"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:barrierDirection="top"
+            app:constraint_referenced_ids="searchPill,compose,searchClose,inboxSelectionRead,inboxSelectionArchive,inboxSelectionDelete,inboxSelectionMore" />
+
+        <androidx.constraintlayout.widget.Barrier
+            android:id="@+id/inboxBottomStackTop"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:barrierDirection="top"
+            app:constraint_referenced_ids="snackbar,searchPill,compose,searchClose,inboxSelectionRead,inboxSelectionArchive,inboxSelectionDelete,inboxSelectionMore" />
+
+        <Space
+            android:id="@+id/inboxSnackbarAnchor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:layout_constraintBottom_toTopOf="@id/inboxBottomStackTop" />
+
         <View
             android:id="@+id/bottom"
             android:layout_width="match_parent"
@@ -478,20 +730,23 @@
             android:visibility="gone"
             app:layout_constraintBottom_toTopOf="@id/snackbar" />
 
-        <ViewStub
+        <include
             android:id="@+id/snackbar"
-            android:layout_width="match_parent"
+            layout="@layout/main_permission_hint"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:inflatedId="@id/snackbar"
-            android:layout="@layout/main_permission_hint"
-            app:layout_constraintBottom_toTopOf="@id/syncing" />
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="@dimen/inbox_bottom_bar_gap"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@id/inboxBottomBarTop"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
 
-        <ViewStub
-            android:id="@+id/syncing"
+        <Space
+            android:id="@+id/navSpacer"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inflatedId="@id/syncing"
-            android:layout="@layout/main_syncing"
+            android:layout_height="0dp"
             app:layout_constraintBottom_toBottomOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>

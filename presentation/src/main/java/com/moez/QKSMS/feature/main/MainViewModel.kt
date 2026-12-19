@@ -309,19 +309,26 @@ constructor(
                     if (currentState.page is Searching) {
                         newState { showing(activeChip, currentFilter) }
                     }
-                    Observable.empty<List<SearchItem>>()
+                    Observable.empty<Pair<String, List<SearchItem>>>()
                 } else {
                     newState {
                         val page = (page as? Searching) ?: Searching()
                         copy(page = page.copy(loading = true))
                     }
-                    Observable.fromCallable { conversationRepo.searchConversationsGrouped(query) }
+                    Observable.fromCallable {
+                            Pair(
+                                query.toString(),
+                                conversationRepo.searchConversationsGrouped(query),
+                            )
+                        }
                         .subscribeOn(Schedulers.io())
                 }
             }
             .observeOn(AndroidSchedulers.mainThread())
             .autoDispose(view.scope())
-            .subscribe { data -> newState { copy(page = Searching(loading = false, data = data)) } }
+            .subscribe { (query, data) ->
+                newState { copy(page = Searching(loading = false, data = data, query = query)) }
+            }
 
         view.filterSelectedIntent
             .withLatestFrom(state) { chip, state -> Pair(chip, state.activeChip) }
@@ -356,7 +363,7 @@ constructor(
                     state.page is Inbox && state.page.selected > 0 -> view.clearSelection()
                     state.page is Archived && state.page.selected > 0 -> view.clearSelection()
 
-                    else -> newState { copy(drawerOpen = true) }
+                    else -> Unit
                 }
             }
             .autoDispose(view.scope())
@@ -381,8 +388,10 @@ constructor(
                             state.page is Inbox && state.page.selected > 0 -> view.clearSelection()
                             state.page is Archived && state.page.selected > 0 ->
                                 view.clearSelection()
-                            state.page !is Inbox || state.activeChip != MessageCategory.ALL ->
-                                newState { showing(MessageCategory.ALL, currentFilter) }
+                            state.page !is Inbox ||
+                                state.activeChip != MessageCategory.ALL ||
+                                state.currentFilter == UNREAD ->
+                                newState { showing(MessageCategory.ALL, ALL) }
 
                             else -> Unit
                         }
@@ -421,10 +430,10 @@ constructor(
         view.optionsItemIntent
             .filter { itemId -> itemId == R.id.archive }
             .withLatestFrom(view.conversationsSelectedIntent) { _, conversations ->
-                markArchived.execute(conversations)
                 lastArchivedThreadIds = conversations.toList()
-                view.showArchivedSnackbar(lastArchivedThreadIds.count(), true)
+                markArchived.execute(lastArchivedThreadIds)
                 view.clearSelection()
+                view.showArchivedSnackbar(lastArchivedThreadIds.count(), true)
             }
             .autoDispose(view.scope())
             .subscribe()
@@ -432,9 +441,10 @@ constructor(
         view.optionsItemIntent
             .filter { itemId -> itemId == R.id.unarchive }
             .withLatestFrom(view.conversationsSelectedIntent) { _, conversations ->
+                val count = conversations.count()
                 markUnarchived.execute(conversations.toList())
-                view.showArchivedSnackbar(conversations.count(), false)
                 view.clearSelection()
+                view.showArchivedSnackbar(count, false)
             }
             .autoDispose(view.scope())
             .subscribe()

@@ -276,23 +276,34 @@ class MainViewModelTest {
     }
 
     @Test
-    fun givenArchivedWithUnreadOn_whenBackPressed_thenUnreadMessagesAreShown() {
+    fun givenArchivedWithUnreadOn_whenBackPressed_thenAllMessagesAreShown() {
         toggleUnread()
         pick(MessageCategory.ARCHIVED)
 
         back()
 
         assertEquals(MessageCategory.ALL, state.activeChip)
-        assertEquals(ConversationFilterType.UNREAD, state.currentFilter)
+        assertEquals(ConversationFilterType.ALL, state.currentFilter)
         assertTrue(state.page is Inbox)
         assertFalse(state.hasError)
-        verifyLoaded(onlyUnread = true, count = 2)
+        verifyLoaded(count = 2)
     }
 
     @Test
-    fun givenMessagesWithUnreadOn_whenBackPressed_thenTheScreenCloses() {
+    fun givenMessagesWithUnreadOn_whenBackPressed_thenUnreadIsTurnedOff() {
         toggleUnread()
 
+        back()
+
+        assertEquals(MessageCategory.ALL, state.activeChip)
+        assertEquals(ConversationFilterType.ALL, state.currentFilter)
+        assertTrue(state.page is Inbox)
+        assertFalse(state.hasError)
+        verifyLoaded(count = 2)
+    }
+
+    @Test
+    fun givenMessages_whenBackPressed_thenTheScreenCloses() {
         back()
 
         assertTrue(state.hasError)
