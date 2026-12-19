@@ -13,13 +13,7 @@
         android:icon="@drawable/ic_person_add_black_24dp"
         android:title="@string/menu_add_person"
         android:visible="false"
-        app:showAsAction="always" />
-
-    <item
-        android:id="@+id/call"
-        android:icon="@drawable/ic_call_white_24dp"
-        android:title="@string/menu_call"
-        android:visible="false"
+        app:actionLayout="@layout/thread_action_add"
         app:showAsAction="always" />
 
     <item
@@ -27,6 +21,15 @@
         android:icon="@drawable/ic_event_black_24dp"
         android:title="@string/compose_scheduled_view"
         android:visible="false"
+        app:actionLayout="@layout/thread_action_scheduled"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/call"
+        android:icon="@drawable/ic_call_white_24dp"
+        android:title="@string/menu_call"
+        android:visible="false"
+        app:actionLayout="@layout/thread_action_call"
         app:showAsAction="always" />
 
     <item
@@ -53,7 +56,14 @@
         android:icon="@drawable/ic_more_vert_black_24dp"
         android:title="@string/menu_info"
         android:visible="false"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/clearDraft"
+        android:icon="@drawable/ic_delete_white_24dp"
+        android:title="@string/dialog_clear_compose_title"
+        android:visible="false"
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/copy"
