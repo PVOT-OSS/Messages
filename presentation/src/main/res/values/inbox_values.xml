@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<resources>
+    <string name="inbox_edit">Edit</string>
+    <string name="inbox_select_conversations">Select conversations</string>
+    <string name="inbox_empty_title">No conversations</string>
+
+    <dimen name="inbox_title_height">57dp</dimen>
+</resources>

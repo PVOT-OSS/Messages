@@ -23,6 +23,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.app.ActivityCompat
 import androidx.core.view.GravityCompat
+import androidx.core.view.MenuCompat
 import androidx.core.view.get
 import androidx.core.view.isVisible
 import androidx.core.view.size
@@ -47,6 +48,7 @@ import org.prauga.messages.common.androidxcompat.drawerOpen
 import org.prauga.messages.common.base.QkThemedActivity
 import org.prauga.messages.common.util.extensions.autoScrollToStart
 import org.prauga.messages.common.util.extensions.dismissKeyboard
+import org.prauga.messages.common.util.extensions.getColorCompat
 import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.scrapViews
 import org.prauga.messages.common.util.extensions.setBackgroundTint
@@ -83,13 +85,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
     override val activityResumedIntent: Subject<Boolean> = PublishSubject.create()
     override val queryChangedIntent by lazy { binding.toolbarSearch.textChanges() }
     override val composeIntent by lazy { binding.compose.clicks() }
-    override val filterSelectedIntent by lazy {
-        Observable.merge(
-            binding.filterAll.clicks().map { MessageCategory.ALL },
-            binding.filterUnread.clicks().map { MessageCategory.UNREAD },
-            binding.filterArchived.clicks().map { MessageCategory.ARCHIVED },
-        )
-    }
+    override val filterSelectedIntent: Subject<MessageCategory> = PublishSubject.create()
     override val drawerToggledIntent: Observable<Boolean> by lazy {
         binding.drawerLayout.drawerOpen(Gravity.START)
     }
@@ -141,6 +137,13 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
     private val changelogDialog by lazy { ChangelogDialog(this) }
     private val backPressedSubject: Subject<NavItem> = PublishSubject.create()
 
+    private var activeFilter = MessageCategory.ALL
+    private var filtersAvailable = true
+    private var scrolledDown = false
+    private var largeTitleShown = true
+    private val filtered
+        get() = filtersAvailable && activeFilter != MessageCategory.ALL
+
     override fun onCreate(savedInstanceState: Bundle?) {
         AndroidInjection.inject(this)
         super.onCreate(savedInstanceState)
@@ -179,6 +182,10 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
         binding.cVTopBar3.clicks().autoDispose(scope()).subscribe { showDrawerMenu() }
 
+        binding.inboxEdit.clicks().autoDispose(scope()).subscribe {
+            if (conversationsAdapter.selecting) setSelecting(false) else showEditMenu()
+        }
+
         itemTouchCallback.adapter = conversationsAdapter
         conversationsAdapter.autoScrollToStart(binding.recyclerView)
 
@@ -194,38 +201,14 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     super.onScrolled(recyclerView, dx, dy)
 
-                    if (dy > 0 && binding.cVTopBar2.translationY == 0f) {
-                        // Hide
-                        val translationY =
-                            -binding.cVTopBar2.height.toFloat() -
-                                8f * resources.displayMetrics.density
-                        binding.cVTopBar2
-                            .animate()
-                            .translationY(translationY)
-                            .setDuration(200)
-                            .start()
-                        binding.cVTopBar3
-                            .animate()
-                            .translationY(translationY)
-                            .setDuration(200)
-                            .start()
-                        binding.filterGroup
-                            .animate()
-                            .translationY(translationY)
-                            .setDuration(200)
-                            .start()
-                        binding.recyclerView
-                            .animate()
-                            .translationY(translationY)
-                            .setDuration(200)
-                            .start()
-                    } else if (dy < 0 && binding.cVTopBar2.translationY != 0f) {
-                        // Show
-                        binding.cVTopBar2.animate().translationY(0f).setDuration(200).start()
-                        binding.cVTopBar3.animate().translationY(0f).setDuration(200).start()
-                        binding.filterGroup.animate().translationY(0f).setDuration(200).start()
-                        binding.recyclerView.animate().translationY(0f).setDuration(200).start()
-                    }
+                    scrolledDown =
+                        when {
+                            !recyclerView.canScrollVertically(-1) -> false
+                            dy > 0 -> true
+                            dy < 0 -> false
+                            else -> scrolledDown
+                        }
+                    updateLargeTitle()
                 }
             }
         )
@@ -271,9 +254,8 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             binding.toolbarSearch.setHintTextColor(secondaryTextColor)
 
             binding.messagesText.setTextColor(primaryTextColor)
-            binding.menuIcon.setTint(primaryTextColor)
-
-            binding.compose.setTint(primaryTextColor)
+            binding.inboxComposeIcon.setTint(primaryTextColor)
+            tintTopBar()
         }
     }
 
@@ -289,13 +271,27 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             return
         }
 
+        filtersAvailable = state.defaultSms && (state.page is Inbox || state.page is Archived)
+        val filterChanged = activeFilter != state.activeChip
+        if (filterChanged) {
+            activeFilter = state.activeChip
+            binding.inboxFilterTitle.setText(filterLabel(activeFilter))
+        }
+        if ((filterChanged || !filtersAvailable) && conversationsAdapter.selecting) {
+            setSelecting(false)
+        }
+
         if (!state.defaultSms) {
             binding.notDefaultSmsView.setVisible(true)
             binding.recyclerView.setVisible(false)
-            binding.empty.setVisible(false)
+            binding.inboxEmptyState.setVisible(false)
             binding.searchPill.setVisible(false)
             binding.compose.setVisible(false)
-            binding.filterGroup.setVisible(false)
+            binding.inboxEdit.setVisible(false)
+            binding.inboxFilterTitle.setVisible(false)
+            scrolledDown = false
+            tintTopBar()
+            updateLargeTitle()
             return
         } else {
             binding.notDefaultSmsView.setVisible(false)
@@ -332,8 +328,11 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         val hasSelection = selectedConversations > 0
         binding.toolbar.setVisible(hasSelection)
 
-        binding.cVTopBar2.setVisible(!hasSelection)
-        binding.cVTopBar3.setVisible(!hasSelection)
+        binding.cVTopBar3.setVisible(!hasSelection, View.INVISIBLE)
+        binding.inboxEdit.setVisible(!hasSelection && filtersAvailable, View.INVISIBLE)
+        binding.inboxFilterTitle.setVisible(!hasSelection && filtered, View.INVISIBLE)
+        tintTopBar()
+        updateLargeTitle()
 
         binding.toolbarSearch.setVisible(
             (state.page is Inbox && state.page.selected == 0) ||
@@ -341,7 +340,6 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                 state.page is Searching
         )
         binding.toolbarTitle.setVisible(true)
-        binding.filterGroup.setVisible(state.page is Inbox || state.page is Archived)
 
         binding.toolbar.menu.apply {
             findItem(R.id.select_all)?.isVisible =
@@ -370,8 +368,8 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
         binding.compose.setVisible(state.page is Inbox || state.page is Archived)
         conversationsAdapter.emptyView =
-            binding.empty.takeIf { state.page is Inbox || state.page is Archived }
-        searchAdapter.emptyView = binding.empty.takeIf { state.page is Searching }
+            binding.inboxEmptyState.takeIf { state.page is Inbox || state.page is Archived }
+        searchAdapter.emptyView = binding.inboxEmptyState.takeIf { state.page is Searching }
 
         when (state.page) {
             is Inbox -> {
@@ -387,7 +385,9 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                     binding.recyclerView.adapter = conversationsAdapter
                 conversationsAdapter.updateData(state.page.data)
                 itemTouchHelper.attachToRecyclerView(binding.recyclerView)
+                binding.inboxEmptyTitle.setText(R.string.inbox_empty_title)
                 binding.empty.setText(R.string.inbox_empty_text)
+                binding.empty.setVisible(true)
             }
 
             is Searching -> {
@@ -398,7 +398,8 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                 searchAdapter.data = state.page.data ?: listOf()
                 searchAdapter.setQuery(binding.toolbarSearch.text.toString())
                 itemTouchHelper.attachToRecyclerView(null)
-                binding.empty.setText(R.string.inbox_search_empty_text)
+                binding.inboxEmptyTitle.setText(R.string.inbox_search_empty_text)
+                binding.empty.setVisible(false)
             }
 
             is Archived -> {
@@ -414,17 +415,15 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                     binding.recyclerView.adapter = conversationsAdapter
                 conversationsAdapter.updateData(state.page.data)
                 itemTouchHelper.attachToRecyclerView(null)
+                binding.inboxEmptyTitle.setText(R.string.inbox_empty_title)
                 binding.empty.setText(R.string.archived_empty_text)
+                binding.empty.setVisible(true)
             }
 
             else -> {
                 binding.toolbarTitle.text = getString(R.string.app_name)
             }
         }
-
-        binding.filterAll.isChecked = state.activeChip == MessageCategory.ALL
-        binding.filterUnread.isChecked = state.activeChip == MessageCategory.UNREAD
-        binding.filterArchived.isChecked = state.activeChip == MessageCategory.ARCHIVED
 
         binding.drawer.inbox.isActivated = state.page is Inbox
         binding.drawer.archived.isActivated = state.page is Archived
@@ -436,12 +435,14 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
         when (state.syncing) {
             is SyncRepository.SyncProgress.Idle -> {
-                binding.syncing.isVisible = false
-                binding.snackbar.isVisible =
+                val showHint =
                     (!state.defaultSms ||
                         !state.smsPermission ||
                         !state.contactPermission ||
                         !state.notificationPermission)
+                binding.syncing.isVisible = false
+                binding.snackbar.isVisible = showHint
+                binding.bottom.isVisible = showHint
             }
 
             is SyncRepository.SyncProgress.Running -> {
@@ -458,6 +459,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                     progress.isIndeterminate = state.syncing.indeterminate
                 }
                 binding.snackbar.isVisible = false
+                binding.bottom.isVisible = true
             }
         }
 
@@ -579,7 +581,10 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         binding.clearSearch.isVisible = false
     }
 
-    override fun clearSelection() = conversationsAdapter.clearSelection()
+    override fun clearSelection() {
+        setSelecting(false)
+        conversationsAdapter.clearSelection()
+    }
 
     override fun toggleSelectAll() = conversationsAdapter.toggleSelectAll()
 
@@ -651,7 +656,14 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
     override fun onOptionsItemSelected(item: MenuItem) =
         optionsItemIntent.onNext(item.itemId).let { true }
 
-    override fun onBackPressed() = backPressedSubject.onNext(NavItem.BACK)
+    override fun onBackPressed() {
+        val drawerOpen = binding.drawerLayout.isDrawerOpen(GravityCompat.START)
+        if (conversationsAdapter.selecting && binding.inboxEdit.isVisible && !drawerOpen) {
+            setSelecting(false)
+        } else {
+            backPressedSubject.onNext(NavItem.BACK)
+        }
+    }
 
     override fun drawerToggled(opened: Boolean) {
         if (opened) {
@@ -660,29 +672,120 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         } else binding.toolbarSearch.requestFocus()
     }
 
+    private fun filterLabel(category: MessageCategory): Int =
+        when (category) {
+            MessageCategory.ALL -> R.string.main_filter_all
+            MessageCategory.UNREAD -> R.string.main_filter_unread
+            MessageCategory.ARCHIVED -> R.string.drawer_archived
+        }
+
+    private fun selectFilter(category: MessageCategory) {
+        setSelecting(false)
+        filterSelectedIntent.onNext(category)
+    }
+
+    private fun setSelecting(selecting: Boolean) {
+        conversationsAdapter.selecting = selecting
+        binding.inboxEditLabel.setText(
+            if (selecting) R.string.button_cancel else R.string.inbox_edit
+        )
+        tintTopBar()
+    }
+
+    private fun tintTopBar() {
+        val theme = colors.theme()
+        val surface = getColorCompat(R.color.frost_surface)
+        val stroke = getColorCompat(R.color.frost_stroke)
+        val content = resolveThemeColor(android.R.attr.textColorPrimary)
+        val selecting = conversationsAdapter.selecting
+
+        binding.cVTopBar3.setCardBackgroundColor(if (filtered) theme.theme else surface)
+        binding.cVTopBar3.setStrokeColor(if (filtered) theme.theme else stroke)
+        binding.menuIcon.setTint(if (filtered) theme.textPrimary else content)
+
+        binding.inboxEdit.setCardBackgroundColor(if (selecting) theme.theme else surface)
+        binding.inboxEdit.setStrokeColor(if (selecting) theme.theme else stroke)
+        binding.inboxEditLabel.setTextColor(if (selecting) theme.textPrimary else content)
+    }
+
+    private fun updateLargeTitle() {
+        val show = !filtered && !scrolledDown
+        if (show == largeTitleShown) return
+        largeTitleShown = show
+
+        val height =
+            binding.cVTopBar2.height.takeIf { it > 0 }
+                ?: resources.getDimensionPixelSize(R.dimen.inbox_title_height)
+        val offset = if (show) 0f else -height.toFloat()
+        val alpha = if (show) 1f else 0f
+        val duration = if (binding.recyclerView.isLaidOut) 200L else 0L
+
+        listOf(binding.messagesText, binding.inboxTitleDivider).forEach { view ->
+            view.animate().alpha(alpha).setDuration(duration).start()
+        }
+        binding.recyclerView.animate().translationY(offset).setDuration(duration).start()
+    }
+
+    private fun showEditMenu() {
+        val popup = PopupMenu(this, binding.inboxEdit, Gravity.START, 0, R.style.DrawerPopupMenu)
+        val hasConversations = conversationsAdapter.itemCount > 0
+
+        popup.menu.add(R.string.inbox_select_conversations).apply {
+            isEnabled = hasConversations
+            setOnMenuItemClickListener {
+                setSelecting(true)
+                true
+            }
+        }
+        popup.menu.add(R.string.main_menu_select_all).apply {
+            isEnabled = hasConversations
+            setOnMenuItemClickListener {
+                optionsItemIntent.onNext(R.id.select_all)
+                true
+            }
+        }
+
+        popup.show()
+    }
+
     private fun showDrawerMenu() {
         val popup = PopupMenu(this, binding.cVTopBar3, Gravity.END, 0, R.style.DrawerPopupMenu)
         popup.menuInflater.inflate(R.menu.drawer_menu, popup.menu)
+        MenuCompat.setGroupDividerEnabled(popup.menu, true)
+        popup.menu.setGroupVisible(R.id.inbox_filter_group, filtersAvailable)
 
-        try {
-            val fieldMPopup = PopupMenu::class.java.getDeclaredField("mPopup")
-            fieldMPopup.isAccessible = true
-            val mPopup = fieldMPopup.get(popup)
-            mPopup.javaClass
-                .getDeclaredMethod("setForceShowIcon", Boolean::class.java)
-                .invoke(mPopup, true)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+        val activeItem =
+            when (activeFilter) {
+                MessageCategory.ALL -> R.id.inbox_filter_all
+                MessageCategory.UNREAD -> R.id.inbox_filter_unread
+                MessageCategory.ARCHIVED -> R.id.inbox_filter_archived
+            }
+        popup.menu.findItem(activeItem)?.setIcon(R.drawable.ic_check_white_24dp)
+        popup.setForceShowIcon(true)
 
         val iconColor = resolveThemeColor(android.R.attr.textColorPrimary)
         for (i in 0 until popup.menu.size) {
             val menuItem = popup.menu[i]
-            menuItem.icon?.setTint(iconColor)
+            menuItem.icon?.mutate()?.setTint(iconColor)
         }
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.inbox_filter_all -> {
+                    selectFilter(MessageCategory.ALL)
+                    true
+                }
+
+                R.id.inbox_filter_unread -> {
+                    selectFilter(MessageCategory.UNREAD)
+                    true
+                }
+
+                R.id.inbox_filter_archived -> {
+                    selectFilter(MessageCategory.ARCHIVED)
+                    true
+                }
+
                 R.id.menu_backup -> {
                     backPressedSubject.onNext(NavItem.BACKUP)
                     true

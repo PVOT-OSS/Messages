@@ -14,29 +14,30 @@
     android:gravity="center_vertical"
     android:nextFocusRight="@+id/compose"
     android:orientation="horizontal"
-    android:paddingStart="12dp"
-    android:paddingTop="12dp"
+    android:paddingStart="0dp"
+    android:paddingTop="0dp"
     android:paddingEnd="16dp"
     android:paddingBottom="0dp">
 
     <org.prauga.messages.common.widget.GroupAvatarView
         android:id="@+id/avatars"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_gravity="top"
-        android:layout_marginStart="18dp"
+        android:layout_width="53dp"
+        android:layout_height="53dp"
+        android:layout_marginStart="22dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0" />
+        app:layout_constraintTop_toTopOf="parent" />
 
     <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/title"
         style="@style/TextPrimary"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="16dp"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="8dp"
         android:ellipsize="end"
         android:lines="1"
         android:textDirection="ltr"
@@ -45,7 +46,7 @@
         app:layout_constraintEnd_toStartOf="@id/date"
         app:layout_constraintHorizontal_bias="0"
         app:layout_constraintStart_toEndOf="@id/avatars"
-        app:layout_constraintTop_toTopOf="@id/avatars"
+        app:layout_constraintTop_toTopOf="parent"
         tools:text="@tools:sample/full_names" />
 
     <org.prauga.messages.common.widget.QkTextView
@@ -54,15 +55,14 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:layout_marginEnd="7dp"
-        android:layout_marginBottom="10dp"
+        android:layout_marginEnd="4dp"
         android:ellipsize="end"
         android:maxLines="2"
         android:minLines="2"
-        app:layout_constraintBottom_toTopOf="@id/divider"
-        app:layout_constraintEnd_toStartOf="@id/scheduled"
+        app:layout_constraintEnd_toStartOf="@id/pinned"
         app:layout_constraintStart_toStartOf="@id/title"
         app:layout_constraintTop_toBottomOf="@id/title"
+        app:layout_goneMarginEnd="0dp"
         tools:text="@tools:sample/lorem/random" />
 
     <ImageView
@@ -94,9 +94,9 @@
 
     <ImageView
         android:id="@+id/unread"
-        android:layout_width="10dp"
-        android:layout_height="10dp"
-        android:layout_marginEnd="6dp"
+        android:layout_width="11dp"
+        android:layout_height="11dp"
+        android:layout_marginEnd="4dp"
         android:src="@drawable/circle"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/avatars"
@@ -110,32 +110,34 @@
         style="@style/TextSecondary"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        app:layout_constraintBottom_toBottomOf="@id/title"
+        android:layout_marginEnd="12dp"
+        android:lines="1"
+        app:layout_constraintBaseline_toBaselineOf="@id/title"
         app:layout_constraintEnd_toStartOf="@id/openChat"
-        app:layout_constraintTop_toTopOf="@id/title"
         tools:text="Oct 11" />
 
     <ImageView
         android:id="@+id/openChat"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:paddingStart="5dp"
+        android:layout_width="10dp"
+        android:layout_height="24dp"
+        android:importantForAccessibility="no"
+        android:scaleType="center"
         android:src="@drawable/ic_arrow_right"
         app:layout_constraintBottom_toBottomOf="@id/title"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/title"
-        app:tint="?android:attr/textColorSecondary" />
+        app:tint="?android:attr/textColorTertiary" />
 
     <View
         android:id="@+id/divider"
         android:layout_width="0dp"
         android:layout_height="1dp"
-        android:layout_marginTop="3dp"
+        android:layout_marginTop="10dp"
         android:background="?android:attr/listDivider"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="@id/title"
-        app:layout_constraintTop_toBottomOf="@+id/snippet" />
+        app:layout_constraintTop_toBottomOf="@id/snippet"
+        app:layout_constraintVertical_bias="1" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
