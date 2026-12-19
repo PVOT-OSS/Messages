@@ -11,6 +11,7 @@ import android.view.LayoutInflater
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import org.prauga.messages.common.util.extensions.dpToPx
 import org.prauga.messages.common.util.extensions.getColorCompat
 import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.setBackgroundTint
@@ -38,18 +39,28 @@ class GroupAvatarView @JvmOverloads constructor(context: Context, attrs: Attribu
     }
 
     private fun updateView() {
+        val group = recipients.size > 1
+        val padding = (if (group) PAIR_PADDING_DP else SINGLE_PADDING_DP).dpToPx(context)
+
         layout.avatar1Frame.setBackgroundTint(
-            when (recipients.size > 1) {
+            when (group) {
                 true -> context.resolveThemeColor(android.R.attr.windowBackground)
                 false -> context.getColorCompat(android.R.color.transparent)
             }
         )
         layout.avatar1Frame.updateLayoutParams<LayoutParams> {
-            matchConstraintPercentWidth = if (recipients.size > 1) 0.75f else 1.0f
+            matchConstraintPercentWidth = if (group) PAIR_WIDTH else 1.0f
         }
-        layout.avatar2.isVisible = recipients.size > 1
+        layout.avatar1Frame.setPadding(padding, padding, padding, padding)
+        layout.avatar2.isVisible = group
 
         recipients.getOrNull(0).run(layout.avatar1::setRecipient)
         recipients.getOrNull(1).run(layout.avatar2::setRecipient)
+    }
+
+    private companion object {
+        const val PAIR_WIDTH = 0.64f
+        const val PAIR_PADDING_DP = 2
+        const val SINGLE_PADDING_DP = 4
     }
 }

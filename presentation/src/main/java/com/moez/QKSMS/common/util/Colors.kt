@@ -7,7 +7,10 @@
 package org.prauga.messages.common.util
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
+import android.view.ContextThemeWrapper
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.res.getColorOrThrow
 import androidx.core.graphics.ColorUtils
 import io.reactivex.Observable
@@ -16,6 +19,7 @@ import javax.inject.Singleton
 import kotlin.math.absoluteValue
 import org.prauga.messages.R
 import org.prauga.messages.common.util.extensions.getColorCompat
+import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.model.Recipient
 import org.prauga.messages.util.PhoneNumberUtils
 import org.prauga.messages.util.Preferences
@@ -76,13 +80,16 @@ constructor(
     private val tertiaryTextLuminance =
         measureLuminance(context.getColorCompat(R.color.textTertiaryDark))
 
+    private val lightAccent by lazy { accentFor(Configuration.UI_MODE_NIGHT_NO) }
+    private val darkAccent by lazy { accentFor(Configuration.UI_MODE_NIGHT_YES) }
+
     fun theme(recipient: Recipient? = null): Theme {
         val pref = prefs.theme(recipient?.id ?: 0)
         val color =
             when {
                 pref.isSet -> pref.get()
                 recipient != null -> generateColor(recipient)
-                else -> pref.get()
+                else -> defaultAccent()
             }
         return Theme(color, this)
     }
@@ -93,7 +100,30 @@ constructor(
                 null -> prefs.theme()
                 else -> prefs.theme(recipient.id, generateColor(recipient))
             }
-        return pref.asObservable().map { color -> Theme(color, this) }
+        return pref.asObservable().map { color ->
+            Theme(if (recipient == null && !pref.isSet) defaultAccent() else color, this)
+        }
+    }
+
+    private fun defaultAccent(): Int {
+        val night =
+            when (AppCompatDelegate.getDefaultNightMode()) {
+                AppCompatDelegate.MODE_NIGHT_YES -> true
+                AppCompatDelegate.MODE_NIGHT_NO -> false
+                else -> {
+                    val uiMode = context.resources.configuration.uiMode
+                    (uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+                }
+            }
+        return if (night) darkAccent else lightAccent
+    }
+
+    private fun accentFor(night: Int): Int {
+        val config = Configuration(context.resources.configuration)
+        config.uiMode = night or (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv())
+        val base = context.createConfigurationContext(config)
+        return ContextThemeWrapper(base, R.style.AppTheme)
+            .resolveThemeColor(R.attr.colorPrimary, prefs.theme().get())
     }
 
     fun highlightColorForTheme(theme: Int): Int {

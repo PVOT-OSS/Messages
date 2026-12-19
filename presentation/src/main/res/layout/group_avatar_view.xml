@@ -15,7 +15,7 @@
         android:id="@+id/avatar2Frame"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:padding="4dp"
+        android:padding="2dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintDimensionRatio="1:1"
         app:layout_constraintEnd_toEndOf="parent"
@@ -23,7 +23,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0"
-        app:layout_constraintWidth_percent=".75">
+        app:layout_constraintWidth_percent=".64">
 
         <org.prauga.messages.common.widget.AvatarView
             android:id="@+id/avatar2"
@@ -38,7 +38,7 @@
         android:layout_height="0dp"
         android:background="@drawable/circle"
         android:backgroundTint="?android:attr/windowBackground"
-        android:padding="4dp"
+        android:padding="2dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintDimensionRatio="1:1"
         app:layout_constraintEnd_toEndOf="parent"
@@ -46,7 +46,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="1"
-        app:layout_constraintWidth_percent=".75">
+        app:layout_constraintWidth_percent=".64">
 
         <org.prauga.messages.common.widget.AvatarView
             android:id="@+id/avatar1"

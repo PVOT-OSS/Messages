@@ -24,7 +24,6 @@ import org.prauga.messages.feature.blocking.filters.MessageContentFiltersControl
 import org.prauga.messages.feature.blocking.manager.BlockingManagerController
 import org.prauga.messages.feature.blocking.messages.BlockedMessagesController
 import org.prauga.messages.feature.blocking.numbers.BlockedNumbersController
-import org.prauga.messages.feature.compose.editing.DetailedChipView
 import org.prauga.messages.feature.conversationinfo.injection.ConversationInfoComponent
 import org.prauga.messages.feature.settings.SettingsController
 import org.prauga.messages.feature.settings.about.AboutController
@@ -80,8 +79,6 @@ interface AppComponent {
     fun inject(service: QkChooserTargetService)
 
     fun inject(view: AvatarView)
-
-    fun inject(view: DetailedChipView)
 
     fun inject(view: PagerTitleView)
 
