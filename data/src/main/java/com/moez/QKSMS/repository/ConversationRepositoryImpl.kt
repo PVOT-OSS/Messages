@@ -21,8 +21,8 @@ import javax.inject.Inject
 import org.prauga.messages.compat.TelephonyCompat
 import org.prauga.messages.extensions.anyOf
 import org.prauga.messages.extensions.asObservable
+import org.prauga.messages.extensions.foldLatinAccents
 import org.prauga.messages.extensions.map
-import org.prauga.messages.extensions.removeAccents
 import org.prauga.messages.filter.ConversationFilter
 import org.prauga.messages.mapper.CursorToConversation
 import org.prauga.messages.mapper.CursorToRecipient
@@ -160,62 +160,137 @@ constructor(
 
     override fun searchConversationsGrouped(query: CharSequence): List<SearchItem> =
         Realm.getDefaultInstance().use { realm ->
-            val normalizedQuery = query.removeAccents()
+            val raw = query.trim().toString()
+            if (raw.isEmpty()) return@use emptyList<SearchItem>()
+            val folded = raw.foldLatinAccents().ifEmpty { raw }
+            val number = raw.takeIf(::isNumberQuery)?.let(phoneNumberUtils::normalizeNumber)
 
-            val matches =
+            val named =
+                realm
+                    .where(Conversation::class.java)
+                    .notEqualTo("id", 0L)
+                    .isNotNull("lastMessage")
+                    .equalTo("blocked", false)
+                    .isNotEmpty("recipients")
+                    .sort(
+                        arrayOf("pinned", "lastMessage.date"),
+                        arrayOf(Sort.DESCENDING, Sort.DESCENDING),
+                    )
+                    .findAll()
+                    .asSequence()
+                    .filter { conversation -> conversation.matchesSearch(folded, number) }
+                    .take(MAX_SEARCH_CONVERSATIONS)
+                    .toList()
+
+            val hits =
                 realm
                     .where(Message::class.java)
                     .beginGroup()
-                    .contains("body", normalizedQuery, Case.INSENSITIVE)
+                    .contains("body", raw, Case.INSENSITIVE)
                     .or()
                     // Every MMS has a layout part, whose markup would match words like "image"
-                    .rawPredicate(
-                        "SUBQUERY(parts, \$part, \$part.type ==[c] 'text/plain' AND " +
-                            "\$part.text CONTAINS[c] \$0).@count > 0",
-                        normalizedQuery.toString(),
-                    )
+                    .rawPredicate(TEXT_PART_CONTAINS, raw)
+                    .apply {
+                        if (folded != raw) {
+                            or().contains("body", folded, Case.INSENSITIVE)
+                            or().rawPredicate(TEXT_PART_CONTAINS, folded)
+                        }
+                    }
                     .endGroup()
                     .sort("date", Sort.DESCENDING)
                     .limit(MAX_SEARCH_MESSAGES)
                     .findAll()
+                    .groupBy { message -> message.threadId }
 
-            matches
-                .groupBy { message -> message.threadId }
-                .mapNotNull { (threadId, messages) ->
-                    realm
-                        .where(Conversation::class.java)
-                        .equalTo("id", threadId)
-                        .notEqualTo("id", 0L)
-                        .isNotNull("lastMessage")
-                        .equalTo("blocked", false)
-                        .isNotEmpty("recipients")
-                        .findFirst()
-                        ?.let { conversation -> conversation to messages }
-                }
-                .sortedByDescending { (_, messages) -> messages.size }
+            val namedIds = named.map { conversation -> conversation.id }.toSet()
+            val others =
+                hits
+                    .filterKeys { threadId -> threadId !in namedIds }
+                    .mapNotNull { (threadId, messages) ->
+                        realm
+                            .where(Conversation::class.java)
+                            .equalTo("id", threadId)
+                            .notEqualTo("id", 0L)
+                            .isNotNull("lastMessage")
+                            .equalTo("blocked", false)
+                            .isNotEmpty("recipients")
+                            .findFirst()
+                            ?.let { conversation -> conversation to messages }
+                    }
+                    .sortedByDescending { (_, messages) -> messages.size }
+
+            named
+                .map { conversation -> conversation to hits[conversation.id].orEmpty() }
+                .plus(others)
                 .flatMap { (conversation, messages) ->
                     val header =
                         SearchItem.Header(
                             conversationId = conversation.id,
                             title = conversation.getTitle(),
                         )
-                    val items =
-                        messages.mapNotNull { message ->
-                            message
-                                .getText(withSubject = false)
-                                .takeIf { it.isNotEmpty() }
-                                ?.let {
-                                    SearchItem.Message(
-                                        messageId = message.id,
-                                        conversationId = conversation.id,
-                                        body = it,
-                                        timestamp = message.date,
-                                    )
-                                }
-                        }
-                    listOf(header) + items
+                    listOf(header) + searchItems(conversation, messages)
                 }
         }
+
+    private fun searchItems(conversation: Conversation, messages: List<Message>): List<SearchItem> {
+        val senders = HashMap<String, String>()
+        return messages.mapNotNull { message ->
+            message
+                .getText(withSubject = false)
+                .takeIf { it.isNotEmpty() }
+                ?.let {
+                    val isMe = message.isMe()
+                    val sender =
+                        message.address
+                            .takeUnless { isMe || conversation.recipients.size < 2 }
+                            ?.let { address ->
+                                senders.getOrPut(address) { senderName(conversation, address) }
+                            }
+                            ?.ifEmpty { null }
+                    SearchItem.Message(
+                        messageId = message.id,
+                        conversationId = conversation.id,
+                        body = it,
+                        timestamp = message.date,
+                        isMe = isMe,
+                        sender = sender,
+                    )
+                }
+        }
+    }
+
+    private fun isNumberQuery(query: String): Boolean =
+        query.any { c -> c in '0'..'9' } &&
+            query.all { c -> phoneNumberUtils.isReallyDialable(c) || c in NUMBER_SEPARATORS }
+
+    private fun Conversation.matchesSearch(text: String, number: String?): Boolean =
+        name.foldLatinAccents().contains(text, ignoreCase = true) ||
+            recipients.any { recipient -> recipient.matchesSearch(text, number) }
+
+    private fun Recipient.matchesSearch(text: String, number: String?): Boolean {
+        val contactName = contact?.name.orEmpty()
+        return when {
+            contactName.foldLatinAccents().contains(text, ignoreCase = true) -> true
+            address.foldLatinAccents().contains(text, ignoreCase = true) -> true
+            number == null -> false
+            matchesNumber(address, number) -> true
+            else -> contact?.numbers?.any { phone -> matchesNumber(phone.address, number) } == true
+        }
+    }
+
+    private fun matchesNumber(address: String, number: String): Boolean =
+        phoneNumberUtils.normalizeNumber(address).contains(number) ||
+            phoneNumberUtils.compare(address, number)
+
+    private fun senderName(conversation: Conversation, address: String): String {
+        val recipient =
+            conversation.recipients.find { recipient ->
+                phoneNumberUtils.compare(recipient.address, address)
+            } ?: return ""
+        val words = recipient.contact?.name.orEmpty().trim().split(WHITESPACE)
+        return words.firstOrNull { word -> word.isNotEmpty() && !word.endsWith('.') }
+            ?: recipient.getDisplayName()
+    }
 
     override fun getBlockedConversations(): RealmResults<Conversation> =
         Realm.getDefaultInstance()
@@ -610,6 +685,12 @@ constructor(
 
     companion object {
         const val MAX_SEARCH_MESSAGES = 500L
+        const val MAX_SEARCH_CONVERSATIONS = 20
+        private const val NUMBER_SEPARATORS = " -()."
+        private val WHITESPACE = Regex("\\s+")
+        private const val TEXT_PART_CONTAINS =
+            "SUBQUERY(parts, \$part, \$part.type ==[c] 'text/plain' AND " +
+                "\$part.text CONTAINS[c] \$0).@count > 0"
         private const val NO_RECIPIENT_HAS_CONTACT =
             "SUBQUERY(recipients, \$recipient, \$recipient.contact != NULL).@count == 0"
     }
