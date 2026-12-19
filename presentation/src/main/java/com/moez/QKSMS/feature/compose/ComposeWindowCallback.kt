@@ -5,7 +5,6 @@
 
 package org.prauga.messages.feature.compose
 
-import android.app.Activity
 import android.view.ActionMode
 import android.view.KeyEvent
 import android.view.Menu
@@ -17,10 +16,7 @@ import android.view.Window
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 
-class ComposeWindowCallback(
-    private val localCallback: Window.Callback,
-    private val activity: Activity,
-) : Window.Callback {
+class ComposeWindowCallback(private val localCallback: Window.Callback) : Window.Callback {
 
     override fun dispatchKeyEvent(keyEvent: KeyEvent): Boolean {
         return localCallback.dispatchKeyEvent(keyEvent)

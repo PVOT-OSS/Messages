@@ -417,7 +417,7 @@ class ComposeActivity :
             ::bindTimePicker
         )
 
-        window.callback = ComposeWindowCallback(window.callback, this)
+        window.callback = ComposeWindowCallback(window.callback)
 
         disposables.add(messageLongPressIntent.subscribe { payload -> showReactionSheet(payload) })
     }
@@ -733,7 +733,6 @@ class ComposeActivity :
                 .build()
         val picker =
             MaterialDatePicker.Builder.datePicker()
-                .setTheme(R.style.thread_date_picker)
                 .setSelection(day)
                 .setCalendarConstraints(constraints)
                 .build()
@@ -856,7 +855,7 @@ class ComposeActivity :
     override fun showDeleteDialog(selection: Selection) {
         val count = selection.count
         val dialog =
-            AlertDialog.Builder(this, R.style.AppThemeDialog)
+            AlertDialog.Builder(this, R.style.AppThemeDialog_Destructive)
                 .setTitle(R.string.dialog_delete_title)
                 .setMessage(resources.getQuantityString(R.plurals.dialog_delete_chat, count, count))
                 .setPositiveButton(R.string.button_delete) { _, _ ->
@@ -1320,7 +1319,6 @@ class ComposeActivity :
             if (DateFormat.is24HourFormat(this)) TimeFormat.CLOCK_24H else TimeFormat.CLOCK_12H
         val builder =
             MaterialTimePicker.Builder()
-                .setTheme(R.style.thread_time_picker)
                 .setTimeFormat(format)
                 .setHour(seed.get(Calendar.HOUR_OF_DAY))
                 .setMinute(seed.get(Calendar.MINUTE))
