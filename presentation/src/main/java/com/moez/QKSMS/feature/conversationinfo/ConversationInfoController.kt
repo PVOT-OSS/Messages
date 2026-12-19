@@ -7,6 +7,7 @@
 package org.prauga.messages.feature.conversationinfo
 
 import android.view.View
+import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.GridLayoutManager
@@ -77,7 +78,10 @@ class ConversationInfoController(val threadId: Long = 0) :
                 spanSizeLookup =
                     object : GridLayoutManager.SpanSizeLookup() {
                         override fun getSpanSize(position: Int): Int =
-                            if (adapter.getItemViewType(position) == 2) 1 else 3
+                            when (adapter.getItemViewType(position)) {
+                                ConversationInfoAdapter.TYPE_MEDIA -> 1
+                                else -> 3
+                            }
                     }
             }
 
@@ -89,6 +93,7 @@ class ConversationInfoController(val threadId: Long = 0) :
         presenter.bindIntents(this)
         setTitle(R.string.info_title)
         showBackButton(true)
+        clearToolbarTitle()
     }
 
     override fun render(state: ConversationInfoState) {
@@ -103,6 +108,8 @@ class ConversationInfoController(val threadId: Long = 0) :
     override fun recipientClicks(): Observable<Long> = adapter.recipientClicks
 
     override fun recipientLongClicks(): Observable<Long> = adapter.recipientLongClicks
+
+    override fun callClicks(): Observable<Long> = adapter.callClicks
 
     override fun themeClicks(): Observable<Long> = adapter.themeClicks
 
@@ -154,5 +161,9 @@ class ConversationInfoController(val threadId: Long = 0) :
                 .create()
 
         dialog.show()
+    }
+
+    private fun clearToolbarTitle() {
+        activity?.findViewById<TextView>(R.id.toolbarTitle)?.text = null
     }
 }

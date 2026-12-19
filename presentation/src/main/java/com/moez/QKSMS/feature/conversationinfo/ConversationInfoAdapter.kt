@@ -7,9 +7,15 @@
 package org.prauga.messages.feature.conversationinfo
 
 import android.content.Context
+import android.util.TypedValue
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
+import androidx.core.view.children
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.core.widget.TextViewCompat
 import com.jakewharton.rxbinding2.view.clicks
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
@@ -18,13 +24,18 @@ import org.prauga.messages.R
 import org.prauga.messages.common.base.QkAdapter
 import org.prauga.messages.common.base.QkViewHolder
 import org.prauga.messages.common.util.Colors
+import org.prauga.messages.common.util.extensions.dpToPx
 import org.prauga.messages.common.util.extensions.setVisible
+import org.prauga.messages.common.widget.GroupAvatarView
 import org.prauga.messages.databinding.ConversationInfoSettingsBinding
 import org.prauga.messages.databinding.ConversationMediaListItemBinding
 import org.prauga.messages.databinding.ConversationRecipientListItemBinding
+import org.prauga.messages.databinding.InfoHeaderBinding
+import org.prauga.messages.databinding.InfoRecipientsBinding
 import org.prauga.messages.extensions.isVideo
+import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoHeader
 import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoMedia
-import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoRecipient
+import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoRecipients
 import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoSettings
 import org.prauga.messages.util.GlideApp
 
@@ -33,8 +44,16 @@ class ConversationInfoAdapter
 constructor(private val context: Context, private val colors: Colors) :
     QkAdapter<ConversationInfoItem, QkViewHolder>() {
 
+    companion object {
+        const val TYPE_RECIPIENTS = 0
+        const val TYPE_SETTINGS = 1
+        const val TYPE_MEDIA = 2
+        const val TYPE_HEADER = 3
+    }
+
     val recipientClicks: Subject<Long> = PublishSubject.create()
     val recipientLongClicks: Subject<Long> = PublishSubject.create()
+    val callClicks: Subject<Long> = PublishSubject.create()
     val themeClicks: Subject<Long> = PublishSubject.create()
     val nameClicks: Subject<Unit> = PublishSubject.create()
     val notificationClicks: Subject<Unit> = PublishSubject.create()
@@ -47,25 +66,49 @@ constructor(private val context: Context, private val colors: Colors) :
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): QkViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         return when (viewType) {
-            0 -> {
-                val binding = ConversationRecipientListItemBinding.inflate(inflater, parent, false)
+            TYPE_HEADER -> {
+                val binding = InfoHeaderBinding.inflate(inflater, parent, false)
                 QkViewHolder(binding.root).apply {
-                    binding.root.setOnClickListener {
-                        val item = getItemOrNull(adapterPosition) as? ConversationInfoRecipient
-                        item?.value?.id?.run(recipientClicks::onNext)
+                    val recipientId = {
+                        val item = getItemOrNull(adapterPosition) as? ConversationInfoHeader
+                        item?.recipients?.singleOrNull()?.id
                     }
 
-                    binding.root.setOnLongClickListener {
-                        val item = getItemOrNull(adapterPosition) as? ConversationInfoRecipient
-                        item?.value?.id?.run(recipientLongClicks::onNext)
+                    binding.identity.setOnClickListener {
+                        recipientId()?.run(recipientClicks::onNext)
+                    }
+
+                    binding.identity.setOnLongClickListener {
+                        recipientId()?.run(recipientLongClicks::onNext)
                         true
                     }
+
+                    binding.actionCall.setOnClickListener {
+                        recipientId()?.run(callClicks::onNext)
+                    }
+
+                    binding.actionContact.setOnClickListener {
+                        recipientId()?.run(recipientClicks::onNext)
+                    }
+
+                    binding.actionCopy.setOnClickListener {
+                        recipientId()?.run(recipientLongClicks::onNext)
+                    }
+
+                    binding.actions.children.forEach { action -> action.clipToOutline = true }
                 }
             }
 
-            1 -> {
+            TYPE_RECIPIENTS -> {
+                val binding = InfoRecipientsBinding.inflate(inflater, parent, false)
+                binding.recipients.clipToOutline = true
+                QkViewHolder(binding.root)
+            }
+
+            TYPE_SETTINGS -> {
                 val binding = ConversationInfoSettingsBinding.inflate(inflater, parent, false)
                 QkViewHolder(binding.root).apply {
+                    binding.root.children.forEach { card -> card.clipToOutline = true }
                     binding.groupName.clicks().subscribe(nameClicks)
                     binding.notifications.clicks().subscribe(notificationClicks)
                     binding.markUnread.clicks().subscribe(markUnreadClicks)
@@ -75,7 +118,7 @@ constructor(private val context: Context, private val colors: Colors) :
                 }
             }
 
-            2 -> {
+            TYPE_MEDIA -> {
                 val binding = ConversationMediaListItemBinding.inflate(inflater, parent, false)
                 QkViewHolder(binding.root).apply {
                     binding.root.setOnClickListener {
@@ -91,41 +134,90 @@ constructor(private val context: Context, private val colors: Colors) :
 
     override fun onBindViewHolder(holder: QkViewHolder, position: Int) {
         when (val item = getItem(position)) {
-            is ConversationInfoRecipient -> {
-                val binding = ConversationRecipientListItemBinding.bind(holder.containerView)
-                val recipient = item.value
-                binding.avatar.setRecipient(recipient)
+            is ConversationInfoHeader -> {
+                val binding = InfoHeaderBinding.bind(holder.containerView)
+                val recipient = item.recipients.singleOrNull()
 
-                binding.name.text = recipient.contact?.name ?: recipient.address
+                binding.avatars.recipients = item.recipients
+                scaleAvatar(binding.avatars, recipient != null)
 
-                binding.address.text = recipient.address
-                binding.address.setVisible(recipient.contact != null)
+                binding.title.text = item.title
 
-                binding.add.setVisible(recipient.contact == null)
+                binding.address.text = recipient?.address
+                binding.address.setVisible(recipient?.contact != null)
+
+                binding.identity.isClickable = recipient != null
+                binding.identity.isLongClickable = recipient != null
+
+                binding.actions.setVisible(recipient != null)
+                binding.actionContact.setImageResource(
+                    when (recipient?.contact) {
+                        null -> R.drawable.ic_person_add_black_24dp
+                        else -> R.drawable.ic_person_black_24dp
+                    }
+                )
+                binding.actionContact.contentDescription =
+                    binding.root.context.getString(
+                        when (recipient?.contact) {
+                            null -> R.string.main_menu_add_contact
+                            else -> R.string.compose_vcard_label
+                        }
+                    )
+            }
+
+            is ConversationInfoRecipients -> {
+                val binding = InfoRecipientsBinding.bind(holder.containerView)
+                val inflater = LayoutInflater.from(binding.root.context)
+
+                binding.recipients.removeAllViews()
+                item.recipients.forEachIndexed { index, recipient ->
+                    val row =
+                        ConversationRecipientListItemBinding.inflate(
+                            inflater,
+                            binding.recipients,
+                            true,
+                        )
+                    val recipientId = recipient.id
+
+                    row.avatar.setRecipient(recipient)
+
+                    row.name.text = recipient.contact?.name ?: recipient.address
+
+                    row.address.text = recipient.address
+                    row.address.setVisible(recipient.contact != null)
+
+                    row.add.setVisible(recipient.contact == null)
+                    row.divider.setVisible(index < item.recipients.lastIndex)
+
+                    row.root.setOnClickListener { recipientClicks.onNext(recipientId) }
+                    row.root.setOnLongClickListener {
+                        recipientLongClicks.onNext(recipientId)
+                        true
+                    }
+                }
             }
 
             is ConversationInfoSettings -> {
                 val binding = ConversationInfoSettingsBinding.bind(holder.containerView)
-                binding.groupName.summary = item.name
+                binding.groupNameSummary.text = item.name
+                binding.groupNameSummary.setVisible(item.name.isNotEmpty())
 
                 binding.notifications.isEnabled = !item.blocked
 
                 binding.archive.isEnabled = !item.blocked
-                binding.archive.title =
-                    context.getString(
-                        when (item.archived) {
-                            true -> R.string.info_unarchive
-                            false -> R.string.info_archive
-                        }
-                    )
+                binding.archive.setText(
+                    when (item.archived) {
+                        true -> R.string.info_unarchive
+                        false -> R.string.info_archive
+                    }
+                )
 
-                binding.block.title =
-                    context.getString(
-                        when (item.blocked) {
-                            true -> R.string.info_unblock
-                            false -> R.string.info_block
-                        }
-                    )
+                binding.block.setText(
+                    when (item.blocked) {
+                        true -> R.string.info_unblock
+                        false -> R.string.info_block
+                    }
+                )
             }
 
             is ConversationInfoMedia -> {
@@ -141,16 +233,21 @@ constructor(private val context: Context, private val colors: Colors) :
 
     override fun getItemViewType(position: Int): Int {
         return when (data[position]) {
-            is ConversationInfoRecipient -> 0
-            is ConversationInfoSettings -> 1
-            is ConversationInfoMedia -> 2
+            is ConversationInfoHeader -> TYPE_HEADER
+            is ConversationInfoRecipients -> TYPE_RECIPIENTS
+            is ConversationInfoSettings -> TYPE_SETTINGS
+            is ConversationInfoMedia -> TYPE_MEDIA
         }
     }
 
     override fun areItemsTheSame(old: ConversationInfoItem, new: ConversationInfoItem): Boolean {
         return when {
-            old is ConversationInfoRecipient && new is ConversationInfoRecipient -> {
-                old.value.id == new.value.id
+            old is ConversationInfoHeader && new is ConversationInfoHeader -> {
+                true
+            }
+
+            old is ConversationInfoRecipients && new is ConversationInfoRecipients -> {
+                true
             }
 
             old is ConversationInfoSettings && new is ConversationInfoSettings -> {
@@ -162,6 +259,26 @@ constructor(private val context: Context, private val colors: Colors) :
             }
 
             else -> false
+        }
+    }
+
+    private fun scaleAvatar(avatars: GroupAvatarView, large: Boolean) {
+        val avatar = avatars.findViewById<View>(R.id.avatar1) ?: return
+
+        avatar.findViewById<TextView>(R.id.initial)?.let { initial ->
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                initial,
+                12,
+                if (large) 40 else 22,
+                1,
+                TypedValue.COMPLEX_UNIT_SP,
+            )
+        }
+
+        avatar.findViewById<View>(R.id.icon)?.updateLayoutParams {
+            val size = (if (large) 44 else 24).dpToPx(context)
+            width = size
+            height = size
         }
     }
 }
