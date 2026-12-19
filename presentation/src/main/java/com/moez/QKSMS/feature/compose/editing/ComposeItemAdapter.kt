@@ -18,9 +18,7 @@ import javax.inject.Inject
 import org.prauga.messages.R
 import org.prauga.messages.common.base.QkAdapter
 import org.prauga.messages.common.base.QkViewHolder
-import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.extensions.forwardTouches
-import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.databinding.ContactListItemBinding
 import org.prauga.messages.extensions.associateByNotNull
 import org.prauga.messages.model.Contact
@@ -29,9 +27,7 @@ import org.prauga.messages.model.Conversation
 import org.prauga.messages.model.Recipient
 import org.prauga.messages.repository.ConversationRepository
 
-class ComposeItemAdapter
-@Inject
-constructor(private val colors: Colors, private val conversationRepo: ConversationRepository) :
+class ComposeItemAdapter @Inject constructor(private val conversationRepo: ConversationRepository) :
     QkAdapter<ComposeItem, QkViewHolder>() {
 
     val clicks: Subject<ComposeItem> = PublishSubject.create()
@@ -49,8 +45,6 @@ constructor(private val colors: Colors, private val conversationRepo: Conversati
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): QkViewHolder {
         val layoutInflater = LayoutInflater.from(parent.context)
         val binding = ContactListItemBinding.inflate(layoutInflater, parent, false)
-
-        binding.icon.setTint(colors.theme().theme)
 
         binding.numbers.setRecycledViewPool(numbersViewPool)
         binding.numbers.adapter = PhoneNumberAdapter()

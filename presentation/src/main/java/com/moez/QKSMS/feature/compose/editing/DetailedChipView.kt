@@ -7,32 +7,20 @@
 package org.prauga.messages.feature.compose.editing
 
 import android.content.Context
+import android.view.LayoutInflater
 import android.view.View
 import android.view.animation.AlphaAnimation
 import android.widget.RelativeLayout
-import javax.inject.Inject
 import org.prauga.messages.common.util.AnimationConfig
-import org.prauga.messages.common.util.Colors
-import org.prauga.messages.common.util.extensions.setBackgroundTint
-import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.databinding.ContactChipDetailedBinding
-import org.prauga.messages.injection.appComponent
 import org.prauga.messages.model.Recipient
 
 class DetailedChipView(context: Context) : RelativeLayout(context) {
 
-    @Inject lateinit var colors: Colors
-
     private val binding: ContactChipDetailedBinding
 
     init {
-        binding =
-            ContactChipDetailedBinding.inflate(
-                android.view.LayoutInflater.from(context),
-                this,
-                true,
-            )
-        appComponent.inject(this)
+        binding = ContactChipDetailedBinding.inflate(LayoutInflater.from(context), this, true)
 
         setOnClickListener { hide() }
 
@@ -46,13 +34,6 @@ class DetailedChipView(context: Context) : RelativeLayout(context) {
         binding.avatar.setRecipient(recipient)
         binding.name.text = recipient.contact?.name?.takeIf { it.isNotBlank() } ?: recipient.address
         binding.info.text = recipient.address
-
-        colors.theme(recipient).let { theme ->
-            binding.card.setBackgroundTint(theme.theme)
-            binding.name.setTextColor(theme.textPrimary)
-            binding.info.setTextColor(theme.textTertiary)
-            binding.delete.setTint(theme.textPrimary)
-        }
     }
 
     fun show() {
