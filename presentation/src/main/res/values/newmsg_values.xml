@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<resources>
+    <dimen name="newmsg_chip_card_margin">16dp</dimen>
+    <dimen name="newmsg_chip_card_gap">8dp</dimen>
+    <dimen name="newmsg_chip_card_elevation">8dp</dimen>
+    <dimen name="newmsg_selected_max_width">120dp</dimen>
+</resources>

@@ -17,6 +17,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:gravity="center"
+        android:importantForAccessibility="no"
         android:maxLength="1"
         android:maxLines="1"
         android:textColor="?android:attr/textColorSecondary"
@@ -74,6 +75,8 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
+            android:textAlignment="viewStart"
+            android:textDirection="firstStrongLtr"
             android:textStyle="bold"
             tools:text="Moez Bhatti" />
 
@@ -85,6 +88,8 @@
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:lines="1"
+            android:textAlignment="viewStart"
+            android:textDirection="firstStrongLtr"
             tools:text="Moez Bhatti" />
 
         <androidx.recyclerview.widget.RecyclerView
