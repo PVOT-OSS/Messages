@@ -99,6 +99,7 @@ class ComposeActivity :
     override val menuReadyIntent: Observable<Unit> = menu.map { Unit }
     override val optionsItemIntent: Subject<Int> = PublishSubject.create()
     override val contextItemIntent: Subject<MenuItem> = PublishSubject.create()
+    private var avatarThreadId = -1L
     override val scheduleAction: Subject<Boolean> = PublishSubject.create()
     override val sendAsGroupIntent by lazy { binding.sendAsGroupBackground.clicks() }
     override val messagePartClickIntent: Subject<Long> by lazy { messageAdapter.partClicks }
@@ -191,6 +192,13 @@ class ComposeActivity :
         super.onCreate(savedInstanceState)
         showBackButton(true)
         viewModel.bindView(this)
+        supportActionBar?.setDisplayShowTitleEnabled(false)
+        binding.toolbar.setNavigationIcon(R.drawable.ic_back_circle)
+        binding.toolbarTitle.setOnClickListener {
+            if (binding.toolbar.menu.findItem(R.id.info)?.isVisible == true) {
+                optionsItemIntent.onNext(R.id.info)
+            }
+        }
 
         binding.contentView.layoutTransition =
             LayoutTransition().apply { disableTransitionType(LayoutTransition.CHANGING) }
@@ -406,7 +414,15 @@ class ComposeActivity :
                 state.searchResults,
             )
 
-        binding.toolbarTitle.setVisible(!state.editingMode)
+        binding.toolbarHeader.setVisible(!state.editingMode)
+        val conversation = state.messages?.first?.takeIf { it.isValid }
+        binding.toolbarAvatar.setVisible(
+            conversation != null && state.selectedMessages == 0 && state.query.isEmpty()
+        )
+        if (conversation != null && conversation.id != avatarThreadId) {
+            avatarThreadId = conversation.id
+            binding.toolbarAvatar.recipients = conversation.recipients
+        }
         binding.chips.setVisible(state.editingMode)
         binding.composeBar.setVisible(!state.loading)
 
@@ -763,10 +779,6 @@ class ComposeActivity :
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         optionsItemIntent.onNext(item.itemId)
         return true
-    }
-
-    override fun getColoredMenuItems(): List<Int> {
-        return super.getColoredMenuItems() + R.id.call
     }
 
     override fun onCreateContextMenu(
