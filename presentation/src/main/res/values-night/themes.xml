@@ -10,20 +10,37 @@
     <style name="AppTheme" parent="AppBaseTheme" />
 
     <style name="AppBaseTheme" parent="PvotTheme.Dark">
-        <item name="android:divider">?attr/colorOutlineVariant</item>
+        <item name="android:divider">@color/frost_divider</item>
         <item name="android:queryBackground">?attr/colorSurfaceVariant</item>
         <item name="android:windowContentTransitions">true</item>
+        <item name="actionOverflowMenuStyle">@style/FrostOverflowMenu</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Messages.Dialog.Alert</item>
         <item name="bubbleColor">?attr/colorSurfaceVariant</item>
+        <item name="colorError">@color/destructive</item>
+        <item name="materialCalendarTheme">@style/shared_date_picker</item>
+        <item name="materialTimePickerTheme">@style/shared_time_picker</item>
+        <item name="popupMenuBackground">@drawable/bg_popup_menu</item>
+        <item name="popupMenuStyle">@style/FrostPopupMenu</item>
         <item name="selectableItemBackground">@drawable/ripple_dark</item>
         <item name="switchThumbEnabled">@color/switchThumbEnabledDark</item>
         <item name="switchThumbDisabled">@color/switchThumbDisabledDark</item>
         <item name="switchTrackEnabled">@color/switchTrackEnabledDark</item>
         <item name="switchTrackDisabled">@color/switchTrackDisabledDark</item>
+        <item name="textAppearanceLargePopupMenu">@style/FrostPopupMenuText</item>
+        <item name="textAppearanceSmallPopupMenu">@style/FrostPopupMenuText</item>
     </style>
 
     <style name="AppThemeDialog" parent="PvotTheme.Dark.Dialog">
+        <item name="android:windowBackground">@drawable/frost_dialog_background</item>
+        <item name="actionOverflowMenuStyle">@style/FrostOverflowMenu</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Messages.Dialog.Alert</item>
         <item name="bubbleColor">?attr/colorSurfaceVariant</item>
+        <item name="colorError">@color/destructive</item>
+        <item name="popupMenuBackground">@drawable/bg_popup_menu</item>
+        <item name="popupMenuStyle">@style/FrostPopupMenu</item>
         <item name="selectableItemBackground">@drawable/ripple_dark</item>
+        <item name="textAppearanceLargePopupMenu">@style/FrostPopupMenuText</item>
+        <item name="textAppearanceSmallPopupMenu">@style/FrostPopupMenuText</item>
         <item name="windowActionBar">false</item>
     </style>
 

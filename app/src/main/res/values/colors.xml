@@ -36,6 +36,9 @@
 
     <color name="frost_surface">#ffffff</color>
     <color name="frost_stroke">#e0e0e0</color>
+    <color name="frost_divider">#e0e0e0</color>
+
+    <color name="destructive">#D70015</color>
 
     <color name="ic_launcher">#1976e7</color>
     <color name="ic_launcher_background">#FFFFFF</color>
@@ -52,7 +55,7 @@
     <color name="avatar_icon_color">#6B5CEE</color>
 
     <!-- Swipe action color -->
-    <color name="swipe_delete">#E53935</color>
+    <color name="swipe_delete">#D70015</color>
 
     <!-- Compose Activity -->
     <color name="bubbleOutgoing">#34C759</color>

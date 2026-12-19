@@ -53,15 +53,27 @@
         <item name="textSize">toolbar</item>
     </style>
 
-    <style name="PreferenceCategory">
+    <style name="TopBarTitle">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginBottom">16dp</item>
-        <item name="android:layout_marginEnd">24dp</item>
-        <item name="android:layout_marginStart">72dp</item>
-        <item name="android:layout_marginTop">16dp</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textSize">17sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="textColor">theme</item>
+    </style>
+
+    <style name="PreferenceCategory">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:layout_marginEnd">16dp</item>
+        <item name="android:layout_marginStart">16dp</item>
+        <item name="android:layout_marginTop">20dp</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
         <item name="textSize">secondary</item>
     </style>
 
@@ -78,14 +90,14 @@
     <style name="ScheduledSampleTextStyle">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:background">@drawable/rounded_rectangle_outline_22dp</item>
-        <item name="android:backgroundTint">?android:attr/divider</item>
+        <item name="android:background">@drawable/message_only</item>
         <item name="android:gravity">center_vertical</item>
-        <item name="android:minHeight">44dp</item>
-        <item name="android:paddingBottom">12dp</item>
-        <item name="android:paddingEnd">16dp</item>
-        <item name="android:paddingStart">16dp</item>
-        <item name="android:paddingTop">12dp</item>
+        <item name="android:maxWidth">@dimen/bubble_max_width</item>
+        <item name="android:minHeight">@dimen/bubble_min_height</item>
+        <item name="android:paddingBottom">@dimen/bubble_padding_vertical</item>
+        <item name="android:paddingEnd">@dimen/bubble_padding_horizontal</item>
+        <item name="android:paddingStart">@dimen/bubble_padding_horizontal</item>
+        <item name="android:paddingTop">@dimen/bubble_padding_vertical</item>
         <item name="android:textColor">?android:attr/textColorPrimary</item>
         <item name="textSize">primary</item>
     </style>
@@ -115,10 +127,32 @@
         <item name="android:layout_marginEnd">32dp</item>
     </style>
 
-    <style name="DrawerPopupMenu" parent="Widget.AppCompat.PopupMenu">
+    <style name="FrostPopupMenu" parent="Widget.Material3.PopupMenu">
         <item name="android:popupBackground">@drawable/bg_popup_menu</item>
         <item name="android:popupElevation">8dp</item>
         <item name="android:dropDownVerticalOffset">8dp</item>
+    </style>
+
+    <style name="FrostOverflowMenu" parent="Widget.Material3.PopupMenu.Overflow">
+        <item name="android:overlapAnchor">false</item>
+        <item name="android:popupBackground">@drawable/bg_popup_menu</item>
+        <item name="android:popupElevation">8dp</item>
+        <item name="android:dropDownHorizontalOffset">@dimen/shared_overflow_offset</item>
+        <item name="android:dropDownVerticalOffset">8dp</item>
+        <item name="overlapAnchor">false</item>
+    </style>
+
+    <style name="FrostPopupMenuText" parent="PvotTextAppearance.BodyLarge">
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+
+    <style name="DialogButtonDestructive" parent="PvotWidget.Button.Dialog.Neutral">
+        <item name="android:textColor">?attr/colorError</item>
+    </style>
+
+    <style name="ThemeOverlay.Messages.Frost" parent="">
+        <item name="elevationOverlayEnabled">false</item>
     </style>
 
 </resources>

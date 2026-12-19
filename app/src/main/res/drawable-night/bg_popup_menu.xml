@@ -9,15 +9,13 @@
 
     <solid android:color="@color/frost_surface" />
 
-    <corners android:radius="16dp" />
+    <corners android:radius="24dp" />
 
     <stroke
         android:width="1dp"
         android:color="@color/frost_stroke" />
 
     <padding
-        android:left="16dp"
-        android:right="16dp"
         android:top="8dp"
         android:bottom="8dp" />
 

@@ -34,7 +34,10 @@
     <color name="ripple_color">#226FB7FF</color>
 
     <color name="frost_surface">#242424</color>
-    <color name="frost_stroke">#242424</color>
+    <color name="frost_stroke">#3A3A3C</color>
+    <color name="frost_divider">#38383a</color>
+
+    <color name="destructive">#FF6961</color>
 
     <!-- Main Activity -->
     <color name="home_filter_chip_selected">#6b5cee</color>
