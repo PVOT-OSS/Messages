@@ -6,6 +6,7 @@
 package org.prauga.messages.feature.conversationinfo
 
 import android.content.Context
+import android.os.Build
 import androidx.lifecycle.Lifecycle
 import com.uber.autodispose.android.lifecycle.scope
 import com.uber.autodispose.autoDispose
@@ -95,7 +96,7 @@ constructor(
                     header +=
                         ConversationInfoHeader(
                             title =
-                                recipients.singleOrNull()?.getDisplayName()
+                                recipients.singleOrNull()?.getInfoDisplayName()
                                     ?: conversation.getTitle(),
                             recipients = recipients,
                         )
@@ -110,7 +111,12 @@ constructor(
                             blocked = conversation.blocked,
                         )
 
-                    val data = ConversationInfoItems(header, parts.createSnapshot())
+                    val media = parts.createSnapshot()
+                    if (media.isNotEmpty()) {
+                        header += ConversationInfoItem.ConversationInfoMediaHeader
+                    }
+
+                    val data = ConversationInfoItems(header, media)
                     newState { copy(data = data) }
                 }
                 .subscribe()
@@ -139,13 +145,16 @@ constructor(
             .autoDispose(view.scope())
             .subscribe { address ->
                 ClipboardUtils.copy(context, address)
-                context.makeToast(R.string.info_copied_address)
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    context.makeToast(R.string.info_copied_address)
+                }
             }
 
         view
             .callClicks()
             .mapNotNull(conversationRepo::getRecipient)
             .map { recipient -> recipient.address }
+            .filter { address -> address.none { it.isLetter() } }
             .autoDispose(view.scope())
             .subscribe(navigator::makePhoneCall)
 

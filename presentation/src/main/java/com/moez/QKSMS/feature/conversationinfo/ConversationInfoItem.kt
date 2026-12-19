@@ -5,6 +5,8 @@
 
 package org.prauga.messages.feature.conversationinfo
 
+import androidx.core.text.BidiFormatter
+import androidx.core.text.TextDirectionHeuristicsCompat
 import io.realm.RealmList
 import org.prauga.messages.model.MmsPart
 import org.prauga.messages.model.Recipient
@@ -22,6 +24,8 @@ sealed class ConversationInfoItem {
         val archived: Boolean,
         val blocked: Boolean,
     ) : ConversationInfoItem()
+
+    object ConversationInfoMediaHeader : ConversationInfoItem()
 
     data class ConversationInfoMedia(val value: MmsPart) : ConversationInfoItem()
 }
@@ -43,3 +47,11 @@ class ConversationInfoItems(
 
     override fun hashCode() = System.identityHashCode(this)
 }
+
+fun Recipient.getInfoDisplayName(): String =
+    when (contact?.name.isNullOrBlank()) {
+        true ->
+            BidiFormatter.getInstance()
+                .unicodeWrap(getDisplayName(), TextDirectionHeuristicsCompat.LTR)
+        false -> getDisplayName()
+    }

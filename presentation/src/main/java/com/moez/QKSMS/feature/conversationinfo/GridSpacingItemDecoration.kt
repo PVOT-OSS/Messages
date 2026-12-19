@@ -15,9 +15,9 @@ import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.Convers
 class GridSpacingItemDecoration(
     private val adapter: ConversationInfoAdapter,
     private val context: Context,
+    private val spanCount: Int,
 ) : RecyclerView.ItemDecoration() {
 
-    private val spanCount = 3
     private val spacing = 2.dpToPx(context)
 
     override fun getItemOffsets(

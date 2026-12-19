@@ -10,5 +10,5 @@
     android:layout_height="match_parent"
     android:clipChildren="false"
     android:clipToPadding="false"
-    android:paddingBottom="8dp"
-    android:textDirection="ltr" />
+    android:paddingTop="6dp"
+    android:paddingBottom="8dp" />

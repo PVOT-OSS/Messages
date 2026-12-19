@@ -36,7 +36,8 @@
                 style="@style/TextPrimary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/info_name" />
+                android:text="@string/info_name"
+                android:textAlignment="viewStart" />
 
             <org.prauga.messages.common.widget.QkTextView
                 android:id="@+id/groupNameSummary"
@@ -46,6 +47,7 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="2"
+                android:textAlignment="viewStart"
                 android:visibility="gone" />
 
         </LinearLayout>
@@ -55,7 +57,7 @@
             android:layout_height="1dp"
             android:layout_marginStart="16dp"
             android:layout_marginEnd="16dp"
-            android:background="?android:attr/divider" />
+            android:background="?android:attr/listDivider" />
 
         <org.prauga.messages.common.widget.QkTextView
             android:id="@+id/notifications"
@@ -63,13 +65,17 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
+            android:drawableEnd="@drawable/thread_ic_chevron_right"
+            android:drawablePadding="8dp"
+            android:drawableTint="?android:attr/textColorSecondary"
             android:gravity="center_vertical"
             android:minHeight="52dp"
             android:paddingStart="16dp"
             android:paddingTop="12dp"
             android:paddingEnd="16dp"
             android:paddingBottom="12dp"
-            android:text="@string/info_notifications" />
+            android:text="@string/info_notifications"
+            android:textAlignment="viewStart" />
 
     </LinearLayout>
 
@@ -93,14 +99,15 @@
             android:paddingTop="12dp"
             android:paddingEnd="16dp"
             android:paddingBottom="12dp"
-            android:text="@string/main_menu_unread" />
+            android:text="@string/main_menu_unread"
+            android:textAlignment="viewStart" />
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginStart="16dp"
             android:layout_marginEnd="16dp"
-            android:background="?android:attr/divider" />
+            android:background="?android:attr/listDivider" />
 
         <org.prauga.messages.common.widget.QkTextView
             android:id="@+id/archive"
@@ -114,7 +121,8 @@
             android:paddingTop="12dp"
             android:paddingEnd="16dp"
             android:paddingBottom="12dp"
-            android:text="@string/info_archive" />
+            android:text="@string/info_archive"
+            android:textAlignment="viewStart" />
 
     </LinearLayout>
 
@@ -133,6 +141,7 @@
         android:paddingEnd="17dp"
         android:paddingBottom="12dp"
         android:text="@string/info_block"
+        android:textAlignment="viewStart"
         android:textColor="?attr/colorError" />
 
     <org.prauga.messages.common.widget.QkTextView
@@ -150,6 +159,7 @@
         android:paddingEnd="17dp"
         android:paddingBottom="12dp"
         android:text="@string/info_delete"
+        android:textAlignment="viewStart"
         android:textColor="?attr/colorError" />
 
 </LinearLayout>

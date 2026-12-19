@@ -45,6 +45,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:textAlignment="viewStart"
                 tools:text="Moez Bhatti" />
 
             <org.prauga.messages.common.widget.QkTextView
@@ -54,6 +55,8 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:textAlignment="viewStart"
+                android:textDirection="ltr"
                 tools:text="(123) 456-7890" />
 
         </LinearLayout>
@@ -74,6 +77,6 @@
         android:layout_height="1dp"
         android:layout_marginStart="68dp"
         android:layout_marginEnd="16dp"
-        android:background="?android:attr/divider" />
+        android:background="?android:attr/listDivider" />
 
 </LinearLayout>
