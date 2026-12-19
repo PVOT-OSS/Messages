@@ -327,19 +327,43 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center_vertical"
-            android:orientation="vertical">
+            android:id="@+id/toolbarHeader"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="6dp"
+            android:paddingBottom="8dp">
+
+            <org.prauga.messages.common.widget.GroupAvatarView
+                android:id="@+id/toolbarAvatar"
+                android:layout_width="52dp"
+                android:layout_height="52dp" />
 
             <org.prauga.messages.common.widget.QkTextView
+                android:layout_width="wrap_content"
                 android:id="@+id/toolbarTitle"
+                android:layout_marginTop="-8dp"
+                android:background="@drawable/frost_pill"
+                android:gravity="center"
+                android:maxWidth="220dp"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="4dp"
                 style="@style/ToolbarText"
+                android:textStyle="bold"
+                app:textSize="primary"
                 android:layout_height="wrap_content"
                 android:textDirection="ltr"
                 tools:text="Moez Bhatti" />
 
             <org.prauga.messages.common.widget.QkTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center"
                 android:id="@+id/toolbarSubtitle"
                 style="@style/ToolbarText"
                 android:textColor="?android:attr/textColorTertiary"
@@ -347,18 +371,26 @@
                 app:textSize="secondary"
                 tools:text="3 of 9 results" />
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/chips"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="4dp"
-                android:scrollbars="vertical"
-                tools:visibility="gone" />
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/chips"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="4dp"
+            android:scrollbars="vertical"
+            tools:visibility="gone" />
 
         </LinearLayout>
 
     </androidx.appcompat.widget.Toolbar>
+
+    <View
+        android:id="@+id/titleBarShadow"
+        android:visibility="gone"
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:background="@drawable/ab_shadow"
+        app:layout_constraintTop_toBottomOf="@id/toolbar" />
 
     <androidx.constraintlayout.widget.Group
         android:id="@+id/attaching"
