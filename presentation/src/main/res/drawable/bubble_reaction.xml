@@ -20,7 +20,7 @@
         android:top="2dp">
         <shape android:shape="rectangle">
             <corners android:radius="14dp" />
-            <solid android:color="?attr/bubbleColor" />
+            <solid android:color="@color/bubble_incoming_fill" />
         </shape>
     </item>
 

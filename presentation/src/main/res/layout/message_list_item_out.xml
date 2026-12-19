@@ -15,8 +15,7 @@
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:contentDescription="@string/compose_message_item">
+        android:layout_height="wrap_content">
 
         <org.prauga.messages.common.widget.QkTextView
             android:id="@+id/timestamp"
@@ -106,13 +105,13 @@
                 android:layout_height="36dp"
                 android:layout_gravity="center"
                 android:background="@drawable/circle"
-                android:backgroundTint="?attr/bubbleColor"
+                android:backgroundTint="@color/bubble_incoming_fill"
                 android:clickable="false"
                 android:foreground="?attr/selectableItemBackground"
                 android:indeterminate="false"
                 android:progressDrawable="@drawable/circular_progress_bar"
+                android:progressTint="@color/bubbleOutgoing"
                 tools:progress="45"
-                tools:progressTint="@color/tools_theme"
                 tools:visibility="visible" />
 
             <ImageView
@@ -124,7 +123,7 @@
                 android:contentDescription="@string/compose_message_cancel"
                 android:padding="6dp"
                 android:src="@drawable/ic_stop_black_24dp"
-                tools:tint="@color/tools_theme" />
+                app:tint="@color/bubbleOutgoing" />
 
         </FrameLayout>
 
@@ -145,12 +144,12 @@
                 android:layout_marginTop="@dimen/bubble_gap"
                 android:autoLink="email|phone|web"
                 android:background="@drawable/message_only"
-                android:backgroundTint="?attr/bubbleColor"
+                android:backgroundTint="@color/bubbleOutgoing"
                 android:gravity="start|center_vertical"
+                android:maxWidth="@dimen/bubble_max_width"
                 android:minHeight="@dimen/bubble_min_height"
-                android:textIsSelectable="true"
+                android:textColor="@color/bubbleOutgoingText"
                 tools:background="@drawable/message_out_last"
-                tools:backgroundTint="@color/tools_theme"
                 tools:text="@tools:sample/lorem/random" />
 
             <LinearLayout
@@ -190,12 +189,26 @@
             android:layout_marginStart="4dp"
             android:layout_marginBottom="4dp"
             android:background="@drawable/bubble_control_circle"
-            android:backgroundTint="?attr/bubbleColor"
+            android:backgroundTint="@color/bubble_incoming_fill"
             android:contentDescription="@string/compose_message_send_now"
             android:padding="10dp"
             android:src="@drawable/ic_send_black_24dp"
             android:visibility="gone"
-            tools:tint="@color/tools_theme"
+            app:tint="@color/bubbleOutgoing"
+            tools:visibility="visible" />
+
+        <ImageView
+            android:id="@+id/resendIcon"
+            android:layout_width="@dimen/bubble_control_size"
+            android:layout_height="@dimen/bubble_control_size"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/notification_message_failed_action"
+            android:padding="@dimen/bubble_error_padding"
+            android:src="@drawable/bubble_error"
+            android:visibility="gone"
+            app:tint="?attr/colorError"
             tools:visibility="visible" />
 
     </LinearLayout>
@@ -221,19 +234,6 @@
             android:textColor="?android:attr/textColorSecondary"
             app:textSize="tertiary"
             tools:text="Sending..." />
-
-        <ImageView
-            android:id="@+id/resendIcon"
-            android:layout_width="@dimen/bubble_control_size"
-            android:layout_height="@dimen/bubble_control_size"
-            android:background="@drawable/bubble_control_circle"
-            android:backgroundTint="?attr/bubbleColor"
-            android:contentDescription="@string/notification_message_failed_action"
-            android:padding="10dp"
-            android:src="@drawable/ic_sync_black_24dp"
-            android:visibility="gone"
-            tools:tint="@color/tools_theme"
-            tools:visibility="visible" />
 
     </LinearLayout>
 

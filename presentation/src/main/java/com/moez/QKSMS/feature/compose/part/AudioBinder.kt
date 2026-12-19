@@ -24,7 +24,6 @@ import org.prauga.messages.common.Navigator
 import org.prauga.messages.common.base.QkViewHolder
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.FileNamingConfig
-import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.common.util.extensions.withAlpha
@@ -32,6 +31,7 @@ import org.prauga.messages.common.widget.BubbleImageView
 import org.prauga.messages.databinding.MmsAudioPreviewListItemBinding
 import org.prauga.messages.extensions.isAudio
 import org.prauga.messages.extensions.resourceExists
+import org.prauga.messages.feature.compose.BubbleUtils
 import org.prauga.messages.feature.compose.MessagesAdapter
 import org.prauga.messages.model.Message
 import org.prauga.messages.model.MmsPart
@@ -192,12 +192,8 @@ class AudioBinder @Inject constructor(colors: Colors, private val context: Conte
         else if (audioState.viewHolder == holder) audioState.viewHolder = null
 
         // tint colours
-        val secondaryColor =
-            if (message.isMe()) theme.theme
-            else holder.containerView.context.resolveThemeColor(R.attr.bubbleColor)
-        val primaryColor =
-            if (message.isMe()) theme.textPrimary
-            else holder.containerView.context.resolveThemeColor(android.R.attr.textColorPrimary)
+        val secondaryColor = BubbleUtils.bubbleColor(holder.containerView.context, message.isMe())
+        val primaryColor = BubbleUtils.bubbleTextColor(holder.containerView.context, message.isMe())
 
         // sound wave
         binding.soundWave.setTint(primaryColor)

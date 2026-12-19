@@ -137,10 +137,10 @@
                         android:autoLink="email|phone|web"
                         android:background="@drawable/message_only"
                         android:gravity="start|center_vertical"
+                        android:maxWidth="@dimen/bubble_max_width"
                         android:minHeight="@dimen/bubble_min_height"
-                        android:textIsSelectable="true"
                         tools:background="@drawable/message_in_last"
-                        tools:backgroundTint="@color/tools_theme"
+                        tools:backgroundTint="@color/bubble_incoming_fill"
                         tools:text="@tools:sample/lorem/random" />
 
                     <LinearLayout
