@@ -14,6 +14,8 @@ interface ConversationInfoView : QkViewContract<ConversationInfoState> {
 
     fun recipientLongClicks(): Observable<Long>
 
+    fun callClicks(): Observable<Long>
+
     fun themeClicks(): Observable<Long>
 
     fun nameClicks(): Observable<*>
