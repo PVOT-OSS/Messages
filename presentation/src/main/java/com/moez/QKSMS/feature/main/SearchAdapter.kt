@@ -12,18 +12,20 @@ import android.text.Spanned
 import android.text.style.BackgroundColorSpan
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
+import java.text.BreakIterator
 import javax.inject.Inject
-import kotlin.math.abs
-import kotlin.math.min
+import org.prauga.messages.R
 import org.prauga.messages.common.base.QkAdapter
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.DateFormatter
 import org.prauga.messages.databinding.SearchItemHeaderBinding
 import org.prauga.messages.databinding.SearchItemMessageBinding
-import org.prauga.messages.extensions.removeAccents
+import org.prauga.messages.extensions.foldLatinAccents
 import org.prauga.messages.model.SearchItem
 import org.prauga.messages.repository.ConversationRepository
+import org.prauga.messages.util.PhoneNumberUtils
 
 class SearchAdapter
 @Inject
@@ -32,20 +34,30 @@ constructor(
     private val context: Context,
     private val dateFormatter: DateFormatter,
     private val conversationRepo: ConversationRepository,
+    private val phoneNumberUtils: PhoneNumberUtils,
 ) : QkAdapter<SearchItem, RecyclerView.ViewHolder>() {
 
     companion object {
         private const val VIEW_TYPE_HEADER = 0
         private const val VIEW_TYPE_MESSAGE = 1
+        private const val PAYLOAD_QUERY = "query"
+        private const val EXCERPT_MATCH_LIMIT = 40
+        private const val EXCERPT_LEAD_MIN = 20
+        private const val EXCERPT_LEAD_MAX = 30
+        private const val ELLIPSIS = "…"
         private val WHITESPACE = Regex("\\s+")
     }
 
     private val highlightColor: Int by lazy { colors.theme().highlight }
     private var query: String = ""
+    var onHeaderClickListener: ((conversationId: Long) -> Unit)? = null
     var onMessageClickListener: ((conversationId: Long, messageId: Long) -> Unit)? = null
 
     fun setQuery(query: String) {
-        this.query = query
+        val trimmed = query.trim()
+        if (trimmed == this.query) return
+        this.query = trimmed
+        notifyItemRangeChanged(0, itemCount, PAYLOAD_QUERY)
     }
 
     override fun getItemViewType(position: Int): Int {
@@ -77,6 +89,21 @@ constructor(
         }
     }
 
+    override fun onBindViewHolder(
+        holder: RecyclerView.ViewHolder,
+        position: Int,
+        payloads: MutableList<Any>,
+    ) {
+        if (payloads.isEmpty() || payloads.any { payload -> payload != PAYLOAD_QUERY }) {
+            super.onBindViewHolder(holder, position, payloads)
+            return
+        }
+        when (val item = getItem(position)) {
+            is SearchItem.Header -> (holder as HeaderViewHolder).highlight(item)
+            is SearchItem.Message -> (holder as MessageViewHolder).bind(item)
+        }
+    }
+
     override fun areItemsTheSame(old: SearchItem, new: SearchItem): Boolean {
         return when {
             old is SearchItem.Header && new is SearchItem.Header ->
@@ -86,31 +113,45 @@ constructor(
         }
     }
 
-    override fun areContentsTheSame(old: SearchItem, new: SearchItem): Boolean {
-        return when {
-            old is SearchItem.Header && new is SearchItem.Header -> old.title == new.title
-            old is SearchItem.Message && new is SearchItem.Message ->
-                old.body == new.body && old.timestamp == new.timestamp
-            else -> false
-        }
-    }
-
     inner class HeaderViewHolder(private val binding: SearchItemHeaderBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(header: SearchItem.Header) {
-            binding.headerTitle.text = highlightText(header.title, query)
+        private var subtitle: String = ""
 
+        init {
+            binding.root.setOnClickListener {
+                val position = bindingAdapterPosition
+                if (position != RecyclerView.NO_POSITION) {
+                    val item = getItem(position)
+                    if (item is SearchItem.Header) {
+                        onHeaderClickListener?.invoke(item.conversationId)
+                    }
+                }
+            }
+        }
+
+        fun bind(header: SearchItem.Header) {
             // Get conversation to access recipients for avatar and phone number
             val conversation = conversationRepo.getConversation(header.conversationId)
-            conversation?.let {
-                binding.headerAvatar.recipients = it.recipients
+            binding.headerAvatar.recipients = conversation?.recipients ?: emptyList()
 
-                // Show phone number(s) as subtitle
-                val phoneNumbers =
-                    it.recipients.joinToString(", ") { recipient -> recipient.address }
-                binding.headerSubtitle.text = phoneNumbers
-            }
+            val recipient = conversation?.recipients?.singleOrNull()
+            val named =
+                recipient?.contact?.name.orEmpty().isNotBlank() ||
+                    conversation?.name.orEmpty().isNotBlank()
+            subtitle =
+                recipient
+                    ?.takeIf { named }
+                    ?.let { phoneNumberUtils.formatNumber(it.address) }
+                    ?.takeIf { number -> number != header.title }
+                    .orEmpty()
+            highlight(header)
+        }
+
+        fun highlight(header: SearchItem.Header) {
+            binding.headerTitle.text = highlightText(header.title, query)
+            binding.headerSubtitle.text = highlightText(subtitle, query)
+            binding.headerSubtitle.isVisible = subtitle.isNotEmpty()
         }
     }
 
@@ -130,89 +171,78 @@ constructor(
         }
 
         fun bind(message: SearchItem.Message) {
-            val body = message.body.replace(WHITESPACE, " ")
-            binding.messageBody.text = highlightText(body, query)
+            val excerpt = excerptAroundMatch(message.body.replace(WHITESPACE, " ").trim())
+            val sender = message.sender?.takeIf { it.isNotBlank() }
+            val text =
+                when {
+                    message.isMe -> context.getString(R.string.main_sender_you, excerpt)
+                    sender != null ->
+                        context.getString(R.string.search_sender_message, sender, excerpt)
+                    else -> excerpt
+                }
+            val start =
+                if (text.endsWith(excerpt)) text.length - excerpt.length
+                else text.indexOf(excerpt).coerceAtLeast(0)
+            val end = (start + excerpt.length).coerceAtMost(text.length)
+            binding.messageBody.text = highlightText(text, query, start, end)
             binding.messageDate.text = dateFormatter.getMessageTimestamp(message.timestamp)
         }
     }
 
-    private fun highlightText(text: CharSequence, query: CharSequence): SpannableString {
-        if (query.isEmpty()) return SpannableString(text)
+    private fun excerptAroundMatch(body: String): String {
+        val index = findMatches(body, query).firstOrNull()?.first ?: return body
+        if (index <= EXCERPT_MATCH_LIMIT) return body
 
-        val original = text.toString()
-        val normalizedText = original.removeAccents()
-        val normalizedQuery = query.toString()
-        val lowerText = normalizedText.lowercase()
-        val lowerQuery = normalizedQuery.lowercase()
-        val spannable = SpannableString(original)
+        val space = body.lastIndexOf(' ', index - EXCERPT_LEAD_MIN)
+        val start =
+            if (space >= index - EXCERPT_LEAD_MAX) space + 1
+            else graphemeStart(body, index - EXCERPT_LEAD_MIN)
+        return ELLIPSIS + body.substring(start)
+    }
 
-        fun applySpan(start: Int, end: Int) {
-            if (start < 0 || end > spannable.length || start >= end) return
+    private fun graphemeStart(text: String, offset: Int): Int {
+        val breaks = BreakIterator.getCharacterInstance()
+        breaks.setText(text)
+        return if (breaks.isBoundary(offset)) offset else breaks.preceding(offset).coerceAtLeast(0)
+    }
+
+    private fun highlightText(
+        text: String,
+        query: String,
+        start: Int = 0,
+        end: Int = text.length,
+    ): SpannableString {
+        val spannable = SpannableString(text)
+        findMatches(text.substring(start, end), query).forEach { range ->
             spannable.setSpan(
                 BackgroundColorSpan(highlightColor),
-                start,
-                end,
+                start + range.first,
+                start + range.last + 1,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
         }
-
-        var index = lowerText.indexOf(lowerQuery)
-        if (index >= 0) {
-            while (index >= 0) {
-                applySpan(index, index + lowerQuery.length)
-                index = lowerText.indexOf(lowerQuery, index + lowerQuery.length)
-            }
-            return spannable
-        }
-
-        // Fuzzy fallback: find the closest window of text roughly query-length.
-        val window = lowerQuery.length
-        var bestIndex = -1
-        var bestDistance = window + 1
-        for (i in 0..(lowerText.length - window).coerceAtLeast(0)) {
-            val candidate = lowerText.substring(i, min(lowerText.length, i + window))
-            val distance = levenshtein(candidate, lowerQuery, maxDistance = 2)
-            if (distance < bestDistance) {
-                bestDistance = distance
-                bestIndex = i
-                if (bestDistance == 0) break
-            }
-        }
-
-        if (bestIndex >= 0 && bestDistance <= 2) {
-            applySpan(bestIndex, bestIndex + window)
-        }
-
         return spannable
     }
 
-    private fun levenshtein(lhs: String, rhs: String, maxDistance: Int): Int {
-        if (lhs == rhs) return 0
-        if (abs(lhs.length - rhs.length) > maxDistance) return maxDistance + 1
-        if (lhs.isEmpty() || rhs.isEmpty()) return maxDistance + 1
+    private fun findMatches(text: String, query: String): List<IntRange> {
+        if (query.isEmpty() || text.isEmpty()) return emptyList()
 
-        val prev = IntArray(rhs.length + 1) { it }
-        val curr = IntArray(rhs.length + 1)
+        val exact = indexesOf(text, query)
+        if (exact.isNotEmpty()) return exact
 
-        lhs.forEachIndexed { i, lChar ->
-            curr[0] = i + 1
-            var bestInRow = curr[0]
-            rhs.forEachIndexed { j, rChar ->
-                val cost = if (lChar == rChar) 0 else 1
-                curr[j + 1] =
-                    min(
-                        prev[j + 1] + 1, // deletion
-                        min(
-                            curr[j] + 1, // insertion
-                            prev[j] + cost, // substitution
-                        ),
-                    )
-                bestInRow = min(bestInRow, curr[j + 1])
-            }
-            if (bestInRow > maxDistance) return maxDistance + 1
-            System.arraycopy(curr, 0, prev, 0, curr.size)
+        val foldedText = text.foldLatinAccents()
+        val foldedQuery = query.foldLatinAccents()
+        if (foldedText.length != text.length || foldedQuery.isEmpty()) return emptyList()
+        return indexesOf(foldedText, foldedQuery)
+    }
+
+    private fun indexesOf(text: String, needle: String): List<IntRange> {
+        val ranges = mutableListOf<IntRange>()
+        var index = text.indexOf(needle, ignoreCase = true)
+        while (index >= 0) {
+            ranges.add(index until index + needle.length)
+            index = text.indexOf(needle, index + needle.length, ignoreCase = true)
         }
-
-        return prev[rhs.length]
+        return ranges
     }
 }
