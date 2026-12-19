@@ -13,6 +13,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlin.math.abs
@@ -198,7 +199,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         val itemCount = adapter.itemCount
 
         // Grab height from the first visible view safely
-        val firstView = rv.getChildAt(0)
+        val firstView = firstRow(rv) ?: rv.getChildAt(0)
         cachedItemHeight =
             firstView?.height?.takeIf { it > 0 } ?: (72 * resources.displayMetrics.density).toInt()
 
@@ -222,7 +223,10 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         val exactPosition = proportion * cachedMaxTargetPos
         val targetPos = exactPosition.toInt().coerceIn(0, cachedMaxTargetPos)
         val subItemFraction = exactPosition - targetPos
-        val offset = -(subItemFraction * cachedItemHeight).toInt()
+        val rowHeight =
+            rv.findViewHolderForAdapterPosition(targetPos)?.itemView?.height?.takeIf { it > 0 }
+                ?: cachedItemHeight
+        val offset = -(subItemFraction * rowHeight).toInt()
 
         // 3. ONLY trigger a layout pass if the position or offset actually changed
         // This prevents the UI thread from being spammed with redundant draw calls
@@ -237,8 +241,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         popup.y = min(max(0f, newY + thumb.height / 2f - popup.height / 2f), maxPopupY.toFloat())
 
         // 5. ONLY re-format the date text if we crossed into a new item
-        if (targetPos != lastPopupPos && adapter is SectionTitleProvider) {
-            val title = adapter.getSectionTitle(targetPos)
+        if (targetPos != lastPopupPos) {
+            val title = sectionTitle(adapter, targetPos).orEmpty()
             if (title.isNotEmpty()) {
                 popup.text = title
                 if (popup.visibility != View.VISIBLE) popup.visibility = View.VISIBLE
@@ -247,6 +251,24 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             }
             lastPopupPos = targetPos
         }
+    }
+
+    private fun firstRow(rv: RecyclerView): View? =
+        (0 until rv.childCount).map(rv::getChildAt).firstOrNull { child ->
+            child.height > 0 && rv.getChildViewHolder(child).bindingAdapter is SectionTitleProvider
+        }
+
+    private fun sectionTitle(adapter: RecyclerView.Adapter<*>, position: Int): String? {
+        if (adapter is SectionTitleProvider) return adapter.getSectionTitle(position)
+        if (adapter !is ConcatAdapter) return null
+
+        var start = 0
+        for (child in adapter.adapters) {
+            val count = child.itemCount
+            if (position < start + count) return sectionTitle(child, position - start)
+            start += count
+        }
+        return null
     }
 
     private companion object {

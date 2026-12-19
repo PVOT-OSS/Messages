@@ -8,6 +8,7 @@ package org.prauga.messages.common.util.extensions
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View.MeasureSpec
 import android.widget.FrameLayout
@@ -44,7 +45,7 @@ fun Conversation.getThemedIcon(context: Context, width: Int, height: Int): IconC
             else context.getColorCompat(android.R.color.transparent)
         )
         avatar1Frame.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            matchConstraintPercentWidth = if (multipleRecipients) 0.75f else 1.0f
+            matchConstraintPercentWidth = if (multipleRecipients) 0.64f else 1.0f
         }
         avatar2.isVisible = multipleRecipients
 
@@ -56,6 +57,8 @@ fun Conversation.getThemedIcon(context: Context, width: Int, height: Int): IconC
             MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
         )
         view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+        (avatar1Frame.background?.mutate() as? GradientDrawable)?.cornerRadius =
+            avatar1.cornerRadius() + avatar1Frame.paddingTop
 
         Timber.v("w: ${view.measuredWidth}; h: ${view.measuredHeight}")
 
