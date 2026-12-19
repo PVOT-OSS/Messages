@@ -9,7 +9,7 @@
 
     <gradient
         android:angle="270"
-        android:endColor="#7C85C6"
-        android:startColor="#A9B1E0" />
+        android:endColor="@color/avatar_gradient_bottom"
+        android:startColor="@color/avatar_gradient_top" />
 
 </shape>

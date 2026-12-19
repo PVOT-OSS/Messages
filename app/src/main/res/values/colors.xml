@@ -49,6 +49,8 @@
     <color name="home_filter_chip_text_unselected">#1a1a1a</color>
 
     <color name="avatar_background">#FFB6C1</color>
+    <color name="avatar_gradient_top">#A9C1E1</color>
+    <color name="avatar_gradient_bottom">#7580B9</color>
 
     <color name="unread_view_color">#3478f6</color>
     <color name="avatar_view_color">#f0f0f0</color>
