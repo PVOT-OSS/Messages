@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:id="@+id/inbox_filter_group">
+        <item
+            android:id="@+id/inbox_filter_all"
+            android:icon="@drawable/inbox_menu_unchecked"
+            android:title="@string/main_filter_all" />
+
+        <item
+            android:id="@+id/inbox_filter_unread"
+            android:icon="@drawable/inbox_menu_unchecked"
+            android:title="@string/main_filter_unread" />
+
+        <item
+            android:id="@+id/inbox_filter_archived"
+            android:icon="@drawable/inbox_menu_unchecked"
+            android:title="@string/drawer_archived" />
+    </group>
+
+    <group android:id="@+id/inbox_menu_group">
+        <item
+            android:id="@+id/menu_backup"
+            android:icon="@drawable/ic_import_export_black_24dp"
+            android:title="@string/backup_title" />
+
+        <item
+            android:id="@+id/menu_scheduled"
+            android:icon="@drawable/ic_event_black_24dp"
+            android:title="@string/drawer_scheduled" />
+
+        <item
+            android:id="@+id/menu_blocking"
+            android:icon="@drawable/ic_block_white_24dp"
+            android:title="@string/drawer_blocking" />
+
+        <item
+            android:id="@+id/menu_settings"
+            android:icon="@drawable/ic_settings_black_24dp"
+            android:title="@string/drawer_settings" />
+    </group>
+
+<!--    <item-->
+<!--        android:id="@+id/menu_invite"-->
+<!--        android:icon="@drawable/ic_people_black_24dp"-->
+<!--        android:title="@string/drawer_invite" />-->
+</menu>

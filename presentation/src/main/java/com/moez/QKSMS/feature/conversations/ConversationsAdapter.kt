@@ -39,6 +39,8 @@ constructor(
 ) : QkRealmAdapter<Conversation, QkViewHolder>(), FastScrollerView.SectionTitleProvider {
     private val disposables = CompositeDisposable()
 
+    var selecting = false
+
     init {
         // This is how we access the threadId for the swipe actions
         setHasStableIds(true)
@@ -57,7 +59,7 @@ constructor(
         return QkViewHolder(binding.root).apply {
             binding.root.setOnClickListener {
                 val conversation = getItem(adapterPosition) ?: return@setOnClickListener
-                when (toggleSelection(conversation.id, false)) {
+                when (toggleSelection(conversation.id, selecting)) {
                     true -> binding.root.isActivated = isSelected(conversation.id)
                     false -> navigator.showConversation(conversation.id)
                 }

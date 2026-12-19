@@ -323,37 +323,41 @@ constructor(
             .autoDispose(view.scope())
             .subscribe { data -> newState { copy(page = Searching(loading = false, data = data)) } }
 
-        view.filterSelectedIntent.distinctUntilChanged().autoDispose(view.scope()).subscribe { chip
-            ->
-            when (chip) {
-                MessageCategory.ALL ->
-                    newState {
-                        copy(
-                            activeChip = chip,
-                            currentFilter = ALL,
-                            page = Inbox(data = inboxData(ALL)),
-                        )
-                    }
+        view.filterSelectedIntent
+            .withLatestFrom(state) { chip, state -> Pair(chip, state.activeChip) }
+            .filter { (chip, activeChip) -> chip != activeChip }
+            .map { (chip, _) -> chip }
+            .autoDispose(view.scope())
+            .subscribe { chip ->
+                when (chip) {
+                    MessageCategory.ALL ->
+                        newState {
+                            copy(
+                                activeChip = chip,
+                                currentFilter = ALL,
+                                page = Inbox(data = inboxData(ALL)),
+                            )
+                        }
 
-                MessageCategory.UNREAD ->
-                    newState {
-                        copy(
-                            activeChip = chip,
-                            currentFilter = UNREAD,
-                            page = Inbox(data = inboxData(UNREAD)),
-                        )
-                    }
+                    MessageCategory.UNREAD ->
+                        newState {
+                            copy(
+                                activeChip = chip,
+                                currentFilter = UNREAD,
+                                page = Inbox(data = inboxData(UNREAD)),
+                            )
+                        }
 
-                MessageCategory.ARCHIVED ->
-                    newState {
-                        copy(
-                            activeChip = chip,
-                            currentFilter = ALL,
-                            page = Archived(data = archivedData(ALL)),
-                        )
-                    }
+                    MessageCategory.ARCHIVED ->
+                        newState {
+                            copy(
+                                activeChip = chip,
+                                currentFilter = ALL,
+                                page = Archived(data = archivedData(ALL)),
+                            )
+                        }
+                }
             }
-        }
 
         view.activityResumedIntent
             .filter { resumed -> !resumed }
