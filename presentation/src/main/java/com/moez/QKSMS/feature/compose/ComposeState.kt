@@ -38,6 +38,8 @@ data class ComposeState(
     val canSend: Boolean = false,
     val hasScheduledMessages: Boolean = false,
     val validRecipientNumbers: Int = 1,
+    val canCall: Boolean = false,
+    val groupMmsAllowed: Boolean = true,
     val audioMsgRecording: Boolean = false,
     val saveDraft: Boolean = true,
 )

@@ -95,6 +95,8 @@ import timber.log.Timber
 /** The clipboard goes through a Binder transaction, which fails above about 1 MB */
 private const val MAX_COPY_CHARS = 250_000
 
+private const val SEARCH_HIGHLIGHT_MILLIS = 1500L
+
 class ComposeViewModel
 @Inject
 constructor(
@@ -238,11 +240,18 @@ constructor(
                 .subscribe { title -> newState { copy(conversationtitle = title) } }
 
         disposables +=
-            Observables.combineLatest(prefs.sendAsGroup.asObservable(), state) { _, state ->
-                    smsSettings.groupMessaging(state.subscription?.subscriptionId ?: -1)
+            Observables.combineLatest(
+                    prefs.sendAsGroup.asObservable(),
+                    state
+                        .map { state -> state.subscription?.subscriptionId ?: -1 }
+                        .distinctUntilChanged(),
+                ) { _, subId ->
+                    smsSettings.groupMessaging(subId) to groupMmsAllowed(subId)
                 }
                 .distinctUntilChanged()
-                .subscribe { enabled -> newState { copy(sendAsGroup = enabled) } }
+                .subscribe { (enabled, allowed) ->
+                    newState { copy(sendAsGroup = enabled, groupMmsAllowed = allowed) }
+                }
 
         disposables +=
             conversation
@@ -266,10 +275,12 @@ constructor(
                     conversation.recipients.forEach { recipient ->
                         if (phoneNumberUtils.isPossibleNumber(recipient.address)) ++possibleNumbers
                     }
-                    possibleNumbers
+                    possibleNumbers to conversation.recipients.any { isDialable(it.address) }
                 }
-                .subscribe { validRecipientNumbers ->
-                    newState { copy(validRecipientNumbers = validRecipientNumbers) }
+                .subscribe { (validRecipientNumbers, canCall) ->
+                    newState {
+                        copy(validRecipientNumbers = validRecipientNumbers, canCall = canCall)
+                    }
                 }
 
         disposables +=
@@ -343,10 +354,31 @@ constructor(
                 messages
                     .filter { it.isNotEmpty() }
                     .take(1)
-                    .delay(300, TimeUnit.MILLISECONDS) // Small delay to ensure UI is ready
                     .observeOn(AndroidSchedulers.mainThread())
                     .autoDispose(view.scope())
-                    .subscribe { view.scrollToMessage(messageId) }
+                    .subscribe {
+                        view.scrollToMessage(messageId)
+                        newState {
+                            if (query.isEmpty()) copy(searchSelectionId = messageId) else this
+                        }
+                    }
+
+            disposables +=
+                messages
+                    .filter { it.isNotEmpty() }
+                    .take(1)
+                    .delay(SEARCH_HIGHLIGHT_MILLIS, TimeUnit.MILLISECONDS)
+                    .observeOn(AndroidSchedulers.mainThread())
+                    .autoDispose(view.scope())
+                    .subscribe {
+                        newState {
+                            if (query.isEmpty() && searchSelectionId == messageId) {
+                                copy(searchSelectionId = -1)
+                            } else {
+                                this
+                            }
+                        }
+                    }
         }
 
         val sharing = (sharedText.isNotEmpty() || sharedAttachments.isNotEmpty())
@@ -441,9 +473,11 @@ constructor(
             .mapNotNull { (_, state, conversation) ->
                 state.messages
                     ?.second
-                    ?.lastOrNull { !it.isMe() }
+                    ?.lastOrNull { !it.isMe() && isDialable(it.address) }
                     ?.address // most recent non-me msg address
-                ?: conversation.recipients.firstOrNull()?.address // first recipient in convo
+                ?: conversation.recipients
+                        .firstOrNull { isDialable(it.address) }
+                        ?.address // first recipient in convo
             }
             .autoDispose(view.scope())
             .subscribe { navigator.makePhoneCall(it) }
@@ -562,6 +596,15 @@ constructor(
             }
             .autoDispose(view.scope())
             .subscribe { (selection, convo, currentState) ->
+                val targetMessage = messageRepo.getMessage(selection.messageId) ?: return@subscribe
+                if (
+                    targetMessage.isMe() ||
+                        targetMessage.isEmojiReaction ||
+                        currentState.validRecipientNumbers == 0
+                ) {
+                    return@subscribe
+                }
+
                 if (!permissionManager.isDefaultSms()) {
                     view.requestDefaultSms()
                     return@subscribe
@@ -571,8 +614,6 @@ constructor(
                     view.requestSmsPermission()
                     return@subscribe
                 }
-
-                val targetMessage = messageRepo.getMessage(selection.messageId) ?: return@subscribe
 
                 val body =
                     reactions.buildOutgoingReactionBody(
@@ -605,6 +646,7 @@ constructor(
         view.optionsItemIntent
             .filter { it == R.id.delete }
             .withLatestFrom(view.messagesSelectedIntent) { _, selection -> selection }
+            .filter { selection -> selection.count > 0 }
             .filter { permissionManager.isDefaultSms().also { if (!it) view.requestDefaultSms() } }
             .autoDispose(view.scope())
             .subscribe { view.showDeleteDialog(it) }
@@ -779,12 +821,13 @@ constructor(
 
         // Update the State when the message selected count changes
         view.messagesSelectedIntent
-            .withLatestFrom(conversation) { selection, conversation ->
+            .withLatestFrom(conversation, state) { selection, conversation, state ->
                 val selected = selection.of(conversation)
                 val hasText =
                     selection.count > 0 && anySelected(selected) { it.hasNonWhitespaceText() }
                 val canReact =
                     selection.count == 1 &&
+                        state.validRecipientNumbers > 0 &&
                         anySelected(selected) { msg ->
                             !msg.isMe() && !msg.isEmojiReaction && msg.hasNonWhitespaceText()
                         }
@@ -910,14 +953,16 @@ constructor(
                     if (!upgraded) view.showQksmsPlusSnackbar(R.string.compose_scheduled_plus)
                 }
             }
+            .withLatestFrom(state) { _, state -> state.scheduled }
             .autoDispose(view.scope())
-            .subscribe { view.requestDatePicker() }
+            .subscribe { scheduled -> view.requestDatePicker(scheduled) }
 
         view.scheduleAction
             .take(1)
             .doOnNext { newState { copy(scheduling = false) } }
+            .withLatestFrom(state) { _, state -> state.scheduled }
             .autoDispose(view.scope())
-            .subscribe { view.requestDatePicker() }
+            .subscribe { scheduled -> view.requestDatePicker(scheduled) }
 
         // an attachment was picked by the user
         Observable.merge(
@@ -1015,7 +1060,7 @@ constructor(
                 when {
                     messages <= 1 && remaining > 10 -> ""
                     messages <= 1 && remaining <= 10 -> "$remaining"
-                    else -> "$remaining / $messages"
+                    else -> "$remaining/$messages"
                 }
             }
             .distinctUntilChanged()
@@ -1370,6 +1415,8 @@ constructor(
             .withLatestFrom(state) { _, state ->
                 when {
                     state.selectedMessages > 0 -> view.clearSelection()
+                    state.attaching -> newState { copy(attaching = false) }
+                    state.audioMsgRecording -> newState { copy(audioMsgRecording = false) }
                     else -> newState { copy(hasError = true) }
                 }
             }
@@ -1423,6 +1470,9 @@ constructor(
 
     private fun groupMmsAllowed(subId: Int): Boolean =
         tryOrNull { CarrierMmsConfig.get(context, subId).groupMmsEnabled } ?: true
+
+    private fun isDialable(address: String): Boolean =
+        address.none { it.isLetter() } && phoneNumberUtils.isPossibleNumber(address)
 
     private fun Selection.of(conversation: Conversation) =
         MessageSelection(conversation.id, upToId = upToId, except = except, picked = picked)

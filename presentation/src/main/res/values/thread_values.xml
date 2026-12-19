@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<resources>
+    <string name="thread_attach_camera">Camera</string>
+    <string name="thread_attach_photos">Photos</string>
+    <string name="thread_attach_audio">Audio</string>
+    <string name="thread_attach_file">File</string>
+    <string name="thread_attach_contact">Contact</string>
+    <string name="thread_attach_later">Send later</string>
+    <string name="thread_close">Close</string>
+    <string name="thread_no_reply_sender">You can\'t reply to this sender</string>
+
+    <style name="thread_date_picker" parent="ThemeOverlay.Material3.MaterialCalendar">
+        <item name="colorSurfaceContainerHigh">@color/frost_surface</item>
+        <item name="shapeCornerSizeExtraLarge">24dp</item>
+    </style>
+
+    <style name="thread_time_picker" parent="ThemeOverlay.Material3.MaterialTimePicker">
+        <item name="colorSurfaceContainerHigh">@color/frost_surface</item>
+        <item name="shapeCornerSizeExtraLarge">24dp</item>
+    </style>
+</resources>

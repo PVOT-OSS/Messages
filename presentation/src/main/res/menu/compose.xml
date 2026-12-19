@@ -34,9 +34,10 @@
 
     <item
         android:id="@+id/select_all"
-        android:icon="?attr/actionModeSelectAllDrawable"
+        android:icon="@drawable/thread_ic_select_all"
         android:title="@string/main_menu_select_all"
         android:visible="false"
+        app:actionLayout="@layout/thread_action_select_all"
         app:showAsAction="always" />
 
     <item
@@ -44,59 +45,16 @@
         android:icon="@drawable/ic_info_black_24dp"
         android:title="@string/compose_details_title"
         android:visible="false"
+        app:actionLayout="@layout/thread_action_details"
         app:showAsAction="always" />
+
     <item
         android:id="@+id/delete"
         android:icon="@drawable/ic_delete_white_24dp"
         android:title="@string/compose_menu_delete"
         android:visible="false"
+        app:actionLayout="@layout/thread_action_delete"
         app:showAsAction="always" />
-    <item
-        android:id="@+id/info"
-        android:icon="@drawable/ic_more_vert_black_24dp"
-        android:title="@string/menu_info"
-        android:visible="false"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/clearDraft"
-        android:icon="@drawable/ic_delete_white_24dp"
-        android:title="@string/dialog_clear_compose_title"
-        android:visible="false"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/copy"
-        android:icon="@drawable/ic_content_copy_black_24dp"
-        android:title="@string/compose_menu_copy"
-        android:visible="false"
-        app:showAsAction="ifRoom" />
-
-    <item
-        android:id="@+id/share"
-        android:icon="@android:drawable/ic_menu_share"
-        android:title="@string/compose_menu_share"
-        android:visible="false"
-        app:showAsAction="ifRoom" />
-
-    <item
-        android:id="@+id/forward"
-        android:icon="@drawable/ic_forward_black_24dp"
-        android:title="@string/compose_menu_forward"
-        android:visible="false"
-        app:showAsAction="ifRoom" />
-    <item
-        android:id="@+id/react"
-        android:title="@string/compose_menu_react"
-        android:visible="false"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/show_status"
-        android:icon="@android:drawable/ic_menu_more"
-        android:title="@string/compose_menu_show_status"
-        android:visible="false"
-        app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/previous"
@@ -117,6 +75,14 @@
         android:icon="@drawable/ic_clear_black_24dp"
         android:title="@string/compose_menu_clear"
         android:visible="false"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/more"
+        android:icon="@drawable/thread_ic_more"
+        android:title="@string/compose_menu_more"
+        android:visible="false"
+        app:actionLayout="@layout/thread_action_more"
         app:showAsAction="always" />
 
 </menu>

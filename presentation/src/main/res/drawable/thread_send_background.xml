@@ -13,7 +13,7 @@
         android:start="6dp"
         android:top="6dp">
         <shape android:shape="oval">
-            <solid android:color="?attr/colorPrimary" />
+            <solid android:color="@color/bubbleOutgoing" />
         </shape>
     </item>
 

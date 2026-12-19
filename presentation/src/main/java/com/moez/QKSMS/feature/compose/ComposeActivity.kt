@@ -8,18 +8,15 @@ package org.prauga.messages.feature.compose
 
 import android.Manifest
 import android.animation.LayoutTransition
+import android.animation.ValueAnimator
 import android.app.Activity
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
-import android.content.DialogInterface
 import android.content.Intent
-import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
@@ -27,23 +24,44 @@ import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.text.format.DateFormat
 import android.view.ContextMenu
+import android.view.Gravity
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Button
 import android.widget.PopupWindow
 import android.widget.SeekBar
+import android.widget.Switch
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.content.res.AppCompatResources
+import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.TooltipCompat
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
+import androidx.core.view.children
 import androidx.core.view.forEach
 import androidx.core.view.isVisible
+import androidx.core.view.updatePaddingRelative
 import androidx.lifecycle.ViewModelProvider
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.flexbox.FlexboxLayoutManager
+import com.google.android.material.datepicker.CalendarConstraints
+import com.google.android.material.datepicker.DateValidatorPointForward
+import com.google.android.material.datepicker.MaterialDatePicker
+import com.google.android.material.datepicker.MaterialPickerOnPositiveButtonClickListener
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
 import com.jakewharton.rxbinding2.view.clicks
 import com.jakewharton.rxbinding2.widget.textChanges
 import com.moez.QKSMS.common.QkMediaPlayer
@@ -62,8 +80,11 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import kotlin.math.min
+import kotlin.math.roundToInt
 import org.prauga.messages.R
 import org.prauga.messages.common.Navigator
 import org.prauga.messages.common.base.QkThemedActivity
@@ -71,21 +92,30 @@ import org.prauga.messages.common.base.Selection
 import org.prauga.messages.common.util.DateFormatter
 import org.prauga.messages.common.util.extensions.autoScrollToStart
 import org.prauga.messages.common.util.extensions.dpToPx
+import org.prauga.messages.common.util.extensions.getColorCompat
 import org.prauga.messages.common.util.extensions.hideKeyboard
-import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.scrapViews
-import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.common.util.extensions.setVisible
 import org.prauga.messages.common.util.extensions.showKeyboard
 import org.prauga.messages.common.widget.MicInputCloudView
 import org.prauga.messages.databinding.ComposeActivityBinding
+import org.prauga.messages.databinding.ThreadMenuBinding
+import org.prauga.messages.databinding.ThreadMenuItemBinding
 import org.prauga.messages.extensions.mapNotNull
 import org.prauga.messages.feature.compose.editing.ChipsAdapter
 import org.prauga.messages.feature.contacts.ContactsActivity
 import org.prauga.messages.model.Attachment
 import org.prauga.messages.model.Recipient
 import timber.log.Timber
+
+private const val SCHEDULE_DATE_TAG = "schedule_date"
+private const val SCHEDULE_TIME_TAG = "schedule_time"
+private const val SCHEDULE_DAY_KEY = "schedule_day"
+private const val SCHEDULE_TIME_KEY = "schedule_seed"
+private const val DEFAULT_DIM_AMOUNT = 0.32f
+private const val TITLE_MIN_CENTRED_DP = 96
+private const val DIVIDER_FADE_MILLIS = 150L
 
 class ComposeActivity :
     QkThemedActivity<ComposeActivityBinding>(ComposeActivityBinding::inflate), ComposeView {
@@ -185,11 +215,38 @@ class ComposeActivity :
         ViewModelProvider(this, viewModelFactory)[ComposeViewModel::class.java]
     }
 
+    private val backCallback =
+        object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() = backPressedIntent.onNext(Unit)
+        }
+
+    private val dimAmount by lazy {
+        val attributes = obtainStyledAttributes(intArrayOf(android.R.attr.backgroundDimAmount))
+        val amount = attributes.getFloat(0, DEFAULT_DIM_AMOUNT)
+        attributes.recycle()
+        amount
+    }
+    private val scrimColor by lazy {
+        ColorUtils.setAlphaComponent(Color.BLACK, (dimAmount * 255).roundToInt())
+    }
+    private val barScrim by lazy { ColorDrawable(scrimColor).apply { alpha = 0 } }
+    private var barScrimLevel = 0
+    private var barScrimAnimator: ValueAnimator? = null
+
     private var cameraDestination: Uri? = null
     private var isSelection = false
-    private var plainOverflowIcon: Drawable? = null
-    private var frostOverflow = true
     private var titleChevron = false
+    private var browsing = false
+    private var canReplyHere = true
+    private var moreItems = emptySet<Int>()
+    private var moreMenu: PopupWindow? = null
+    private var reactionSheet: PopupWindow? = null
+    private var noReplyShown = false
+    private var counterShown = false
+    private var shadeShown = false
+    private var titleBarDividerShown = false
+    private var scheduleTime = 0L
+    private var scheduleDay = 0L
 
     private fun getSeekBarUpdater(): ObservableSubscribeProxy<Long> {
         return Observable.interval(500, TimeUnit.MILLISECONDS)
@@ -205,65 +262,48 @@ class ComposeActivity :
         supportActionBar?.setDisplayShowTitleEnabled(false)
         binding.toolbar.setNavigationIcon(R.drawable.thread_back_circle)
         listOf(binding.toolbarAvatar, binding.toolbarTitle).forEach { view ->
-            view.setOnClickListener {
-                if (binding.toolbar.menu.findItem(R.id.info)?.isVisible == true) {
-                    optionsItemIntent.onNext(R.id.info)
-                }
-            }
+            view.setOnClickListener { if (browsing) optionsItemIntent.onNext(R.id.info) }
         }
+        binding.toolbarTitle.isClickable = false
+        describeTitle()
+        binding.toolbar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitTitle() }
+        onBackPressedDispatcher.addCallback(this, backCallback)
         viewModel.bindView(this)
 
         binding.contentView.layoutTransition =
             LayoutTransition().apply { disableTransitionType(LayoutTransition.CHANGING) }
-        chipsAdapter.view = binding.chips
 
+        findViewById<View>(android.R.id.content).background = barScrim
+        binding.shadeBackground.setBackgroundColor(scrimColor)
+
+        binding.toLabel.text = getString(R.string.compose_details_to, "").trim()
+        binding.recipients.setOnClickListener { optionsItemIntent.onNext(R.id.add) }
+        binding.recipientsAdd.setOnClickListener { optionsItemIntent.onNext(R.id.add) }
         binding.chips.itemAnimator = null
         binding.chips.layoutManager = FlexboxLayoutManager(this)
+
+        describeGroupRow()
 
         messageAdapter.autoScrollToStart(binding.messageList)
         messageAdapter.emptyView = binding.messagesEmpty
 
-        binding.messageList.setHasFixedSize(true)
         binding.messageList.adapter = messageAdapter
+        binding.messageList.addOnScrollListener(
+            object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) =
+                    syncTitleBarDivider()
+            }
+        )
 
         binding.messageAttachments.adapter = composeAttachmentAdapter
 
         binding.message.supportsInputContent = true
 
+        binding.audioMsgRecord.setColor(getColorCompat(R.color.bubbleOutgoing))
+
         theme
             .doOnNext {
                 binding.loading.setTint(it.theme)
-
-                binding.send.setBackgroundTint(it.theme)
-                binding.send.setTint(it.textPrimary)
-                binding.scheduledSend.setBackgroundTint(it.theme)
-                binding.scheduledSend.setTint(it.textPrimary)
-                binding.scheduledTitle.setBackgroundTint(it.theme)
-                binding.scheduledSeparator.setBackgroundTint(it.theme)
-
-                // entire attach menu
-                binding.contact.setBackgroundTint(it.theme)
-                binding.contact.setTint(it.textPrimary)
-                binding.schedule.setBackgroundTint(it.theme)
-                binding.schedule.setTint(it.textPrimary)
-                binding.attachAFileIcon.setBackgroundTint(it.theme)
-                binding.attachAFileIcon.setTint(it.textPrimary)
-                binding.attachAnAudioMessageIcon.setBackgroundTint(it.theme)
-                binding.attachAnAudioMessageIcon.setTint(it.textPrimary)
-                binding.gallery.setBackgroundTint(it.theme)
-                binding.gallery.setTint(it.textPrimary)
-                binding.camera.setBackgroundTint(it.theme)
-                binding.camera.setTint(it.textPrimary)
-
-                // audio message recording
-                binding.audioMsgRecord.setColor(it.theme)
-                binding.audioMsgPlayerPlayPause.setTint(it.theme)
-                binding.audioMsgPlayerSeekBar.apply {
-                    thumbTintList = ColorStateList.valueOf(it.theme)
-                    progressBackgroundTintList = ColorStateList.valueOf(it.theme)
-                    progressTintList = ColorStateList.valueOf(it.theme)
-                }
-
                 messageAdapter.theme = it
             }
             .autoDispose(scope())
@@ -370,15 +410,15 @@ class ComposeActivity :
             }
         )
 
+        (supportFragmentManager.findFragmentByTag(SCHEDULE_DATE_TAG) as? MaterialDatePicker<*>)
+            ?.let(::bindDatePicker)
+        (supportFragmentManager.findFragmentByTag(SCHEDULE_TIME_TAG) as? MaterialTimePicker)?.let(
+            ::bindTimePicker
+        )
+
         window.callback = ComposeWindowCallback(window.callback, this)
 
         disposables.add(messageLongPressIntent.subscribe { payload -> showReactionSheet(payload) })
-    }
-
-    override fun onPostCreate(savedInstanceState: Bundle?) {
-        super.onPostCreate(savedInstanceState)
-        plainOverflowIcon = binding.toolbar.overflowIcon
-        showOverflowIcon()
     }
 
     override fun onStart() {
@@ -397,6 +437,9 @@ class ComposeActivity :
         // stop any playing audio
         QkMediaPlayer.reset()
 
+        moreMenu?.dismiss()
+        reactionSheet?.dismiss()
+        barScrimAnimator?.cancel()
         seekBarUpdater?.dispose()
         disposables.clear()
     }
@@ -427,6 +470,8 @@ class ComposeActivity :
             )
 
         binding.toolbarHeader.setVisible(!state.editingMode)
+        binding.newTitle.setVisible(state.editingMode)
+        binding.recipients.setVisible(state.editingMode)
         val conversation = state.messages?.first?.takeIf { it.isValid }
         binding.toolbarAvatar.setVisible(
             conversation != null && state.selectedMessages == 0 && state.query.isEmpty()
@@ -435,13 +480,14 @@ class ComposeActivity :
             avatarThreadId = conversation.id
             binding.toolbarAvatar.recipients = conversation.recipients
         }
-        binding.chips.setVisible(state.editingMode)
-        binding.composeBar.setVisible(!state.loading)
+
+        val noReply = !state.editingMode && state.validRecipientNumbers == 0
+        binding.composeBar.setVisible(!state.loading && !noReply)
 
         val browsing = !state.editingMode && state.selectedMessages == 0 && state.query.isEmpty()
-        if (browsing != frostOverflow) {
-            frostOverflow = browsing
-            if (plainOverflowIcon != null) showOverflowIcon()
+        if (browsing != this.browsing) {
+            this.browsing = browsing
+            binding.toolbarTitle.isClickable = browsing
         }
         val chevron = browsing && state.conversationtitle.isNotEmpty()
         if (chevron != titleChevron) {
@@ -457,46 +503,46 @@ class ComposeActivity :
         // Don't set the adapters unless needed
         if (state.editingMode && binding.chips.adapter == null) binding.chips.adapter = chipsAdapter
 
-        binding.toolbar.menu.findItem(R.id.viewScheduledMessages)?.isVisible =
-            !state.editingMode &&
-                state.selectedMessages == 0 &&
-                state.query.isEmpty() &&
-                state.hasScheduledMessages
-        binding.toolbar.menu.findItem(R.id.select_all)?.isVisible =
-            !state.editingMode && (messageAdapter.itemCount > 1) && state.selectedMessages != 0
-        binding.toolbar.menu.findItem(R.id.add)?.isVisible = state.editingMode
-        binding.toolbar.menu.findItem(R.id.call)?.isVisible =
-            !state.editingMode && state.selectedMessages == 0 && state.query.isEmpty()
-        binding.toolbar.menu.findItem(R.id.info)?.isVisible =
-            !state.editingMode && state.selectedMessages == 0 && state.query.isEmpty()
-        binding.toolbar.menu.findItem(R.id.copy)?.isVisible =
-            !state.editingMode && state.selectedMessages > 0 && state.selectedMessagesHaveText
-        binding.toolbar.menu.findItem(R.id.share)?.isVisible =
-            !state.editingMode && state.selectedMessages > 0 && state.selectedMessagesHaveText
-        binding.toolbar.menu.findItem(R.id.details)?.isVisible =
+        val selecting = !state.editingMode && state.selectedMessages > 0
+        canReplyHere = state.validRecipientNumbers > 0
+        moreItems = buildSet {
+            if (browsing) add(R.id.info)
+            if (!state.editingMode && state.selectedMessages == 0 && state.canSend) {
+                add(R.id.clearDraft)
+            }
+            if (selecting && state.selectedMessagesHaveText) {
+                add(R.id.copy)
+                add(R.id.share)
+            }
+            if (!state.editingMode && state.selectedMessages == 1) add(R.id.forward)
+            if (!state.editingMode && state.selectedMessagesCanReact) add(R.id.react)
+            if (selecting) add(R.id.show_status)
+        }
+
+        val toolbarMenu = binding.toolbar.menu
+        toolbarMenu.findItem(R.id.viewScheduledMessages)?.isVisible =
+            browsing && state.hasScheduledMessages
+        toolbarMenu.findItem(R.id.select_all)?.isVisible = selecting && messageAdapter.itemCount > 1
+        toolbarMenu.findItem(R.id.add)?.isVisible = false
+        toolbarMenu.findItem(R.id.call)?.isVisible = browsing && state.canCall
+        toolbarMenu.findItem(R.id.details)?.isVisible =
             !state.editingMode && state.selectedMessages == 1
-        binding.toolbar.menu.findItem(R.id.react)?.isVisible =
-            !state.editingMode && state.selectedMessagesCanReact
-        binding.toolbar.menu.findItem(R.id.delete)?.isVisible =
-            !state.editingMode && state.selectedMessages > 0
-        binding.toolbar.menu.findItem(R.id.clearDraft)?.isVisible =
-            !state.editingMode && state.selectedMessages == 0 && state.canSend
-        binding.toolbar.menu.findItem(R.id.forward)?.isVisible =
-            !state.editingMode && state.selectedMessages == 1
-        binding.toolbar.menu.findItem(R.id.show_status)?.isVisible =
-            !state.editingMode && state.selectedMessages > 0
-        binding.toolbar.menu.findItem(R.id.previous)?.isVisible =
+        toolbarMenu.findItem(R.id.delete)?.isVisible = selecting
+        toolbarMenu.findItem(R.id.previous)?.isVisible =
             state.selectedMessages == 0 && state.query.isNotEmpty()
-        binding.toolbar.menu.findItem(R.id.next)?.isVisible =
+        toolbarMenu.findItem(R.id.next)?.isVisible =
             state.selectedMessages == 0 && state.query.isNotEmpty()
-        binding.toolbar.menu.findItem(R.id.clear)?.isVisible =
+        toolbarMenu.findItem(R.id.clear)?.isVisible =
             state.selectedMessages == 0 && state.query.isNotEmpty()
+        toolbarMenu.findItem(R.id.more)?.isVisible = moreItems.isNotEmpty()
 
         chipsAdapter.data = state.selectedChips
 
         binding.loading.setVisible(state.loading)
 
-        binding.sendAsGroup.setVisible(state.editingMode && state.selectedChips.size >= 2)
+        binding.sendAsGroup.setVisible(
+            state.editingMode && state.selectedChips.size >= 2 && state.groupMmsAllowed
+        )
         binding.sendAsGroupSwitch.isChecked = state.sendAsGroup
 
         binding.messageList.setVisible(
@@ -504,6 +550,7 @@ class ComposeActivity :
         )
         messageAdapter.data = state.messages
         messageAdapter.highlight = state.searchSelectionId
+        syncTitleBarDivider()
 
         binding.scheduledGroup.isVisible = state.scheduled != 0L
         binding.scheduledTime.text = dateFormatter.getScheduledTimestamp(state.scheduled)
@@ -512,6 +559,8 @@ class ComposeActivity :
         composeAttachmentAdapter.data = state.attachments
 
         binding.attach.animate().rotation(if (state.attaching) 135f else 0f).start()
+        binding.attach.contentDescription =
+            getString(if (state.attaching) R.string.thread_close else R.string.compose_attach_cd)
         binding.attaching.isVisible = state.attaching
 
         binding.shadeBackground.apply {
@@ -529,35 +578,54 @@ class ComposeActivity :
                 else -> visibility = View.GONE
             }
         }
+        val shade = state.attaching || state.audioMsgRecording
+        if (shade != shadeShown) {
+            shadeShown = shade
+            showShade(shade)
+        }
 
         // show or hide audio message recording panel and shade background
         binding.audioMsgBackground.isVisible = state.audioMsgRecording
 
         binding.counter.text = state.remaining
-        binding.counter.setVisible(binding.counter.text.isNotBlank())
+        val counter = state.remaining.isNotBlank()
+        binding.counter.setVisible(counter)
+        if (counter != counterShown) {
+            counterShown = counter
+            binding.message.minHeight = (if (counter) 72 else 44).dpToPx(this)
+            binding.message.updatePaddingRelative(end = (if (counter) 12 else 4).dpToPx(this))
+        }
 
-        binding.sim.setVisible(state.subscription != null)
+        binding.sim.setVisible(state.subscription != null && !noReply)
         binding.sim.contentDescription =
             getString(R.string.compose_sim_cd, state.subscription?.displayName)
         binding.simIndex.text = state.subscription?.simSlotIndex?.plus(1)?.toString()
 
         // show either send, audio msg record, or sendScheduled button
         binding.send.visibility =
-            if (state.canSend && !state.loading && state.scheduled == 0L) View.VISIBLE
+            if (!noReply && state.canSend && !state.loading && state.scheduled == 0L) View.VISIBLE
             else View.INVISIBLE
         binding.recordAudioMsg.visibility =
-            if (state.canSend && !state.loading) View.INVISIBLE else View.VISIBLE
+            when {
+                noReply -> View.GONE
+                state.canSend && !state.loading -> View.INVISIBLE
+                else -> View.VISIBLE
+            }
         binding.scheduledSend.visibility =
-            if (state.canSend && (state.scheduled != 0L) && !state.loading) View.VISIBLE
+            if (!noReply && state.canSend && (state.scheduled != 0L) && !state.loading) View.VISIBLE
             else View.INVISIBLE
 
         // if not in editing mode, and there are no non-me participants that can be sent to,
         // hide controls that allow constructing a reply and inform user no valid recipients
-        if (!state.editingMode && (state.validRecipientNumbers == 0)) {
-            binding.composeBar.visibility = View.GONE
-            binding.sim.visibility = View.GONE
-            binding.recordAudioMsg.visibility = View.GONE
-            binding.noValidRecipients.visibility = View.VISIBLE
+        if (noReply) {
+            binding.noValidRecipients.setText(
+                if ((conversation?.recipients?.size ?: 0) <= 1) R.string.thread_no_reply_sender
+                else R.string.compose_no_valid_recipients
+            )
+        }
+        if (noReply != noReplyShown) {
+            noReplyShown = noReply
+            binding.noValidRecipients.setVisible(noReply)
 
             // change constraint of messageList to constrain bottom to top of noValidRecipients
             ConstraintSet().apply {
@@ -565,13 +633,16 @@ class ComposeActivity :
                 connect(
                     R.id.messageList,
                     ConstraintSet.BOTTOM,
-                    R.id.noValidRecipients,
+                    if (noReply) R.id.noValidRecipients else R.id.messageBackground,
                     ConstraintSet.TOP,
                     0,
                 )
                 applyTo(binding.contentView)
             }
         }
+
+        backCallback.isEnabled =
+            state.selectedMessages > 0 || state.attaching || state.audioMsgRecording
 
         // if scheduling mode is set, show schedule dialog
         if (state.scheduling) scheduleAction.onNext(true)
@@ -636,39 +707,39 @@ class ComposeActivity :
         )
     }
 
-    override fun requestDatePicker() {
-        val calendar = Calendar.getInstance()
-        val datePicker =
-            DatePickerDialog(
-                this,
-                DatePickerDialog.OnDateSetListener { _, year, month, day ->
-                    val timePicker =
-                        TimePickerDialog(
-                            this,
-                            TimePickerDialog.OnTimeSetListener { _, hour, minute ->
-                                calendar.set(Calendar.YEAR, year)
-                                calendar.set(Calendar.MONTH, month)
-                                calendar.set(Calendar.DAY_OF_MONTH, day)
-                                calendar.set(Calendar.HOUR_OF_DAY, hour)
-                                calendar.set(Calendar.MINUTE, minute)
-                                scheduleSelectedIntent.onNext(calendar.timeInMillis)
-                            },
-                            calendar.get(Calendar.HOUR_OF_DAY),
-                            calendar.get(Calendar.MINUTE),
-                            DateFormat.is24HourFormat(this),
-                        )
-                    tintDialogButtons(timePicker)
-                    timePicker.show()
-                },
-                calendar.get(Calendar.YEAR),
-                calendar.get(Calendar.MONTH),
-                calendar.get(Calendar.DAY_OF_MONTH),
-            )
-        tintDialogButtons(datePicker)
-        datePicker.show()
-
+    override fun requestDatePicker(initial: Long) {
         // On some devices, the keyboard can cover the date picker
         binding.message.hideKeyboard()
+
+        if (supportFragmentManager.findFragmentByTag(SCHEDULE_DATE_TAG) != null) return
+
+        scheduleTime = if (initial > System.currentTimeMillis()) initial else nextFullHour()
+        val local = Calendar.getInstance().apply { timeInMillis = scheduleTime }
+        val day =
+            Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+                .apply {
+                    clear()
+                    set(
+                        local.get(Calendar.YEAR),
+                        local.get(Calendar.MONTH),
+                        local.get(Calendar.DAY_OF_MONTH),
+                    )
+                }
+                .timeInMillis
+        val constraints =
+            CalendarConstraints.Builder()
+                .setOpenAt(day)
+                .setValidator(DateValidatorPointForward.now())
+                .build()
+        val picker =
+            MaterialDatePicker.Builder.datePicker()
+                .setTheme(R.style.thread_date_picker)
+                .setSelection(day)
+                .setCalendarConstraints(constraints)
+                .build()
+
+        bindDatePicker(picker)
+        picker.show(supportFragmentManager, SCHEDULE_DATE_TAG)
     }
 
     override fun requestContact() {
@@ -757,11 +828,21 @@ class ComposeActivity :
     }
 
     override fun scrollToMessage(id: Long) {
-        messageAdapter.data
-            ?.second
-            ?.indexOfLast { message -> message.id == id }
-            ?.takeIf { position -> position != -1 }
-            ?.let(binding.messageList::scrollToPosition)
+        binding.messageList.post {
+            val position =
+                messageAdapter.data?.second?.indexOfLast { message -> message.id == id } ?: -1
+            if (position == -1) return@post
+
+            when (val layoutManager = binding.messageList.layoutManager) {
+                is LinearLayoutManager ->
+                    layoutManager.scrollToPositionWithOffset(
+                        position,
+                        binding.messageList.height / 3,
+                    )
+
+                else -> binding.messageList.scrollToPosition(position)
+            }
+        }
     }
 
     override fun showQksmsPlusSnackbar(message: Int) {
@@ -806,7 +887,10 @@ class ComposeActivity :
         menu?.forEach { item ->
             item.actionView?.let { view ->
                 TooltipCompat.setTooltipText(view, item.title)
-                view.setOnClickListener { optionsItemIntent.onNext(item.itemId) }
+                view.setOnClickListener {
+                    if (item.itemId == R.id.more) showMoreMenu(view)
+                    else optionsItemIntent.onNext(item.itemId)
+                }
             }
         }
         return super.onCreateOptionsMenu(menu)
@@ -877,28 +961,180 @@ class ComposeActivity :
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putParcelable(ComposeView.CameraDestinationKey, cameraDestination)
+        outState.putLong(SCHEDULE_TIME_KEY, scheduleTime)
+        outState.putLong(SCHEDULE_DAY_KEY, scheduleDay)
         super.onSaveInstanceState(outState)
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
         cameraDestination = savedInstanceState.getParcelable(ComposeView.CameraDestinationKey)
+        scheduleTime = savedInstanceState.getLong(SCHEDULE_TIME_KEY)
+        scheduleDay = savedInstanceState.getLong(SCHEDULE_DAY_KEY)
         super.onRestoreInstanceState(savedInstanceState)
     }
-
-    override fun onBackPressed() = backPressedIntent.onNext(Unit)
 
     override fun focusMessage() {
         binding.message.requestFocus()
     }
 
-    private fun showOverflowIcon() {
-        binding.toolbar.overflowIcon =
-            if (frostOverflow) AppCompatResources.getDrawable(this, R.drawable.thread_more_circle)
-            else plainOverflowIcon
+    private fun describeTitle() {
+        ViewCompat.setAccessibilityDelegate(
+            binding.toolbarTitle,
+            object : AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View,
+                    info: AccessibilityNodeInfoCompat,
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    if (!browsing) return
+                    info.className = Button::class.java.name
+                    info.addAction(
+                        AccessibilityActionCompat(
+                            AccessibilityNodeInfoCompat.ACTION_CLICK,
+                            getString(R.string.menu_info),
+                        )
+                    )
+                }
+            },
+        )
+    }
+
+    private fun describeGroupRow() {
+        binding.sendAsGroupBackground.contentDescription =
+            getString(R.string.compose_send_group_title) +
+                ", " +
+                getString(R.string.compose_send_group_summary)
+        ViewCompat.setAccessibilityDelegate(
+            binding.sendAsGroupBackground,
+            object : AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View,
+                    info: AccessibilityNodeInfoCompat,
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = Switch::class.java.name
+                    info.isCheckable = true
+                    info.checked =
+                        if (binding.sendAsGroupSwitch.isChecked) {
+                            AccessibilityNodeInfo.CHECKED_STATE_TRUE
+                        } else {
+                            AccessibilityNodeInfo.CHECKED_STATE_FALSE
+                        }
+                }
+            },
+        )
+    }
+
+    private fun fitTitle() {
+        val toolbar = binding.toolbar
+        val width = toolbar.width
+        if (width == 0) return
+
+        var left = toolbar.currentContentInsetLeft
+        var right = toolbar.currentContentInsetRight
+        toolbar.children.forEach { child ->
+            if (child === binding.toolbarHeader || child === binding.newTitle) return@forEach
+            if (child.visibility == View.GONE) return@forEach
+            if (child.left + child.right < width) left = maxOf(left, child.right)
+            else right = maxOf(right, width - child.left)
+        }
+
+        val gap = 8.dpToPx(this)
+        val centred = width - 2 * maxOf(left, right) - 2 * gap
+        val limit =
+            if (centred >= TITLE_MIN_CENTRED_DP.dpToPx(this)) centred
+            else (width - left - right - gap).coerceAtLeast(0)
+        if (binding.toolbarTitle.maxWidth != limit) binding.toolbarTitle.maxWidth = limit
+    }
+
+    private fun syncTitleBarDivider() {
+        val show = binding.messageList.isVisible && binding.messageList.canScrollVertically(-1)
+        if (show == titleBarDividerShown) return
+
+        titleBarDividerShown = show
+        binding.titleBarShadow.animate().cancel()
+        binding.titleBarShadow
+            .animate()
+            .alpha(if (show) 1f else 0f)
+            .setDuration(DIVIDER_FADE_MILLIS)
+            .start()
+    }
+
+    private fun showShade(show: Boolean) {
+        val hidden =
+            if (show) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        binding.messageList.importantForAccessibility = hidden
+        binding.toolbar.importantForAccessibility = hidden
+
+        val transition = binding.contentView.layoutTransition
+        val type = if (show) LayoutTransition.APPEARING else LayoutTransition.DISAPPEARING
+        barScrimAnimator?.cancel()
+        barScrimAnimator =
+            ValueAnimator.ofInt(barScrimLevel, if (show) 255 else 0).apply {
+                duration = transition?.getDuration(type) ?: 0L
+                startDelay = transition?.getStartDelay(type) ?: 0L
+                addUpdateListener { animator ->
+                    barScrimLevel = animator.animatedValue as Int
+                    barScrim.alpha = barScrimLevel
+                }
+                start()
+            }
+    }
+
+    private fun showMoreMenu(view: View) {
+        moreMenu?.dismiss()
+
+        val anchor = (view as? ViewGroup)?.getChildAt(0) ?: view
+        val entries = PopupMenu(this, anchor).menu
+        menuInflater.inflate(R.menu.thread_more, entries)
+
+        val content = ThreadMenuBinding.inflate(layoutInflater)
+        val popup = PopupWindow(content.root, 0, ViewGroup.LayoutParams.WRAP_CONTENT, true)
+
+        entries.forEach { item ->
+            if (item.itemId !in moreItems) return@forEach
+
+            val row = ThreadMenuItemBinding.inflate(layoutInflater, content.threadMenuRows, true)
+            row.threadMenuIcon.setImageDrawable(item.icon)
+            row.threadMenuLabel.text = item.title
+            row.root.setOnClickListener {
+                popup.dismiss()
+                optionsItemIntent.onNext(
+                    if (item.itemId == R.id.clearDraft) R.id.delete else item.itemId
+                )
+            }
+        }
+
+        val offset = resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_offset)
+        val margin = resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_margin)
+        val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        content.root.measure(unspecified, unspecified)
+        val width =
+            content.root.measuredWidth
+                .coerceAtLeast(resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_width))
+                .coerceAtMost(binding.root.width - 2 * margin)
+        content.root.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            unspecified,
+        )
+
+        content.root.clipToOutline = true
+        popup.width = width
+        popup.height =
+            min(content.root.measuredHeight, popup.getMaxAvailableHeight(anchor, offset) - margin)
+        popup.elevation = resources.getDimension(R.dimen.inbox_filter_menu_elevation)
+        popup.isOutsideTouchable = true
+        popup.setOnDismissListener { moreMenu = null }
+        moreMenu = popup
+        popup.showAsDropDown(anchor, 0, offset, Gravity.END)
     }
 
     private fun showReactionSheet(payload: MessageLongPress) {
         val view = layoutInflater.inflate(R.layout.reaction_sheet, null)
+        val outgoing = messageRepo.getMessage(payload.messageId)?.isMe() == true
+        val hasText = payload.body.isNotBlank()
+        var acted = false
 
         val reactions =
             listOf(
@@ -918,92 +1154,135 @@ class ComposeActivity :
                     true,
                 )
                 .apply {
-                    elevation = 16f
+                    elevation = resources.getDimension(R.dimen.inbox_filter_menu_elevation)
                     isOutsideTouchable = true
-                    setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+                    setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                    setOnDismissListener {
+                        reactionSheet = null
+                        if (!acted) messageAdapter.clearSelection()
+                    }
                 }
+        reactionSheet = popup
 
+        view.findViewById<View>(R.id.reaction_row).isVisible = payload.canReact && canReplyHere
         reactions.forEach { (button, emoji) ->
             button.setOnClickListener {
+                acted = true
                 reactionSelectedIntent.onNext(ReactionSelection(payload.messageId, emoji))
                 popup.dismiss()
             }
         }
 
-        view.findViewById<View>(R.id.action_copy).setOnClickListener {
-            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText("message", payload.body))
-            Snackbar.make(binding.root, R.string.toast_copied, Snackbar.LENGTH_SHORT).show()
-            popup.dismiss()
+        view.findViewById<View>(R.id.action_copy).apply {
+            isVisible = hasText
+            setOnClickListener {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("message", payload.body))
+                Snackbar.make(binding.root, R.string.toast_copied, Snackbar.LENGTH_SHORT).show()
+                popup.dismiss()
+            }
         }
 
-        view.findViewById<View>(R.id.action_share).setOnClickListener {
-            val intent =
-                Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, payload.body)
-                }
-            startActivity(Intent.createChooser(intent, getString(R.string.compose_menu_share)))
-            popup.dismiss()
+        view.findViewById<View>(R.id.action_share).apply {
+            isVisible = hasText
+            setOnClickListener {
+                val intent =
+                    Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, payload.body)
+                    }
+                startActivity(Intent.createChooser(intent, getString(R.string.compose_menu_share)))
+                popup.dismiss()
+            }
         }
 
         view.findViewById<View>(R.id.action_select_all).setOnClickListener {
+            acted = true
             popup.dismiss()
             optionsItemIntent.onNext(R.id.select_all)
         }
 
         view.findViewById<View>(R.id.action_delete).setOnClickListener {
+            acted = true
             popup.dismiss()
             optionsItemIntent.onNext(R.id.delete)
         }
 
         view.findViewById<View>(R.id.action_forward).setOnClickListener {
+            acted = true
             popup.dismiss()
             optionsItemIntent.onNext(R.id.forward)
         }
 
         view.findViewById<View>(R.id.action_details).setOnClickListener {
+            acted = true
             popup.dismiss()
             optionsItemIntent.onNext(R.id.show_status)
         }
 
+        val root = binding.root
+        val margin = 16.dpToPx(this)
+        val gap = 8.dpToPx(this)
+
         // Measure popup content to calculate proper positioning
         view.measure(
-            View.MeasureSpec.makeMeasureSpec(
-                resources.displayMetrics.widthPixels - 32,
-                View.MeasureSpec.AT_MOST,
-            ),
+            View.MeasureSpec.makeMeasureSpec(root.width - 2 * margin, View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
         val popupWidth = view.measuredWidth
-        val popupHeight = view.measuredHeight
+        var popupHeight = view.measuredHeight
         popup.width = popupWidth
 
-        // Get anchor location and screen dimensions
-        val location = IntArray(2)
-        payload.anchor.getLocationOnScreen(location)
-        val anchorX = location[0]
-        val anchorY = location[1]
-        val anchorWidth = payload.anchor.width
-        val anchorHeight = payload.anchor.height
+        val rootLocation = IntArray(2).also(root::getLocationOnScreen)
+        val anchorLocation = IntArray(2).also(payload.anchor::getLocationOnScreen)
+        val toolbarLocation = IntArray(2).also(binding.toolbar::getLocationOnScreen)
+        val floor =
+            when {
+                binding.messageBackground.isVisible -> binding.messageBackground
+                binding.noValidRecipients.isVisible -> binding.noValidRecipients
+                else -> null
+            }
+        val floorTop =
+            floor?.let { IntArray(2).also(it::getLocationOnScreen)[1] }
+                ?: (rootLocation[1] + root.height)
 
-        val displayMetrics = resources.displayMetrics
-        val screenWidth = displayMetrics.widthPixels
-        val screenHeight = displayMetrics.heightPixels
-
-        // Calculate X position - center on anchor, but keep within screen bounds
-        var xPos = anchorX + (anchorWidth - popupWidth) / 2
-        xPos = xPos.coerceIn(16, screenWidth - popupWidth - 16)
-
-        // Calculate Y position - prefer above the anchor, fall back to below if no space
-        val yPos =
-            if (anchorY - popupHeight > 0) {
-                anchorY - popupHeight - 8
+        val rtl = root.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val minX = rootLocation[0] + margin
+        val maxX = (rootLocation[0] + root.width - margin - popupWidth).coerceAtLeast(minX)
+        val xPos =
+            if (outgoing != rtl) {
+                anchorLocation[0] + payload.anchor.width - popupWidth
             } else {
-                anchorY + anchorHeight + 8
+                anchorLocation[0]
             }
 
-        popup.showAtLocation(payload.anchor, android.view.Gravity.NO_GRAVITY, xPos, yPos)
+        val top = toolbarLocation[1] + binding.toolbar.height + gap
+        val bottom = floorTop - gap
+        val band = bottom - top
+        if (band in 1 until popupHeight) {
+            popupHeight = band
+            popup.height = band
+        }
+
+        val above = anchorLocation[1] - gap - popupHeight
+        val below = anchorLocation[1] + payload.anchor.height + gap
+        val yPos =
+            when {
+                above >= top -> above
+                below + popupHeight <= bottom -> below
+                else -> (bottom - popupHeight).coerceAtLeast(top)
+            }
+
+        popup.showAtLocation(payload.anchor, Gravity.NO_GRAVITY, xPos.coerceIn(minX, maxX), yPos)
+        dimBehind(popup)
+    }
+
+    private fun dimBehind(popup: PopupWindow) {
+        val container = popup.contentView.rootView
+        val params = container.layoutParams as? WindowManager.LayoutParams ?: return
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_DIM_BEHIND
+        params.dimAmount = dimAmount
+        windowManager.updateViewLayout(container, params)
     }
 
     override fun showReactionPicker(messageId: Long) {
@@ -1026,16 +1305,69 @@ class ComposeActivity :
             .show()
     }
 
-    private fun tintDialogButtons(dialog: android.app.AlertDialog) {
-        dialog.setOnShowListener {
-            val color =
-                resolveThemeColor(android.R.attr.textColorPrimary, colors.theme().textPrimary)
-            listOf(
-                    DialogInterface.BUTTON_POSITIVE,
-                    DialogInterface.BUTTON_NEGATIVE,
-                    DialogInterface.BUTTON_NEUTRAL,
-                )
-                .forEach { type -> dialog.getButton(type)?.setTextColor(color) }
-        }
+    private fun bindDatePicker(picker: MaterialDatePicker<*>) {
+        picker.addOnPositiveButtonClickListener(
+            MaterialPickerOnPositiveButtonClickListener<Any?> { selection ->
+                (selection as? Long)?.let { day -> showTimePicker(day, retry = false) }
+            }
+        )
     }
+
+    private fun showTimePicker(day: Long, retry: Boolean) {
+        scheduleDay = day
+        val seed = Calendar.getInstance().apply { timeInMillis = scheduleTime }
+        val format =
+            if (DateFormat.is24HourFormat(this)) TimeFormat.CLOCK_24H else TimeFormat.CLOCK_12H
+        val builder =
+            MaterialTimePicker.Builder()
+                .setTheme(R.style.thread_time_picker)
+                .setTimeFormat(format)
+                .setHour(seed.get(Calendar.HOUR_OF_DAY))
+                .setMinute(seed.get(Calendar.MINUTE))
+        if (retry) builder.setTitleText(R.string.compose_scheduled_future)
+
+        val picker = builder.build()
+        bindTimePicker(picker)
+        picker.show(supportFragmentManager, SCHEDULE_TIME_TAG)
+    }
+
+    private fun bindTimePicker(picker: MaterialTimePicker) {
+        picker.addOnPositiveButtonClickListener { onScheduleTimePicked(picker.hour, picker.minute) }
+    }
+
+    private fun onScheduleTimePicked(hour: Int, minute: Int) {
+        val day =
+            Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = scheduleDay }
+        val scheduled =
+            Calendar.getInstance()
+                .apply {
+                    clear()
+                    set(
+                        day.get(Calendar.YEAR),
+                        day.get(Calendar.MONTH),
+                        day.get(Calendar.DAY_OF_MONTH),
+                        hour,
+                        minute,
+                    )
+                }
+                .timeInMillis
+        scheduleTime = scheduled
+
+        if (scheduled <= System.currentTimeMillis()) {
+            showTimePicker(scheduleDay, retry = true)
+            return
+        }
+
+        scheduleSelectedIntent.onNext(scheduled)
+    }
+
+    private fun nextFullHour(): Long =
+        Calendar.getInstance()
+            .apply {
+                add(Calendar.HOUR_OF_DAY, 1)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            .timeInMillis
 }

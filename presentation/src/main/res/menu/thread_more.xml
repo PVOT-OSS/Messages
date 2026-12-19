@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/info"
+        android:icon="@drawable/ic_info_black_24dp"
+        android:title="@string/menu_info" />
+
+    <item
+        android:id="@+id/clearDraft"
+        android:icon="@drawable/ic_delete_white_24dp"
+        android:title="@string/dialog_clear_compose_title" />
+
+    <item
+        android:id="@+id/copy"
+        android:icon="@drawable/ic_content_copy_black_24dp"
+        android:title="@string/compose_menu_copy" />
+
+    <item
+        android:id="@+id/share"
+        android:icon="@drawable/thread_ic_share"
+        android:title="@string/compose_menu_share" />
+
+    <item
+        android:id="@+id/forward"
+        android:icon="@drawable/ic_forward_black_24dp"
+        android:title="@string/compose_menu_forward" />
+
+    <item
+        android:id="@+id/react"
+        android:icon="@drawable/thread_ic_react"
+        android:title="@string/compose_menu_react" />
+
+    <item
+        android:id="@+id/show_status"
+        android:icon="@drawable/thread_ic_status"
+        android:title="@string/compose_menu_show_status" />
+
+</menu>
