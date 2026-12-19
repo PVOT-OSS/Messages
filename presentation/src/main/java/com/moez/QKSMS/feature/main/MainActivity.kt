@@ -949,10 +949,10 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             R.id.menu_blocking -> backPressedSubject.onNext(NavItem.BLOCKING)
             R.id.menu_settings -> backPressedSubject.onNext(NavItem.SETTINGS)
 
-            //                R.id.menu_invite -> {
-            //                    backPressedSubject.onNext(NavItem.INVITE)
-            //                    true
-            //                }
+        //                R.id.menu_invite -> {
+        //                    backPressedSubject.onNext(NavItem.INVITE)
+        //                    true
+        //                }
         }
     }
 }
