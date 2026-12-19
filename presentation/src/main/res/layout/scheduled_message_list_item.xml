@@ -9,33 +9,35 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:padding="12dp">
+    android:background="@drawable/conversation_item_background"
+    android:paddingEnd="16dp">
 
     <org.prauga.messages.common.widget.GroupAvatarView
         android:id="@+id/avatars"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
-        android:layout_gravity="top"
-        app:layout_constraintBottom_toBottomOf="parent"
+        android:layout_width="53dp"
+        android:layout_height="53dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:importantForAccessibility="no"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0" />
+        app:layout_constraintTop_toTopOf="parent" />
 
     <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/recipients"
         style="@style/TextPrimary"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="8dp"
+        android:ellipsize="end"
+        android:maxLines="1"
         android:textStyle="bold"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintEnd_toStartOf="@id/date"
+        app:layout_constraintHorizontal_bias="0"
         app:layout_constraintStart_toEndOf="@id/avatars"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_chainStyle="packed"
-        app:textSize="secondary"
         tools:text="@tools:sample/full_names" />
 
     <org.prauga.messages.common.widget.QkTextView
@@ -43,20 +45,23 @@
         style="@style/TextSecondary"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        app:layout_constraintStart_toStartOf="@id/recipients"
-        app:layout_constraintTop_toBottomOf="@id/recipients"
-        tools:text="Oct 11" />
+        android:maxLines="1"
+        app:layout_constraintBaseline_toBaselineOf="@id/recipients"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:text="Oct 11, 9:00 AM" />
 
     <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/body"
-        style="@style/TextPrimary"
+        style="@style/TextSecondary"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:maxLines="3"
+        android:textAlignment="viewStart"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="@id/recipients"
-        app:layout_constraintTop_toBottomOf="@id/date"
+        app:layout_constraintTop_toBottomOf="@id/recipients"
         tools:text="@tools:sample/lorem/random" />
 
     <androidx.recyclerview.widget.RecyclerView
@@ -67,11 +72,28 @@
         android:nestedScrollingEnabled="false"
         android:orientation="horizontal"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0"
         app:layout_constraintStart_toStartOf="@id/recipients"
         app:layout_constraintTop_toBottomOf="@id/body"
         tools:listitem="@layout/scheduled_message_image_list_item" />
+
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/contentBottom"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="bottom"
+        app:constraint_referenced_ids="avatars,body,attachments" />
+
+    <View
+        android:id="@+id/divider"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_marginTop="10dp"
+        android:background="?android:attr/listDivider"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="@id/recipients"
+        app:layout_constraintTop_toBottomOf="@id/contentBottom" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

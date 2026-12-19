@@ -56,11 +56,6 @@ constructor(
         return QkBindingViewHolder(binding).apply {
             binding.root.setOnClickListener {
                 val message = getItem(adapterPosition) ?: return@setOnClickListener
-                if (toggleSelection(message.id, false))
-                    binding.root.isActivated = isSelected(message.id)
-            }
-            binding.root.setOnClickListener {
-                val message = getItem(adapterPosition) ?: return@setOnClickListener
                 toggleSelection(message.id)
                 binding.root.isActivated = isSelected(message.id)
             }
@@ -75,10 +70,13 @@ constructor(
 
         // GroupAvatarView only accepts recipients, so map the phone numbers to recipients
         holder.binding.avatars.recipients =
-            message.recipients.map { address -> Recipient(address = address) }
+            message.recipients.map { address ->
+                Recipient(address = address, contact = contactCache[address])
+            }
 
+        holder.binding.recipients.collapseEnabled = message.recipients.size > 1
         holder.binding.recipients.text =
-            message.recipients.joinToString(",") { address ->
+            message.recipients.joinToString(", ") { address ->
                 contactCache[address]?.name?.takeIf { it.isNotBlank() } ?: address
             }
 

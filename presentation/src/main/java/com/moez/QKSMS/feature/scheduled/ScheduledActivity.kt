@@ -9,9 +9,11 @@ package org.prauga.messages.feature.scheduled
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.ViewModelProvider
 import com.jakewharton.rxbinding2.view.clicks
 import dagger.android.AndroidInjection
@@ -33,12 +35,14 @@ class ScheduledActivity :
 
     override val composeIntent by lazy { binding.compose.clicks() }
     override val upgradeIntent by lazy { binding.upgrade.clicks() }
+    override val exactAlarmsIntent by lazy { binding.alarmHintButton.clicks() }
     override val messagesSelectedIntent by lazy { scheduledMessageAdapter.selectionChanges }
     override val optionsItemIntent: Subject<Int> = PublishSubject.create()
     override val deleteScheduledMessages: Subject<List<Long>> = PublishSubject.create()
     override val sendScheduledMessages: Subject<List<Long>> = PublishSubject.create()
     override val editScheduledMessage: Subject<Long> = PublishSubject.create()
     override val backPressedIntent: Subject<Unit> = PublishSubject.create()
+    override val activityResumedIntent: Subject<Unit> = PublishSubject.create()
 
     private val backCallback =
         object : OnBackPressedCallback(false) {
@@ -58,20 +62,27 @@ class ScheduledActivity :
         super.onCreate(savedInstanceState)
         setTitle(R.string.scheduled_title)
         showBackButton(true)
+        supportActionBar?.setDisplayShowTitleEnabled(false)
+        supportActionBar?.setHomeAsUpIndicator(R.drawable.thread_back_circle)
         viewModel.bindView(this)
 
         scheduledMessageAdapter.emptyView = binding.empty
         binding.messages.adapter = scheduledMessageAdapter
 
+        binding.scheduledScroll.setOnScrollChangeListener(
+            NestedScrollView.OnScrollChangeListener { view, _, _, _, _ -> syncToolbarDivider(view) }
+        )
+
         colors.theme().let { theme ->
-            binding.sampleMessage.setBackgroundTint(theme.theme)
-            binding.sampleMessage.setTextColor(theme.textPrimary)
-            binding.compose.setTint(theme.textPrimary)
-            binding.compose.setBackgroundTint(theme.theme)
             binding.upgrade.setBackgroundTint(theme.theme)
             binding.upgradeIcon.setTint(theme.textPrimary)
             binding.upgradeLabel.setTextColor(theme.textPrimary)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        activityResumedIntent.onNext(Unit)
     }
 
     override fun render(state: ScheduledState) {
@@ -99,9 +110,16 @@ class ScheduledActivity :
         binding.toolbar.menu.findItem(R.id.edit_message)?.isVisible =
             ((scheduledMessageAdapter.itemCount != 0) && (state.selectedMessages == 1))
 
+        binding.alarmHint.isVisible =
+            !state.exactAlarmsAllowed && scheduledMessageAdapter.itemCount > 0
+
         // show compose button
         binding.compose.isVisible = state.upgraded && (state.conversationId == null)
         binding.upgrade.isVisible = !state.upgraded
+    }
+
+    private fun syncToolbarDivider(scrollView: View) {
+        binding.toolbarDivider.alpha = if (scrollView.canScrollVertically(-1)) 1f else 0f
     }
 
     override fun clearSelection() = scheduledMessageAdapter.clearSelection()
@@ -111,7 +129,7 @@ class ScheduledActivity :
     override fun showDeleteDialog(messages: List<Long>) {
         val count = messages.size
         val dialog =
-            AlertDialog.Builder(this, R.style.AppThemeDialog)
+            AlertDialog.Builder(this, R.style.AppThemeDialog_Destructive)
                 .setTitle(R.string.dialog_delete_title)
                 .setMessage(resources.getQuantityString(R.plurals.dialog_delete_chat, count, count))
                 .setPositiveButton(R.string.button_delete) { _, _ ->

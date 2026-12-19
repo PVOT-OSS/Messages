@@ -9,6 +9,7 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
+import org.prauga.messages.R
 import org.prauga.messages.common.base.QkBindingViewHolder
 import org.prauga.messages.common.base.QkRealmAdapter
 import org.prauga.messages.databinding.BlockedNumberListItemBinding
@@ -40,5 +41,8 @@ class BlockedNumbersAdapter :
         val item = getItem(position)!!
 
         holder.binding.number.text = item.address
+        val context = holder.itemView.context
+        holder.binding.unblock.contentDescription =
+            context.getString(R.string.shared_screens_unblock_number_cd, item.address)
     }
 }

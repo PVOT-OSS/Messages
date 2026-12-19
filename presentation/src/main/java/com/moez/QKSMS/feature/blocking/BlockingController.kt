@@ -22,6 +22,7 @@ import org.prauga.messages.feature.blocking.filters.MessageContentFiltersControl
 import org.prauga.messages.feature.blocking.manager.BlockingManagerController
 import org.prauga.messages.feature.blocking.messages.BlockedMessagesController
 import org.prauga.messages.feature.blocking.numbers.BlockedNumbersController
+import org.prauga.messages.feature.settings.bindToolbarDivider
 import org.prauga.messages.injection.appComponent
 
 class BlockingController :
@@ -69,6 +70,7 @@ class BlockingController :
         presenter.bindIntents(this)
         setTitle(R.string.blocking_title)
         showBackButton(true)
+        bindToolbarDivider(view)
     }
 
     override fun render(state: BlockingState) {
