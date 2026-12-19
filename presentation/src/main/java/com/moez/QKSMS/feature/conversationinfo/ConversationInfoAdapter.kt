@@ -76,9 +76,7 @@ constructor(private val context: Context, private val colors: Colors) :
                         true
                     }
 
-                    binding.actionCall.setOnClickListener {
-                        recipientId()?.run(callClicks::onNext)
-                    }
+                    binding.actionCall.setOnClickListener { recipientId()?.run(callClicks::onNext) }
 
                     binding.actionContact.setOnClickListener {
                         recipientId()?.run(recipientClicks::onNext)

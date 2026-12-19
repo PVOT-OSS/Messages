@@ -533,8 +533,7 @@ constructor(
     private fun makeRoomForEmojis(reactionsContainer: View, hasReactions: Boolean) {
         val paddingTop =
             when (hasReactions) {
-                true ->
-                    context.resources.getDimensionPixelSize(R.dimen.bubble_reaction_overhang)
+                true -> context.resources.getDimensionPixelSize(R.dimen.bubble_reaction_overhang)
                 false -> 0
             }
 
