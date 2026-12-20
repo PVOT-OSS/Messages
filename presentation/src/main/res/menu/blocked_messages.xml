@@ -9,10 +9,10 @@
 
     <item
         android:id="@+id/delete"
-        android:icon="@drawable/ic_delete_white_24dp"
         android:title="@string/main_menu_delete"
         android:visible="false"
-        app:showAsAction="ifRoom" />
+        app:actionLayout="@layout/thread_action_delete"
+        app:showAsAction="always" />
 
     <item
         android:id="@+id/block"
