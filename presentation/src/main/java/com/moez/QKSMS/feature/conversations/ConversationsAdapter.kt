@@ -20,6 +20,7 @@ import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
+import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.recyclerview.widget.RecyclerView
 import com.moez.QKSMS.common.widget.FastScrollerView
 import io.reactivex.disposables.CompositeDisposable
@@ -32,10 +33,12 @@ import org.prauga.messages.common.base.QkBindingViewHolder
 import org.prauga.messages.common.base.QkRealmAdapter
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.DateFormatter
+import org.prauga.messages.common.util.cancelSpring
 import org.prauga.messages.common.util.extensions.getColorCompat
 import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setTint
+import org.prauga.messages.common.util.pressOnHold
 import org.prauga.messages.databinding.ConversationListItemBinding
 import org.prauga.messages.extensions.isAudio
 import org.prauga.messages.extensions.isImage
@@ -49,6 +52,8 @@ import org.prauga.messages.model.Message
 import org.prauga.messages.model.MmsPart
 import org.prauga.messages.repository.ScheduledMessageRepository
 import org.prauga.messages.util.Preferences
+
+private const val ROW_PRESSED_SCALE = 0.97f
 
 class ConversationsAdapter
 @Inject
@@ -176,6 +181,10 @@ constructor(
             true
         }
 
+        binding.root.pressOnHold(ROW_PRESSED_SCALE) {
+            binding.inboxRowContent.takeIf { !editingPins }
+        }
+
         binding.inboxPinButton.setTag(R.id.inbox_row_action, RowAction.PIN)
         listOf(
                 binding.inboxSwipeStartButton,
@@ -206,6 +215,7 @@ constructor(
         val lastMessage = conversation.lastMessage
 
         binding.inboxRowContent.animate().cancel()
+        binding.inboxRowContent.cancelSpring(DynamicAnimation.TRANSLATION_X)
         binding.showSwipe(0f)
         holder.containerView.isActivated = isSelected(conversation.id)
 
