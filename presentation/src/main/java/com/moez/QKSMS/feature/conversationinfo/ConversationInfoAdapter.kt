@@ -10,6 +10,11 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Switch
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updatePaddingRelative
@@ -60,6 +65,7 @@ constructor(
     val callClicks: Subject<Long> = PublishSubject.create()
     val themeClicks: Subject<Long> = PublishSubject.create()
     val nameClicks: Subject<Unit> = PublishSubject.create()
+    val hideAlertsClicks: Subject<Unit> = PublishSubject.create()
     val notificationClicks: Subject<Unit> = PublishSubject.create()
     val markUnreadClicks: Subject<Unit> = PublishSubject.create()
     val archiveClicks: Subject<Unit> = PublishSubject.create()
@@ -72,7 +78,7 @@ constructor(
         return when (viewType) {
             TYPE_HEADER -> {
                 val binding = InfoHeaderBinding.inflate(inflater, parent, false)
-                setGutters(binding.root)
+                setGutters(binding.root, parent.width)
                 QkViewHolder(binding.root).apply {
                     val recipientId = {
                         val item = getItemOrNull(adapterPosition) as? ConversationInfoHeader
@@ -104,17 +110,40 @@ constructor(
 
             TYPE_RECIPIENTS -> {
                 val binding = InfoRecipientsBinding.inflate(inflater, parent, false)
-                setGutters(binding.root)
+                setGutters(binding.root, parent.width)
                 binding.recipients.clipToOutline = true
                 QkViewHolder(binding.root)
             }
 
             TYPE_SETTINGS -> {
                 val binding = ConversationInfoSettingsBinding.inflate(inflater, parent, false)
-                setGutters(binding.root)
+                setGutters(binding.root, parent.width)
                 QkViewHolder(binding.root).apply {
                     binding.root.children.forEach { card -> card.clipToOutline = true }
                     binding.groupName.clicks().subscribe(nameClicks)
+                    binding.hideAlerts.setOnClickListener {
+                        binding.hideAlertsSwitch.toggle()
+                        hideAlertsClicks.onNext(Unit)
+                    }
+                    ViewCompat.setAccessibilityDelegate(
+                        binding.hideAlerts,
+                        object : AccessibilityDelegateCompat() {
+                            override fun onInitializeAccessibilityNodeInfo(
+                                host: View,
+                                info: AccessibilityNodeInfoCompat,
+                            ) {
+                                super.onInitializeAccessibilityNodeInfo(host, info)
+                                info.className = Switch::class.java.name
+                                info.isCheckable = true
+                                info.checked =
+                                    if (binding.hideAlertsSwitch.isChecked) {
+                                        AccessibilityNodeInfo.CHECKED_STATE_TRUE
+                                    } else {
+                                        AccessibilityNodeInfo.CHECKED_STATE_FALSE
+                                    }
+                            }
+                        },
+                    )
                     binding.notifications.clicks().subscribe(notificationClicks)
                     binding.markUnread.clicks().subscribe(markUnreadClicks)
                     binding.archive.clicks().subscribe(archiveClicks)
@@ -125,6 +154,7 @@ constructor(
 
             TYPE_MEDIA_HEADER -> {
                 val binding = InfoMediaHeaderBinding.inflate(inflater, parent, false)
+                setGutters(binding.root, parent.width)
                 QkViewHolder(binding.root)
             }
 
@@ -150,10 +180,11 @@ constructor(
 
                 binding.avatars.recipients = item.recipients
 
+                binding.title.collapseEnabled = item.collapsible
                 binding.title.text = item.title
 
                 binding.address.text = recipient?.address?.let(phoneNumberUtils::formatNumber)
-                binding.address.setVisible(recipient?.contact != null)
+                binding.address.setVisible(recipient?.hasOwnName() == true)
 
                 binding.identity.isClickable = recipient != null
                 binding.identity.isLongClickable = recipient != null
@@ -163,8 +194,8 @@ constructor(
                     recipient != null && recipient.address.none { it.isLetter() }
                 binding.actionContact.setImageResource(
                     when (recipient?.contact) {
-                        null -> R.drawable.ic_person_add_black_24dp
-                        else -> R.drawable.ic_person_black_24dp
+                        null -> R.drawable.inbox_menu_add_contact
+                        else -> R.drawable.info_ic_contact
                     }
                 )
                 binding.actionContact.contentDescription =
@@ -195,7 +226,7 @@ constructor(
                     row.name.text = recipient.getInfoDisplayName()
 
                     row.address.text = phoneNumberUtils.formatNumber(recipient.address)
-                    row.address.setVisible(recipient.contact != null)
+                    row.address.setVisible(recipient.hasOwnName())
 
                     row.add.setVisible(recipient.contact == null)
                     row.divider.setVisible(index < item.recipients.lastIndex)
@@ -213,6 +244,9 @@ constructor(
                 binding.groupNameSummary.text = item.name
                 binding.groupNameSummary.setVisible(item.name.isNotEmpty())
 
+                binding.hideAlerts.isEnabled = !item.blocked
+                binding.hideAlertsSwitch.isChecked = item.muted
+
                 binding.notifications.isEnabled = !item.blocked
 
                 binding.archive.isEnabled = !item.blocked
@@ -223,12 +257,19 @@ constructor(
                     }
                 )
 
-                binding.block.setText(
-                    when (item.blocked) {
-                        true -> R.string.info_unblock
-                        false -> R.string.info_block
+                val res = binding.root.resources
+                val members = item.recipients.takeIf { it.isValid }?.size ?: 0
+                binding.block.text =
+                    when {
+                        item.blocked -> res.getString(R.string.info_unblock)
+                        members > 1 ->
+                            res.getQuantityString(
+                                R.plurals.info_block_members_title,
+                                members,
+                                members,
+                            )
+                        else -> res.getString(R.string.info_block)
                     }
-                )
                 binding.block.setTextColor(
                     binding.root.context.resolveThemeColorStateList(
                         when (item.blocked) {
@@ -295,9 +336,11 @@ constructor(
         }
     }
 
-    private fun setGutters(view: View) {
+    private fun setGutters(view: View, parentWidth: Int) {
         val resources = view.resources
-        val width = resources.configuration.screenWidthDp.dpToPx(view.context)
+        val width =
+            parentWidth.takeIf { it > 0 }
+                ?: resources.configuration.screenWidthDp.dpToPx(view.context)
         val gutter = resources.getDimensionPixelSize(R.dimen.info_gutter)
         val maxWidth = resources.getDimensionPixelSize(R.dimen.info_content_max_width)
         val padding = maxOf(gutter, (width - maxWidth) / 2)

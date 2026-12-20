@@ -7,7 +7,6 @@ package org.prauga.messages.feature.conversationinfo
 
 import android.content.Context
 import android.os.Build
-import androidx.lifecycle.Lifecycle
 import com.uber.autodispose.android.lifecycle.scope
 import com.uber.autodispose.autoDispose
 import io.reactivex.android.schedulers.AndroidSchedulers
@@ -35,6 +34,7 @@ import org.prauga.messages.manager.PermissionManager
 import org.prauga.messages.model.Conversation
 import org.prauga.messages.repository.ConversationRepository
 import org.prauga.messages.repository.MessageRepository
+import org.prauga.messages.util.Preferences
 
 class ConversationInfoPresenter
 @Inject
@@ -49,10 +49,16 @@ constructor(
     private val markUnarchived: MarkUnarchived,
     private val navigator: Navigator,
     private val permissionManager: PermissionManager,
+    private val prefs: Preferences,
 ) :
     QkPresenter<ConversationInfoView, ConversationInfoState>(
         ConversationInfoState(threadId = threadId)
     ) {
+
+    companion object {
+        private const val MAX_UNBROKEN_NAME = 24
+        private const val NO_BREAK_SPACE = '\u00a0'
+    }
 
     private val conversation: Subject<Conversation> = BehaviorSubject.create()
 
@@ -79,7 +85,8 @@ constructor(
             Observables.combineLatest(
                     conversation,
                     messageRepo.getPartsForConversation(threadId).asObservable(),
-                ) { conversation, parts ->
+                    prefs.notifications(threadId).asObservable(),
+                ) { conversation, parts, notifications ->
                     val header = mutableListOf<ConversationInfoItem>()
 
                     // If some data was deleted, this isn't the place to handle it
@@ -93,12 +100,22 @@ constructor(
                     }
 
                     val recipients = conversation.recipients.toList()
+                    val named = conversation.name.isNotBlank()
                     header +=
                         ConversationInfoHeader(
                             title =
                                 recipients.singleOrNull()?.getInfoDisplayName()
-                                    ?: conversation.getTitle(),
+                                    ?: conversation.name.takeIf { named }
+                                    ?: recipients.joinToString(", ") { recipient ->
+                                        recipient.getInfoDisplayName().let { name ->
+                                            when (name.length <= MAX_UNBROKEN_NAME) {
+                                                true -> name.replace(' ', NO_BREAK_SPACE)
+                                                false -> name
+                                            }
+                                        }
+                                    },
                             recipients = recipients,
+                            collapsible = recipients.size > 1 && !named,
                         )
                     if (recipients.size > 1) {
                         header += ConversationInfoRecipients(recipients)
@@ -109,6 +126,7 @@ constructor(
                             recipients = conversation.recipients,
                             archived = conversation.archived,
                             blocked = conversation.blocked,
+                            muted = !notifications,
                         )
 
                     val media = parts.createSnapshot()
@@ -133,7 +151,7 @@ constructor(
                 recipient.contact?.lookupKey?.let(navigator::showContact)
                     ?: navigator.addContact(recipient.address)
             }
-            .autoDispose(view.scope(Lifecycle.Event.ON_DESTROY)) // ... this should be the default
+            .autoDispose(view.scope())
             .subscribe()
 
         // Copy phone number
@@ -165,9 +183,14 @@ constructor(
         view
             .nameClicks()
             .withLatestFrom(conversation) { _, conversation -> conversation }
-            .map { conversation -> conversation.name }
+            .map { conversation ->
+                conversation.name to
+                    conversation.recipients.joinToString { recipient ->
+                        recipient.getInfoDisplayName()
+                    }
+            }
             .autoDispose(view.scope())
-            .subscribe(view::showNameDialog)
+            .subscribe { (name, placeholder) -> view.showNameDialog(name, placeholder) }
 
         // Set the conversation title
         view
@@ -181,6 +204,12 @@ constructor(
             .flatMapCompletable { it }
             .autoDispose(view.scope())
             .subscribe()
+
+        view
+            .hideAlertsClicks()
+            .withLatestFrom(conversation) { _, conversation -> conversation }
+            .autoDispose(view.scope())
+            .subscribe { conversation -> prefs.notifications(conversation.id).run { set(!get()) } }
 
         // Show the notifications settings for the conversation
         view

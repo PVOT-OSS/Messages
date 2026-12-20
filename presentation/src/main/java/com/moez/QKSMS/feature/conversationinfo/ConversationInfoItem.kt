@@ -5,16 +5,21 @@
 
 package org.prauga.messages.feature.conversationinfo
 
+import android.telephony.PhoneNumberUtils
 import androidx.core.text.BidiFormatter
 import androidx.core.text.TextDirectionHeuristicsCompat
 import io.realm.RealmList
+import java.util.Locale
 import org.prauga.messages.model.MmsPart
 import org.prauga.messages.model.Recipient
 
 sealed class ConversationInfoItem {
 
-    data class ConversationInfoHeader(val title: String, val recipients: List<Recipient>) :
-        ConversationInfoItem()
+    data class ConversationInfoHeader(
+        val title: String,
+        val recipients: List<Recipient>,
+        val collapsible: Boolean,
+    ) : ConversationInfoItem()
 
     data class ConversationInfoRecipients(val recipients: List<Recipient>) : ConversationInfoItem()
 
@@ -23,6 +28,7 @@ sealed class ConversationInfoItem {
         val recipients: RealmList<Recipient>,
         val archived: Boolean,
         val blocked: Boolean,
+        val muted: Boolean = false,
     ) : ConversationInfoItem()
 
     object ConversationInfoMediaHeader : ConversationInfoItem()
@@ -48,10 +54,18 @@ class ConversationInfoItems(
     override fun hashCode() = System.identityHashCode(this)
 }
 
+fun Recipient.hasOwnName(): Boolean =
+    contact?.name?.let { name ->
+        name.isNotBlank() && !(name.none(Char::isLetter) && PhoneNumberUtils.compare(name, address))
+    } == true
+
 fun Recipient.getInfoDisplayName(): String =
-    when (contact?.name.isNullOrBlank()) {
-        true ->
+    when (hasOwnName()) {
+        true -> getDisplayName()
+        false ->
             BidiFormatter.getInstance()
-                .unicodeWrap(getDisplayName(), TextDirectionHeuristicsCompat.LTR)
-        false -> getDisplayName()
+                .unicodeWrap(
+                    PhoneNumberUtils.formatNumber(address, Locale.getDefault().country) ?: address,
+                    TextDirectionHeuristicsCompat.LTR,
+                )
     }
