@@ -9,34 +9,40 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/container"
     android:layout_width="wrap_content"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:minHeight="44dp">
 
     <LinearLayout
         android:id="@+id/content"
         android:layout_width="wrap_content"
-        android:layout_height="36dp"
-        android:layout_margin="4dp"
+        android:layout_height="wrap_content"
+        android:layout_centerVertical="true"
+        android:layout_marginStart="3dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="3dp"
+        android:layout_marginBottom="4dp"
         android:background="@drawable/chip_background"
-        android:backgroundTint="?attr/bubbleColor"
-        android:orientation="horizontal">
-
-        <org.prauga.messages.common.widget.AvatarView
-            android:id="@+id/avatar"
-            android:layout_width="36dp"
-            android:layout_height="36dp" />
+        android:gravity="center"
+        android:minWidth="44dp"
+        android:minHeight="32dp"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="4dp"
+        tools:backgroundTint="?attr/bubbleColor">
 
         <org.prauga.messages.common.widget.QkTextView
             android:id="@+id/name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:layout_marginLeft="8dp"
-            android:layout_marginRight="12dp"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textStyle="bold"
-            app:textSize="secondary"
+            android:ellipsize="end"
+            android:maxWidth="240dp"
+            android:maxLines="1"
+            android:textDirection="firstStrongLtr"
+            app:textSize="primary"
             tools:text="Moez Bhatti"
-            android:textDirection="ltr" />
+            tools:textColor="@color/tools_theme" />
 
     </LinearLayout>
 

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2020-2026 Paweł Kuna
+     SPDX-License-Identifier: MIT
+-->
+
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:autoMirrored="true"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <path
+        android:pathData="M9 6l6 6l-6 6"
+        android:strokeWidth="2.25"
+        android:strokeColor="?attr/colorOnSurfaceVariant"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

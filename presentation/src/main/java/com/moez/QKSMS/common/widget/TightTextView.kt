@@ -20,7 +20,7 @@ class TightTextView @JvmOverloads constructor(context: Context, attrs: Attribute
             return
         }
 
-        val maxLineWidth = (0 until layout.lineCount).map(layout::getLineWidth).max() ?: 0f
+        val maxLineWidth = (0 until layout.lineCount).maxOf { line -> layout.getLineMax(line) }
 
         val width =
             Math.ceil(maxLineWidth.toDouble()).toInt() + compoundPaddingLeft + compoundPaddingRight

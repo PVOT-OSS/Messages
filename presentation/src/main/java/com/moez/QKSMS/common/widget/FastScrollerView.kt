@@ -10,8 +10,10 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlin.math.abs
@@ -33,7 +35,15 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private var popup: TextView
 
     private var isDragging = false
+    private var isPending = false
+    private var downY = 0f
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private var thumbShown = false
     private var hidePopupRunnable = Runnable { popup.visibility = View.GONE }
+    private val hideThumb = Runnable {
+        thumbShown = false
+        thumb.animate().alpha(0f).setDuration(THUMB_FADE_OUT_MS).start()
+    }
 
     // --- OPTIMIZATION CACHES ---
     private var lastTargetPos = -1
@@ -47,6 +57,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         thumb = findViewById(R.id.fast_scroller_thumb)
         popup = findViewById(R.id.fast_scroller_popup)
         popup.visibility = View.GONE
+        thumb.alpha = 0f
     }
 
     fun setupWithRecyclerView(recyclerView: RecyclerView) {
@@ -55,12 +66,46 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         recyclerView.addOnScrollListener(
             object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                    if (dy != 0) {
+                        showThumb()
+                        if (!isDragging && !isPending) postDelayed(hideThumb, THUMB_HIDE_DELAY_MS)
+                    }
                     if (!isDragging) {
                         updateThumbPosition()
                     }
                 }
             }
         )
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        removeCallbacks(hideThumb)
+        removeCallbacks(hidePopupRunnable)
+        thumb.animate().cancel()
+        thumb.alpha = 0f
+        thumbShown = false
+    }
+
+    private fun showThumb() {
+        removeCallbacks(hideThumb)
+        if (thumbShown) return
+
+        thumbShown = true
+        thumb.animate().cancel()
+        thumb.animate().alpha(1f).setDuration(THUMB_FADE_IN_MS).start()
+    }
+
+    private fun onThumb(ev: MotionEvent): Boolean {
+        val density = resources.displayMetrics.density
+        val slopX = THUMB_SLOP_X_DP * density
+        val slopY = THUMB_SLOP_Y_DP * density
+        return thumb.visibility == View.VISIBLE &&
+            thumb.alpha > 0f &&
+            ev.x >= thumb.left - slopX &&
+            ev.x <= thumb.right + slopX &&
+            ev.y >= thumb.y - slopY &&
+            ev.y <= thumb.y + thumb.height + slopY
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -87,11 +132,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-        if (ev.action == MotionEvent.ACTION_DOWN) {
-            val touchSlop = width - (48 * resources.displayMetrics.density)
-            if (ev.x >= touchSlop && thumb.visibility == View.VISIBLE) {
-                return true
-            }
+        if (ev.action == MotionEvent.ACTION_DOWN && onThumb(ev)) {
+            return true
         }
         return super.onInterceptTouchEvent(ev)
     }
@@ -101,30 +143,45 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
-                val touchSlop = width - (48 * resources.displayMetrics.density)
-                if (event.x >= touchSlop) {
+                if (!onThumb(event)) return false
+
+                isPending = true
+                downY = event.y
+                removeCallbacks(hideThumb)
+                thumb.animate().cancel()
+                thumb.alpha = 1f
+                thumbShown = true
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (isPending && abs(event.y - downY) > touchSlop) {
+                    isPending = false
                     isDragging = true
                     thumb.isPressed = true
                     removeCallbacks(hidePopupRunnable)
+                    parent?.requestDisallowInterceptTouchEvent(true)
 
                     // Pre-calculate expensive math once when dragging starts
                     prepareScrollMath(rv)
-                    updateScrollAndPopup(event.y)
-                    return true
                 }
-            }
-            MotionEvent.ACTION_MOVE -> {
                 if (isDragging) {
                     updateScrollAndPopup(event.y)
                     return true
                 }
+                if (isPending) return true
             }
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
+                if (isPending) {
+                    isPending = false
+                    postDelayed(hideThumb, THUMB_HIDE_DELAY_MS)
+                    return true
+                }
                 if (isDragging) {
                     isDragging = false
                     thumb.isPressed = false
                     postDelayed(hidePopupRunnable, 500)
+                    postDelayed(hideThumb, THUMB_HIDE_DELAY_MS)
 
                     // Reset caches
                     lastTargetPos = -1
@@ -142,7 +199,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         val itemCount = adapter.itemCount
 
         // Grab height from the first visible view safely
-        val firstView = rv.getChildAt(0)
+        val firstView = firstRow(rv) ?: rv.getChildAt(0)
         cachedItemHeight =
             firstView?.height?.takeIf { it > 0 } ?: (72 * resources.displayMetrics.density).toInt()
 
@@ -166,7 +223,10 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         val exactPosition = proportion * cachedMaxTargetPos
         val targetPos = exactPosition.toInt().coerceIn(0, cachedMaxTargetPos)
         val subItemFraction = exactPosition - targetPos
-        val offset = -(subItemFraction * cachedItemHeight).toInt()
+        val rowHeight =
+            rv.findViewHolderForAdapterPosition(targetPos)?.itemView?.height?.takeIf { it > 0 }
+                ?: cachedItemHeight
+        val offset = -(subItemFraction * rowHeight).toInt()
 
         // 3. ONLY trigger a layout pass if the position or offset actually changed
         // This prevents the UI thread from being spammed with redundant draw calls
@@ -181,8 +241,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         popup.y = min(max(0f, newY + thumb.height / 2f - popup.height / 2f), maxPopupY.toFloat())
 
         // 5. ONLY re-format the date text if we crossed into a new item
-        if (targetPos != lastPopupPos && adapter is SectionTitleProvider) {
-            val title = adapter.getSectionTitle(targetPos)
+        if (targetPos != lastPopupPos) {
+            val title = sectionTitle(adapter, targetPos).orEmpty()
             if (title.isNotEmpty()) {
                 popup.text = title
                 if (popup.visibility != View.VISIBLE) popup.visibility = View.VISIBLE
@@ -191,5 +251,31 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             }
             lastPopupPos = targetPos
         }
+    }
+
+    private fun firstRow(rv: RecyclerView): View? =
+        (0 until rv.childCount).map(rv::getChildAt).firstOrNull { child ->
+            child.height > 0 && rv.getChildViewHolder(child).bindingAdapter is SectionTitleProvider
+        }
+
+    private fun sectionTitle(adapter: RecyclerView.Adapter<*>, position: Int): String? {
+        if (adapter is SectionTitleProvider) return adapter.getSectionTitle(position)
+        if (adapter !is ConcatAdapter) return null
+
+        var start = 0
+        for (child in adapter.adapters) {
+            val count = child.itemCount
+            if (position < start + count) return sectionTitle(child, position - start)
+            start += count
+        }
+        return null
+    }
+
+    private companion object {
+        const val THUMB_HIDE_DELAY_MS = 1500L
+        const val THUMB_FADE_IN_MS = 150L
+        const val THUMB_FADE_OUT_MS = 200L
+        const val THUMB_SLOP_X_DP = 20
+        const val THUMB_SLOP_Y_DP = 12
     }
 }

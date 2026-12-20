@@ -9,16 +9,16 @@
 
     <item
         android:id="@+id/delete"
-        android:icon="@drawable/ic_delete_white_24dp"
         android:title="@string/main_menu_delete"
         android:visible="false"
-        app:showAsAction="ifRoom" />
+        app:actionLayout="@layout/thread_action_delete"
+        app:showAsAction="always" />
 
     <item
         android:id="@+id/block"
-        android:icon="@drawable/ic_block_white_24dp"
-        android:title="@string/main_menu_block"
+        android:title="@string/info_unblock"
         android:visible="false"
-        app:showAsAction="ifRoom" />
+        app:actionLayout="@layout/shared_screens_unblock_action"
+        app:showAsAction="always" />
 
 </menu>

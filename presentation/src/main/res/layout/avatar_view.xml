@@ -6,7 +6,6 @@
 -->
 
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/avatar"
     android:layout_width="match_parent"
@@ -18,17 +17,16 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center"
-        android:padding="6dp"
         android:includeFontPadding="false"
+        android:maxLines="1"
         android:textAllCaps="true"
-        app:autoSizeMaxTextSize="22sp"
-        app:autoSizeTextType="uniform" />
+        android:textColor="@color/avatar_on"
+        android:textStyle="bold" />
 
     <ImageView
         android:id="@+id/icon"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:layout_gravity="center"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:src="@drawable/avatar_base_profile" />
 
     <ImageView

@@ -19,6 +19,11 @@ fun BackupRepository.Progress.getLabel(context: Context): String? {
         is BackupRepository.Progress.Syncing -> context.getString(R.string.backup_progress_syncing)
         is BackupRepository.Progress.Finished ->
             context.getString(R.string.backup_progress_finished)
+        is BackupRepository.Progress.Failed ->
+            when (restore) {
+                true -> context.getString(R.string.shared_screens_restore_failed)
+                false -> context.getString(R.string.shared_screens_backup_failed)
+            }
         else -> null
     }
 }

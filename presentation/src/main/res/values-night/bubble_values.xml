@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<resources>
+
+    <color name="bubble_incoming_fill">@color/bubbleIncomingDark</color>
+    <color name="bubble_row_activated">#29FFFFFF</color>
+    <color name="bubble_row_ripple">@color/rippleDark</color>
+
+</resources>

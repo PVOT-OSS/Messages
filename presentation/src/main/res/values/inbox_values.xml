@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<resources>
+    <string name="inbox_edit">Edit</string>
+    <string name="inbox_select_conversations">Select conversations</string>
+    <string name="inbox_deselect_all">Deselect all</string>
+    <string name="inbox_view_unknown">Unknown senders</string>
+    <string name="inbox_filter_by">Filter by</string>
+    <string name="inbox_empty_title">No conversations</string>
+    <string name="inbox_empty_unread_title">No unread conversations</string>
+    <string name="inbox_empty_unread_text">Conversations with unread messages will appear here.</string>
+    <string name="inbox_empty_unknown_text">Conversations with senders who are not in your contacts will appear here.</string>
+    <string name="inbox_empty_unknown_unread_text">Unread conversations with unknown senders will appear here.</string>
+    <string name="inbox_empty_archived_unread_text">Your unread archived conversations will appear here.</string>
+    <string name="inbox_search_empty_query">No results for “%s”</string>
+    <string name="inbox_search_empty_hint">Check the spelling or try a different search.</string>
+    <string name="inbox_row_pinned">Pinned</string>
+    <string name="inbox_subtitle_pair">%1$s · %2$s</string>
+    <string name="inbox_state_pair">%1$s, %2$s</string>
+    <string name="inbox_done">Done</string>
+    <string name="inbox_edit_pins">Edit pins</string>
+    <string name="inbox_hide_alerts">Hide alerts</string>
+    <string name="inbox_show_alerts">Show alerts</string>
+    <string name="inbox_alerts_hidden">Alerts hidden</string>
+    <string name="inbox_speak">Speak</string>
+    <string name="inbox_not_default_title">Messages isn\'t your SMS app</string>
+    <string name="inbox_preview_audio">Audio message</string>
+    <string name="inbox_hint_dismiss">Dismiss</string>
+
+    <plurals name="inbox_preview_photos">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+
+    <plurals name="inbox_preview_videos">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+
+    <color name="inbox_swipe_card">@color/bubbleIncomingLight</color>
+    <color name="inbox_pin_button">#FFCC00</color>
+    <color name="inbox_pin_remove">#8E8E93</color>
+    <color name="inbox_destructive_fill">#D70015</color>
+
+    <bool name="inbox_large_title">false</bool>
+
+    <item name="inbox_menu_select_conversations" type="id" />
+    <item name="inbox_menu_edit_pins" type="id" />
+    <item name="inbox_row_action" type="id" />
+    <item name="inbox_row_actions" type="id" />
+    <item name="inbox_row_moved" type="id" />
+    <item name="inbox_pin_typeface" type="id" />
+
+    <dimen name="inbox_top_bar_height">56dp</dimen>
+    <dimen name="inbox_top_bar_title_max_size">22dp</dimen>
+    <dimen name="inbox_top_bar_subtitle_max_size">15dp</dimen>
+    <dimen name="inbox_top_bar_title_gap">8dp</dimen>
+    <dimen name="inbox_title_height">57dp</dimen>
+    <dimen name="inbox_bottom_bar_space">76dp</dimen>
+    <dimen name="inbox_bottom_bar_gap">12dp</dimen>
+    <dimen name="inbox_touch_target_extra">2dp</dimen>
+    <dimen name="inbox_filter_menu_width">270dp</dimen>
+    <dimen name="inbox_filter_menu_offset">8dp</dimen>
+    <dimen name="inbox_filter_menu_elevation">8dp</dimen>
+    <dimen name="inbox_filter_menu_margin">16dp</dimen>
+    <dimen name="inbox_swipe_gap">10dp</dimen>
+    <dimen name="inbox_swipe_card_radius">20dp</dimen>
+    <dimen name="inbox_pin_avatar_size">96dp</dimen>
+    <dimen name="inbox_delete_popover_width">260dp</dimen>
+</resources>

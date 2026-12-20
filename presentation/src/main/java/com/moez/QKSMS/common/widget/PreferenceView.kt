@@ -74,6 +74,7 @@ class PreferenceView @JvmOverloads constructor(context: Context, attrs: Attribut
             getResourceId(R.styleable.PreferenceView_widget, -1)
                 .takeIf { it != -1 }
                 ?.let { id -> View.inflate(context, id, layout.widgetFrame) }
+            layout.widgetFrame.setVisible(layout.widgetFrame.childCount > 0)
 
             // If an icon is being used, set up the icon view
             getResourceId(R.styleable.PreferenceView_icon, -1)

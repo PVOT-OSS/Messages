@@ -80,6 +80,7 @@ class ComposeAttachmentAdapter @Inject constructor(private val context: Context)
         }
 
         val binding = AttachmentFileListItemBinding.bind(holder.containerView)
+        binding.thumbnailBounds.clipToOutline = true
         // set best image and text to use for icon
         when (attachment.uri.loadBestIconIntoImageView(context, binding.thumbnail)) {
             LoadBestIconIntoImageView.Missing -> {

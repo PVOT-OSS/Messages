@@ -9,7 +9,7 @@
 
     <solid android:color="@android:color/transparent" />
     <padding
-        android:bottom="8dp"
-        android:top="8dp" />
+        android:bottom="0dp"
+        android:top="0dp" />
 
 </shape>

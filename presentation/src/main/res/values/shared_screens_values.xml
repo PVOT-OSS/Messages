@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<resources>
+    <string name="shared_screens_backup_failed">Backup failed. Check the backup folder and try again</string>
+    <string name="shared_screens_restore_failed">Restore failed. Check the backup file and try again</string>
+    <string name="shared_screens_blocked_messages_empty_title">No blocked messages</string>
+    <string name="shared_screens_blocked_numbers_empty_title">No blocked numbers</string>
+    <string name="shared_screens_unblock_number_cd">Unblock %s</string>
+    <string name="shared_screens_unblocked_number">Unblocked %s</string>
+    <string name="shared_screens_filters_empty_title">No content filters</string>
+    <string name="shared_screens_remove_filter_cd">Remove filter %s</string>
+    <string name="shared_screens_alarm_hint_title">Scheduled messages are paused</string>
+    <string name="shared_screens_alarm_hint_text">Allow alarms and reminders so messages are sent on time</string>
+
+    <dimen name="shared_screens_gutter">16dp</dimen>
+    <dimen name="shared_screens_card_gap">20dp</dimen>
+    <dimen name="shared_screens_top_bar_height">64dp</dimen>
+    <dimen name="shared_screens_fab_size">52dp</dimen>
+    <dimen name="shared_screens_fab_list_padding">88dp</dimen>
+</resources>
