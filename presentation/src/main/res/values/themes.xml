@@ -27,6 +27,7 @@
         <item name="android:windowContentTransitions">true</item>
         <item name="actionOverflowMenuStyle">@style/FrostOverflowMenu</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.Messages.Dialog.Alert</item>
+        <item name="android:windowAnimationStyle">@style/shared_screen_motion</item>
         <item name="bubbleColor">?attr/colorSurfaceVariant</item>
         <item name="colorError">@color/destructive</item>
         <item name="materialCalendarTheme">@style/shared_date_picker</item>
