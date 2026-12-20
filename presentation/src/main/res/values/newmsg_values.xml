@@ -9,4 +9,9 @@
     <dimen name="newmsg_chip_card_gap">8dp</dimen>
     <dimen name="newmsg_chip_card_elevation">8dp</dimen>
     <dimen name="newmsg_selected_max_width">120dp</dimen>
+
+    <string name="newmsg_chip_remove">Remove</string>
+    <string name="newmsg_chip_remove_cd">Remove %s</string>
+    <string name="newmsg_chip_details_action">Show details</string>
+    <string name="newmsg_send_group_summary_off">Each person gets their own message</string>
 </resources>

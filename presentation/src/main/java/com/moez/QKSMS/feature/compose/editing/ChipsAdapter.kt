@@ -11,6 +11,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.recyclerview.widget.RecyclerView
 import io.reactivex.subjects.PublishSubject
 import javax.inject.Inject
@@ -57,7 +59,10 @@ constructor(private val colors: Colors, private val phoneNumberUtils: PhoneNumbe
 
     val chipDeleted: PublishSubject<Recipient> = PublishSubject.create<Recipient>()
 
+    var cardAnchor: View? = null
+
     private var detailedChip: DetailedChipView? = null
+    private var recyclerView: RecyclerView? = null
 
     override fun onCreateViewHolder(
         parent: ViewGroup,
@@ -65,6 +70,12 @@ constructor(private val colors: Colors, private val phoneNumberUtils: PhoneNumbe
     ): QkBindingViewHolder<ContactChipBinding> {
         val binding = ContactChipBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         tintChip(binding)
+        ViewCompat.replaceAccessibilityAction(
+            binding.root,
+            AccessibilityActionCompat.ACTION_CLICK,
+            parent.context.getString(R.string.newmsg_chip_details_action),
+            null,
+        )
         return QkBindingViewHolder(binding).apply {
             binding.root.setOnClickListener {
                 val chip = getItemOrNull(adapterPosition) ?: return@setOnClickListener
@@ -84,8 +95,14 @@ constructor(private val colors: Colors, private val phoneNumberUtils: PhoneNumbe
         hideDetailedChip()
     }
 
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        this.recyclerView = recyclerView
+    }
+
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         super.onDetachedFromRecyclerView(recyclerView)
+        if (this.recyclerView === recyclerView) this.recyclerView = null
         hideDetailedChip()
     }
 
@@ -108,7 +125,7 @@ constructor(private val colors: Colors, private val phoneNumberUtils: PhoneNumbe
         }
 
         detailedChip = card
-        card.show(anchor)
+        card.show(anchor, cardAnchor ?: recyclerView ?: anchor)
     }
 
     private fun hideDetailedChip() {
