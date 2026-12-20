@@ -19,6 +19,7 @@
     <string name="thread_reaction_laugh">Laugh</string>
     <string name="thread_reaction_emphasize">Emphasize</string>
     <string name="thread_reaction_question">Question</string>
+    <string name="thread_reaction_chosen">Chosen, tap to remove</string>
 
     <style name="ThreadOverlay.Field" parent="">
         <item name="android:colorControlActivated">@color/bubbleOutgoing</item>

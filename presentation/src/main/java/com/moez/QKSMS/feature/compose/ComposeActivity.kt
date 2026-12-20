@@ -132,6 +132,7 @@ import org.prauga.messages.feature.compose.editing.ChipsAdapter
 import org.prauga.messages.feature.contacts.ContactsActivity
 import org.prauga.messages.model.Attachment
 import org.prauga.messages.model.Recipient
+import org.prauga.messages.repository.EmojiReactionRepository
 import timber.log.Timber
 
 private const val SCHEDULE_DATE_TAG = "schedule_date"
@@ -156,6 +157,7 @@ class ComposeActivity :
     @Inject lateinit var composeAttachmentAdapter: ComposeAttachmentAdapter
     @Inject lateinit var chipsAdapter: ChipsAdapter
     @Inject lateinit var dateFormatter: DateFormatter
+    @Inject lateinit var emojiReactions: EmojiReactionRepository
     @Inject lateinit var messageAdapter: MessagesAdapter
     @Inject lateinit var navigator: Navigator
     @Inject lateinit var viewModelFactory: ViewModelFactory
@@ -1348,6 +1350,11 @@ class ComposeActivity :
                     isBusinessSender(recipient.address, recipient.contact != null)
                 } ?: false
         sheet.reactionRow.isVisible = payload.canReact && canReplyHere && !business
+        val mine =
+            messageRepo
+                .getMessage(payload.messageId)
+                ?.takeIf { sheet.reactionRow.isVisible }
+                ?.let(emojiReactions::myReactionEmoji)
         listOf(
                 sheet.reactionLove to "❤️",
                 sheet.reactionLike to "👍",
@@ -1358,8 +1365,18 @@ class ComposeActivity :
             )
             .forEach { (button, emoji) ->
                 ViewCompat.setAccessibilityDelegate(button, buttonRole)
+                val chosen = emoji == mine
+                button.isSelected = chosen
+                if (chosen) {
+                    ViewCompat.setStateDescription(
+                        button,
+                        getString(R.string.thread_reaction_chosen),
+                    )
+                }
                 button.setOnClickListener {
-                    reactionSelectedIntent.onNext(ReactionSelection(payload.messageId, emoji))
+                    reactionSelectedIntent.onNext(
+                        ReactionSelection(payload.messageId, emoji, isRemoval = chosen)
+                    )
                     popup.dismiss()
                 }
             }
