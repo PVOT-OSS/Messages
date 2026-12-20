@@ -104,7 +104,7 @@
                 android:id="@+id/location"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:icon="@drawable/ic_baseline_folder_24"
+                app:icon="@drawable/shared_settings_ic_folder"
                 app:summary="@string/backup_location_summary"
                 app:title="@string/backup_location_title" />
 
@@ -112,7 +112,7 @@
                 android:id="@+id/restore"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:icon="@drawable/ic_file_download_black_24dp"
+                app:icon="@drawable/shared_screens_ic_restore"
                 app:summary="@string/backup_restore_summary"
                 app:title="@string/backup_restore_title" />
 
