@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
-     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: 2020-2026 Paweł Kuna
+     SPDX-License-Identifier: MIT
 -->
 
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -11,19 +11,21 @@
     android:viewportHeight="24">
 
     <path
-        android:fillColor="#00000000"
-        android:pathData="M8.4,6.2A6,6 0 0 1 18,11v4.5M15.5,18h-11l1.5,-1.5V11c0,-0.9 0.2,-1.75 0.55,-2.5"
-        android:strokeWidth="2"
+        android:pathData="M9.346 5.353c.21 -.129 .428 -.246 .654 -.353a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3m-1 3h-13a4 4 0 0 0 2 -3v-3a6.996 6.996 0 0 1 1.273 -3.707"
+        android:strokeWidth="1.75"
         android:strokeColor="#000000"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
-
     <path
-        android:fillColor="#00000000"
-        android:pathData="M12,3v2M10,20.5a2,2 0 0 0 4,0M3.5,3.5l17,17"
-        android:strokeWidth="2"
+        android:pathData="M9 17v1a3 3 0 0 0 6 0v-1"
+        android:strokeWidth="1.75"
         android:strokeColor="#000000"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
-
+    <path
+        android:pathData="M3 3l18 18"
+        android:strokeWidth="1.75"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>
