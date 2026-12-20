@@ -63,6 +63,14 @@ class AvatarViewTest {
     }
 
     @Test
+    fun givenALeadingHonorific_whenTakingInitials_thenItIsSkipped() {
+        assertEquals("\u00c9O", avatarInitials("Dr. \u00c9lodie O'Connor"))
+        assertEquals("S", avatarInitials("Dr. Smith"))
+        assertEquals("JS", avatarInitials("J. R. Smith"))
+        assertEquals("D", avatarInitials("Dr."))
+    }
+
+    @Test
     fun givenNoUsableName_whenTakingInitials_thenEmpty() {
         assertEquals("", avatarInitials(null))
         assertEquals("", avatarInitials(""))

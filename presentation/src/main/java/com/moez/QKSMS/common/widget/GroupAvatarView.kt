@@ -6,16 +6,17 @@
 package org.prauga.messages.common.widget
 
 import android.content.Context
-import android.graphics.drawable.GradientDrawable
+import android.graphics.Canvas
+import android.graphics.Path
+import android.graphics.Region
+import android.os.Build
 import android.util.AttributeSet
 import android.view.LayoutInflater
+import android.view.View
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import org.prauga.messages.common.util.extensions.dpToPx
-import org.prauga.messages.common.util.extensions.getColorCompat
-import org.prauga.messages.common.util.extensions.resolveThemeColor
-import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.databinding.GroupAvatarViewBinding
 import org.prauga.messages.model.Recipient
 
@@ -25,18 +26,13 @@ class GroupAvatarView @JvmOverloads constructor(context: Context, attrs: Attribu
     private var layout: GroupAvatarViewBinding =
         GroupAvatarViewBinding.inflate(LayoutInflater.from(context), this)
 
-    private val ring: GradientDrawable? =
-        layout.avatar1Frame.background?.mutate() as? GradientDrawable
+    private val gap = Path()
 
     var recipients: List<Recipient> = ArrayList()
         set(value) {
             field = value.sortedWith(compareByDescending { contact -> contact.contact?.lookupKey })
             updateView()
         }
-
-    init {
-        layout.avatar1Frame.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateRing() }
-    }
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -46,16 +42,36 @@ class GroupAvatarView @JvmOverloads constructor(context: Context, attrs: Attribu
         }
     }
 
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        updateGap()
+    }
+
+    override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+        if (child !== layout.avatar2Frame || recipients.size < 2 || gap.isEmpty) {
+            return super.drawChild(canvas, child, drawingTime)
+        }
+
+        val checkpoint = canvas.save()
+        clipOut(canvas, gap)
+        val drawn = super.drawChild(canvas, child, drawingTime)
+        canvas.restoreToCount(checkpoint)
+        return drawn
+    }
+
+    @Suppress("DEPRECATION")
+    private fun clipOut(canvas: Canvas, path: Path) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            canvas.clipOutPath(path)
+        } else {
+            canvas.clipPath(path, Region.Op.DIFFERENCE)
+        }
+    }
+
     private fun updateView() {
         val group = recipients.size > 1
         val padding = (if (group) PAIR_PADDING_DP else SINGLE_PADDING_DP).dpToPx(context)
 
-        layout.avatar1Frame.setBackgroundTint(
-            when (group) {
-                true -> context.resolveThemeColor(android.R.attr.windowBackground)
-                false -> context.getColorCompat(android.R.color.transparent)
-            }
-        )
         layout.avatar1Frame.updateLayoutParams<LayoutParams> {
             matchConstraintPercentWidth = if (group) PAIR_WIDTH else 1.0f
         }
@@ -64,15 +80,23 @@ class GroupAvatarView @JvmOverloads constructor(context: Context, attrs: Attribu
 
         recipients.getOrNull(0).run(layout.avatar1::setRecipient)
         recipients.getOrNull(1).run(layout.avatar2::setRecipient)
-        updateRing()
+        updateGap()
     }
 
-    private fun updateRing() {
-        val ring = ring ?: return
-        val radius = layout.avatar1.cornerRadius() + layout.avatar1Frame.paddingTop
-        if (ring.cornerRadius != radius) {
-            ring.cornerRadius = radius
-        }
+    private fun updateGap() {
+        val frame = layout.avatar1Frame
+        val radius = layout.avatar1.cornerRadius() + frame.paddingTop
+        gap.rewind()
+        gap.addRoundRect(
+            frame.left.toFloat(),
+            frame.top.toFloat(),
+            frame.right.toFloat(),
+            frame.bottom.toFloat(),
+            radius,
+            radius,
+            Path.Direction.CW,
+        )
+        invalidate()
     }
 
     private companion object {
