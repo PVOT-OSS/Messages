@@ -81,7 +81,12 @@ constructor(
         }
         pinned?.let { query.equalTo("pinned", it) }
 
-        return query.sort(sortOrder.toTypedArray(), sortDirections.toTypedArray()).findAllAsync()
+        val sorted =
+            when (pinned) {
+                true -> query.sort("id", Sort.ASCENDING)
+                else -> query.sort(sortOrder.toTypedArray(), sortDirections.toTypedArray())
+            }
+        return sorted.findAllAsync()
     }
 
     override fun getConversationsSnapshot(unreadAtTop: Boolean): List<Conversation> {
@@ -168,21 +173,21 @@ constructor(
             val number = raw.takeIf(::isNumberQuery)?.let(phoneNumberUtils::normalizeNumber)
 
             val named =
-                realm
-                    .where(Conversation::class.java)
-                    .notEqualTo("id", 0L)
-                    .isNotNull("lastMessage")
-                    .equalTo("blocked", false)
-                    .isNotEmpty("recipients")
-                    .sort(
-                        arrayOf("pinned", "lastMessage.date"),
-                        arrayOf(Sort.DESCENDING, Sort.DESCENDING),
-                    )
-                    .findAll()
-                    .asSequence()
-                    .filter { conversation -> conversation.matchesSearch(folded, number) }
-                    .take(MAX_SEARCH_CONVERSATIONS)
-                    .toList()
+                rankedMatches(
+                    realm
+                        .where(Conversation::class.java)
+                        .notEqualTo("id", 0L)
+                        .isNotNull("lastMessage")
+                        .equalTo("blocked", false)
+                        .isNotEmpty("recipients")
+                        .sort(
+                            arrayOf("pinned", "lastMessage.date"),
+                            arrayOf(Sort.DESCENDING, Sort.DESCENDING),
+                        )
+                        .findAll(),
+                    folded,
+                    number,
+                )
 
             val hits =
                 realm
@@ -218,7 +223,7 @@ constructor(
                             .findFirst()
                             ?.let { conversation -> conversation to messages }
                     }
-                    .sortedByDescending { (_, messages) -> messages.size }
+                    .sortedByDescending { (_, messages) -> messages.first().date }
 
             named
                 .map { conversation -> conversation to hits[conversation.id].orEmpty() }
@@ -269,9 +274,52 @@ constructor(
         query.any { c -> c in '0'..'9' } &&
             query.all { c -> phoneNumberUtils.isReallyDialable(c) || c in NUMBER_SEPARATORS }
 
-    private fun Conversation.matchesSearch(text: String, number: String?): Boolean =
-        name.foldLatinAccents().contains(text, ignoreCase = true) ||
-            recipients.any { recipient -> recipient.matchesSearch(text, number) }
+    private fun rankedMatches(
+        candidates: List<Conversation>,
+        text: String,
+        number: String?,
+    ): List<Conversation> {
+        val ranks = List(SEARCH_RANKS) { ArrayList<Conversation>() }
+        for (conversation in candidates) {
+            val rank = conversation.searchRank(text, number) ?: continue
+            ranks[rank].add(conversation)
+            if (ranks[RANK_PERSON].size == MAX_SEARCH_CONVERSATIONS) break
+        }
+        return ranks.flatten().take(MAX_SEARCH_CONVERSATIONS)
+    }
+
+    private fun Conversation.searchRank(text: String, number: String?): Int? {
+        val named = name.foldLatinAccents().contains(text, ignoreCase = true)
+        val person = recipients.singleOrNull()
+        if (person != null) {
+            return when {
+                !named && !person.matchesSearch(text, number) -> null
+                person.isClosestMatch(name, text, number) -> RANK_PERSON
+                else -> RANK_OTHER_PERSON
+            }
+        }
+        return when {
+            named -> RANK_NAMED_GROUP
+            recipients.any { member -> member.matchesSearch(text, number) } -> RANK_GROUP
+            else -> null
+        }
+    }
+
+    private fun Recipient.isClosestMatch(title: String, text: String, number: String?): Boolean =
+        title.hasWordStartingWith(text) ||
+            contact?.name.orEmpty().hasWordStartingWith(text) ||
+            address.hasWordStartingWith(text) ||
+            (number != null && matchesNumber(address, number))
+
+    private fun String.hasWordStartingWith(text: String): Boolean {
+        val folded = foldLatinAccents()
+        var index = folded.indexOf(text, ignoreCase = true)
+        while (index >= 0) {
+            if (index == 0 || !folded[index - 1].isLetterOrDigit()) return true
+            index = folded.indexOf(text, index + 1, ignoreCase = true)
+        }
+        return false
+    }
 
     private fun Recipient.matchesSearch(text: String, number: String?): Boolean {
         val contactName = contact?.name.orEmpty()
@@ -692,6 +740,11 @@ constructor(
     companion object {
         const val MAX_SEARCH_MESSAGES = 500L
         const val MAX_SEARCH_CONVERSATIONS = 20
+        private const val RANK_PERSON = 0
+        private const val RANK_OTHER_PERSON = 1
+        private const val RANK_NAMED_GROUP = 2
+        private const val RANK_GROUP = 3
+        private const val SEARCH_RANKS = RANK_GROUP + 1
         private const val NUMBER_SEPARATORS = " -()."
         private val WHITESPACE = Regex("\\s+")
         private const val NO_RECIPIENT_HAS_CONTACT =
