@@ -47,6 +47,7 @@ import org.prauga.messages.common.base.QkViewHolder
 import org.prauga.messages.common.base.Selection
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.DateFormatter
+import org.prauga.messages.common.util.Motion
 import org.prauga.messages.common.util.TextViewStyler
 import org.prauga.messages.common.util.extensions.dpToPx
 import org.prauga.messages.common.util.extensions.resolveThemeColor
@@ -54,6 +55,7 @@ import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setPadding
 import org.prauga.messages.common.util.extensions.setVisible
 import org.prauga.messages.common.util.extensions.withAlpha
+import org.prauga.messages.common.util.pressOnHold
 import org.prauga.messages.compat.SubscriptionManagerCompat
 import org.prauga.messages.databinding.MessageListItemInBinding
 import org.prauga.messages.databinding.MessageListItemOutBinding
@@ -181,6 +183,7 @@ constructor(
     private val downloading = HashMap<Long, Long>()
 
     var menuTarget = -1L
+    private var revealing = -1L
         private set
 
     override val selectAllByRange = true
@@ -235,6 +238,7 @@ constructor(
                                         resendClicks.onNext(it.id)
                                     } else {
                                         expanded[it.id] = binding.status.visibility != View.VISIBLE
+                                        revealing = it.id
                                         notifyItemChanged(adapterPosition)
                                     }
                             }
@@ -247,6 +251,9 @@ constructor(
                 containerView.setOnClickListener(onClick)
                 containerView.setOnLongClickListener(onLongClick)
                 forwardBodyTouches(binding.body, onClick, onLongClick)
+                val bubble = { if (binding.body.isVisible) binding.body else binding.parts }
+                containerView.pressOnHold(target = bubble)
+                binding.body.pressOnHold(target = bubble)
             }
         } else {
             val binding = MessageListItemInBinding.inflate(inflater, parent, false)
@@ -275,6 +282,7 @@ constructor(
                                         }
                                     } else {
                                         expanded[it.id] = binding.status.visibility != View.VISIBLE
+                                        revealing = it.id
                                         notifyItemChanged(adapterPosition)
                                     }
                             }
@@ -287,6 +295,9 @@ constructor(
                 containerView.setOnClickListener(onClick)
                 containerView.setOnLongClickListener(onLongClick)
                 forwardBodyTouches(binding.body, onClick, onLongClick)
+                val bubble = { if (binding.body.isVisible) binding.body else binding.parts }
+                containerView.pressOnHold(target = bubble)
+                binding.body.pressOnHold(target = bubble)
             }
         }
     }
@@ -426,8 +437,7 @@ constructor(
             }
 
         // Update the selected state
-        holder.containerView.isActivated =
-            isSelected(message.id) || highlight == message.id || menuTarget == message.id
+        holder.containerView.isActivated = isSelected(message.id) || highlight == message.id
 
         val subject = message.getCleansedSubject()
 
@@ -728,12 +738,31 @@ constructor(
                     else -> false
                 }
             )
+
+            animate().cancel()
+            alpha = 1f
+            translationY = 0f
+            if (message.id == revealing) {
+                revealing = -1L
+                if (isVisible && Motion.enabled()) {
+                    alpha = 0f
+                    translationY = -resources.displayMetrics.density * 4f
+                    animate()
+                        .alpha(1f)
+                        .translationY(0f)
+                        .setDuration(Motion.CHANGE)
+                        .setInterpolator(Motion.emphasizedDecelerate)
+                        .start()
+                }
+            }
         }
     }
 
     override fun getItemId(position: Int): Long {
         return getItem(position)?.id ?: -1
     }
+
+    fun isOutgoing(holder: RecyclerView.ViewHolder) = holder.itemViewType == VIEW_TYPE_MESSAGE_OUT
 
     override fun getItemViewType(position: Int): Int {
         val message = getItem(position) ?: return -1
