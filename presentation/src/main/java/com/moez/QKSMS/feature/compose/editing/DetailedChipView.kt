@@ -55,16 +55,18 @@ class DetailedChipView(context: Context, private val phoneNumberUtils: PhoneNumb
     }
 
     fun setRecipient(recipient: Recipient) {
+        val name = recipient.getDisplayName()
         binding.avatar.setRecipient(recipient)
-        binding.name.text = recipient.getDisplayName()
+        binding.name.text = name
         binding.info.text = phoneNumberUtils.formatNumber(recipient.address)
         binding.info.isVisible = recipient.contact?.name?.isNotBlank() == true
+        binding.delete.contentDescription = context.getString(R.string.newmsg_chip_remove_cd, name)
     }
 
-    fun show(anchor: View) {
-        val root = anchor.rootView
+    fun show(chip: View, pill: View) {
+        val root = chip.rootView
         val bars =
-            ViewCompat.getRootWindowInsets(anchor)
+            ViewCompat.getRootWindowInsets(chip)
                 ?.getInsets(
                     WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
                 )
@@ -74,22 +76,25 @@ class DetailedChipView(context: Context, private val phoneNumberUtils: PhoneNumb
                 resources.getDimensionPixelSize(R.dimen.newmsg_chip_card_margin)
         val cardWidth = root.width - 2 * side
 
+        layoutDirection = chip.layoutDirection
         measure(
             View.MeasureSpec.makeMeasureSpec(cardWidth, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
 
         val location = IntArray(2)
-        anchor.getLocationInWindow(location)
+        pill.getLocationInWindow(location)
         val top = (bars?.top ?: 0) + gap
         val bottom = root.height - (bars?.bottom ?: 0) - gap - measuredHeight
+        val below = location[1] + pill.height + gap
         val y =
-            (location[1] + (anchor.height - measuredHeight) / 2)
-                .coerceAtMost(bottom)
-                .coerceAtLeast(top)
+            when (below <= bottom) {
+                true -> below
+                false -> (location[1] - gap - measuredHeight).coerceAtLeast(top)
+            }
 
-        this.anchor = anchor
-        anchor.addOnAttachStateChangeListener(anchorListener)
+        anchor = chip
+        chip.addOnAttachStateChangeListener(anchorListener)
         popup.width = cardWidth
         popup.showAtLocation(root, Gravity.TOP or Gravity.START, side, y)
     }

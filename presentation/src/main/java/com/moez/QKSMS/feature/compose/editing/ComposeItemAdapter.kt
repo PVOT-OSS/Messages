@@ -18,6 +18,7 @@ import javax.inject.Inject
 import org.prauga.messages.R
 import org.prauga.messages.common.base.QkAdapter
 import org.prauga.messages.common.base.QkViewHolder
+import org.prauga.messages.common.util.SearchHighlighter
 import org.prauga.messages.common.util.extensions.forwardTouches
 import org.prauga.messages.databinding.ContactListItemBinding
 import org.prauga.messages.extensions.associateByNotNull
@@ -25,6 +26,7 @@ import org.prauga.messages.extensions.removeAccents
 import org.prauga.messages.model.Contact
 import org.prauga.messages.model.ContactGroup
 import org.prauga.messages.model.Conversation
+import org.prauga.messages.model.PhoneNumber
 import org.prauga.messages.model.Recipient
 import org.prauga.messages.repository.ConversationRepository
 import org.prauga.messages.util.PhoneNumberUtils
@@ -33,6 +35,7 @@ class ComposeItemAdapter
 @Inject
 constructor(
     private val conversationRepo: ConversationRepository,
+    private val highlighter: SearchHighlighter,
     private val phoneNumberUtils: PhoneNumberUtils,
 ) : QkAdapter<ComposeItem, QkViewHolder>() {
 
@@ -50,12 +53,17 @@ constructor(
 
     var showIndex: Boolean = true
 
+    var query: String = ""
+        set(value) {
+            field = value.trim()
+        }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): QkViewHolder {
         val layoutInflater = LayoutInflater.from(parent.context)
         val binding = ContactListItemBinding.inflate(layoutInflater, parent, false)
 
         binding.numbers.setRecycledViewPool(numbersViewPool)
-        binding.numbers.adapter = PhoneNumberAdapter(phoneNumberUtils)
+        binding.numbers.adapter = PhoneNumberAdapter(phoneNumberUtils, highlighter)
         binding.numbers.forwardTouches(binding.root)
 
         return QkViewHolder(binding.root).apply {
@@ -118,10 +126,12 @@ constructor(
         binding.subtitle.collapseEnabled = conversation.recipients.size > 1
 
         binding.numbers.isVisible = conversation.recipients.size == 1
-        (binding.numbers.adapter as PhoneNumberAdapter).data =
+        bindNumbers(
+            binding,
             conversation.recipients
                 .mapNotNull { recipient -> recipient.contact }
-                .flatMap { contact -> contact.numbers }
+                .flatMap { contact -> contact.numbers },
+        )
     }
 
     private fun bindStarred(holder: QkViewHolder, contact: Contact, prev: ComposeItem?) {
@@ -134,12 +144,12 @@ constructor(
 
         binding.avatar.recipients = listOf(createRecipient(contact))
 
-        binding.title.text = contact.name
+        binding.title.text = highlight(contact.name)
 
         binding.subtitle.isVisible = false
 
         binding.numbers.isVisible = true
-        (binding.numbers.adapter as PhoneNumberAdapter).data = contact.numbers
+        bindNumbers(binding, contact.numbers)
     }
 
     private fun bindGroup(holder: QkViewHolder, group: ContactGroup, prev: ComposeItem?) {
@@ -152,7 +162,7 @@ constructor(
 
         binding.avatar.recipients = group.contacts.map(::createRecipient)
 
-        binding.title.text = group.title
+        binding.title.text = highlight(group.title)
 
         binding.subtitle.isVisible = true
         binding.subtitle.text = group.contacts.joinToString(", ") { it.name }
@@ -173,12 +183,22 @@ constructor(
 
         binding.avatar.recipients = listOf(createRecipient(contact))
 
-        binding.title.text = contact.name
+        binding.title.text = highlight(contact.name)
 
         binding.subtitle.isVisible = false
 
         binding.numbers.isVisible = true
-        (binding.numbers.adapter as PhoneNumberAdapter).data = contact.numbers
+        bindNumbers(binding, contact.numbers)
+    }
+
+    private fun bindNumbers(binding: ContactListItemBinding, numbers: List<PhoneNumber>) {
+        val adapter = binding.numbers.adapter as PhoneNumberAdapter
+        adapter.data = numbers
+        adapter.query = query
+    }
+
+    private fun highlight(text: String): CharSequence {
+        return if (query.isEmpty()) text else highlighter.highlight(text, query)
     }
 
     private fun indexLabel(name: String): String {

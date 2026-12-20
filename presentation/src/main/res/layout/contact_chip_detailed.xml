@@ -62,17 +62,22 @@
         tools:text="(123) 456-7890"
         android:textDirection="ltr" />
 
-    <ImageView
+    <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/delete"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/button_delete"
-        android:padding="12dp"
-        android:src="@drawable/ic_cancel_black_24dp"
+        android:gravity="center"
+        android:minWidth="48dp"
+        android:minHeight="44dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:text="@string/newmsg_chip_remove"
+        android:textColor="?attr/colorError"
+        android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:tint="?android:attr/textColorSecondary" />
+        app:textSize="primary" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

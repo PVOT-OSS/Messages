@@ -9,12 +9,26 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import org.prauga.messages.common.base.QkAdapter
 import org.prauga.messages.common.base.QkBindingViewHolder
+import org.prauga.messages.common.util.SearchHighlighter
 import org.prauga.messages.databinding.ContactNumberListItemBinding
 import org.prauga.messages.model.PhoneNumber
 import org.prauga.messages.util.PhoneNumberUtils
 
-class PhoneNumberAdapter(private val phoneNumberUtils: PhoneNumberUtils) :
-    QkAdapter<PhoneNumber, QkBindingViewHolder<ContactNumberListItemBinding>>() {
+class PhoneNumberAdapter(
+    private val phoneNumberUtils: PhoneNumberUtils,
+    private val highlighter: SearchHighlighter,
+) : QkAdapter<PhoneNumber, QkBindingViewHolder<ContactNumberListItemBinding>>() {
+
+    companion object {
+        private const val PAYLOAD_QUERY = "query"
+    }
+
+    var query: String = ""
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyItemRangeChanged(0, itemCount, PAYLOAD_QUERY)
+        }
 
     override fun onCreateViewHolder(
         parent: ViewGroup,
@@ -30,8 +44,10 @@ class PhoneNumberAdapter(private val phoneNumberUtils: PhoneNumberUtils) :
         position: Int,
     ) {
         val number = getItem(position)
+        val address = phoneNumberUtils.formatNumber(number.address)
 
-        holder.binding.address.text = phoneNumberUtils.formatNumber(number.address)
+        holder.binding.address.text =
+            if (query.isEmpty()) address else highlighter.highlight(address, query)
         holder.binding.type.text = number.type
     }
 

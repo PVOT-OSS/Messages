@@ -39,10 +39,10 @@
             android:ellipsize="end"
             android:maxWidth="240dp"
             android:maxLines="1"
+            android:textDirection="firstStrongLtr"
             app:textSize="primary"
             tools:text="Moez Bhatti"
-            tools:textColor="@color/tools_theme"
-            android:textDirection="ltr" />
+            tools:textColor="@color/tools_theme" />
 
     </LinearLayout>
 

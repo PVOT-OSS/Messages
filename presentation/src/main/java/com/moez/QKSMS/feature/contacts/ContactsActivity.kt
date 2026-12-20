@@ -9,10 +9,12 @@ package org.prauga.messages.feature.contacts
 import android.Manifest
 import android.content.Intent
 import android.os.Bundle
+import android.view.inputmethod.EditorInfo
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
+import androidx.recyclerview.widget.RecyclerView
 import com.jakewharton.rxbinding2.view.clicks
 import com.jakewharton.rxbinding2.widget.editorActions
 import com.jakewharton.rxbinding2.widget.textChanges
@@ -45,6 +47,8 @@ import org.prauga.messages.model.Recipient
 import org.prauga.messages.repository.ContactRepository
 import timber.log.Timber
 
+private const val DIVIDER_FADE_MILLIS = 150L
+
 class ContactsActivity :
     QkThemedActivity<ContactsActivityBinding>(ContactsActivityBinding::inflate), ContactsContract {
 
@@ -66,7 +70,11 @@ class ContactsActivity :
         binding.search.textChanges()
     }
     override val queryClearedIntent: Observable<*> by lazy { binding.cancel.clicks() }
-    override val queryEditorActionIntent: Observable<Int> by lazy { binding.search.editorActions() }
+    override val queryEditorActionIntent: Observable<Int> by lazy {
+        binding.search.editorActions().filter { actionId ->
+            actionId != EditorInfo.IME_ACTION_DONE || !binding.search.text.isNullOrBlank()
+        }
+    }
     override val composeItemPressedIntent: Subject<ComposeItem> by lazy { contactsAdapter.clicks }
     override val composeItemLongPressedIntent: Subject<ComposeItem> by lazy {
         contactsAdapter.longClicks
@@ -102,6 +110,8 @@ class ContactsActivity :
     private var contactsAllowed = true
     private var contactsBlocked = false
     private var currentQuery = ""
+    private var shownItems: List<ComposeItem>? = null
+    private var dividerShown = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AndroidInjection.inject(this)
@@ -119,6 +129,12 @@ class ContactsActivity :
         viewModel.bindView(this)
 
         binding.contacts.adapter = contactsAdapter
+        binding.contacts.addOnScrollListener(
+            object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) =
+                    syncDivider(recyclerView.canScrollVertically(-1))
+            }
+        )
         showSelectedChips()
     }
 
@@ -132,7 +148,11 @@ class ContactsActivity :
         binding.cancel.isInvisible = state.query.isEmpty()
 
         contactsAdapter.showIndex = state.query.isBlank()
-        contactsAdapter.data = state.composeItems
+        if (state.composeItems !== shownItems) {
+            shownItems = state.composeItems
+            contactsAdapter.query = state.query
+            contactsAdapter.data = suggestions(state)
+        }
         renderEmpty()
 
         if (state.selectedContact != null && !phoneNumberDialog.isShowing) {
@@ -204,6 +224,20 @@ class ContactsActivity :
         }
     }
 
+    private fun suggestions(state: ContactsState): List<ComposeItem> {
+        if (state.query.isBlank()) return state.composeItems
+
+        val starredKeys =
+            state.composeItems.mapNotNullTo(HashSet()) { item ->
+                (item as? ComposeItem.Starred)?.value?.lookupKey
+            }
+        if (starredKeys.isEmpty()) return state.composeItems
+
+        return state.composeItems.filterNot { item ->
+            item is ComposeItem.Person && item.value.lookupKey in starredKeys
+        }
+    }
+
     private fun renderEmpty() {
         val noItems = contactsAdapter.data.isEmpty()
         val askForContacts = !contactsAllowed && currentQuery.isBlank() && noItems
@@ -216,5 +250,18 @@ class ContactsActivity :
         )
         binding.empty.isVisible = askForContacts || (currentQuery.isNotBlank() && noItems)
         binding.allowContacts.isVisible = askForContacts
+        if (noItems) syncDivider(false)
+    }
+
+    private fun syncDivider(show: Boolean) {
+        if (show == dividerShown) return
+
+        dividerShown = show
+        binding.divider.animate().cancel()
+        binding.divider
+            .animate()
+            .alpha(if (show) 1f else 0f)
+            .setDuration(DIVIDER_FADE_MILLIS)
+            .start()
     }
 }
