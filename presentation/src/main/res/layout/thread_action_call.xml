@@ -21,7 +21,7 @@
         android:duplicateParentState="true"
         android:importantForAccessibility="no"
         android:padding="10dp"
-        android:src="@drawable/ic_call_white_24dp"
+        android:src="@drawable/thread_ic_phone"
         app:tint="?android:attr/textColorPrimary" />
 
 </FrameLayout>

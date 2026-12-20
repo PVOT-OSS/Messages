@@ -18,17 +18,15 @@
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/messageList"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
         android:clipToPadding="false"
         android:paddingTop="8dp"
         android:paddingBottom="12dp"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-        app:layout_constrainedHeight="true"
         app:layout_constraintBottom_toTopOf="@id/messageBackground"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/sendAsGroupBackground"
-        app:layout_constraintVertical_bias="0"
         app:stackFromEnd="true"
         tools:listitem="@layout/message_list_item_in" />
 
@@ -39,6 +37,7 @@
         android:layout_marginStart="56dp"
         android:layout_marginTop="32dp"
         android:layout_marginEnd="56dp"
+        android:breakStrategy="balanced"
         android:gravity="center"
         android:text="@string/compose_messages_empty"
         android:textColor="?android:attr/textColorSecondary"
@@ -86,7 +85,6 @@
         android:importantForAccessibility="no"
         android:text="@string/compose_send_group_title"
         android:textColor="?android:attr/textColorPrimary"
-        android:textStyle="bold"
         app:layout_constraintEnd_toStartOf="@id/sendAsGroupSwitch"
         app:layout_constraintStart_toStartOf="@id/sendAsGroupBackground"
         app:layout_constraintTop_toTopOf="@id/sendAsGroupBackground"
@@ -109,7 +107,7 @@
         android:id="@+id/sendAsGroupSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="8dp"
+        android:layout_marginEnd="16dp"
         android:checked="true"
         android:clickable="false"
         android:importantForAccessibility="no"
@@ -172,7 +170,7 @@
         android:layout_marginTop="6dp"
         android:layout_marginEnd="6dp"
         android:layout_marginBottom="6dp"
-        android:background="@drawable/rounded_rectangle_outline_22dp"
+        android:background="@drawable/thread_schedule_outline"
         android:backgroundTint="@color/bubbleOutgoing"
         app:layout_constraintBottom_toBottomOf="@id/scheduledTime"
         app:layout_constraintEnd_toEndOf="@id/messageBackground"
@@ -184,7 +182,7 @@
         android:layout_width="18dp"
         android:layout_height="18dp"
         android:layout_marginStart="18dp"
-        android:background="@drawable/ic_event_black_24dp"
+        android:background="@drawable/inbox_menu_scheduled"
         android:backgroundTint="@color/bubbleOutgoing"
         android:contentDescription="@string/compose_scheduled_for"
         app:layout_constraintBottom_toBottomOf="@id/scheduledTime"
@@ -262,13 +260,12 @@
         android:paddingTop="12dp"
         android:paddingEnd="4dp"
         android:paddingBottom="12dp"
+        android:textColorHighlight="@color/thread_field_highlight"
         android:textColorHint="?android:attr/textColorTertiary"
+        android:theme="@style/ThreadOverlay.Field"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
         app:layout_constraintEnd_toStartOf="@id/sim"
-        app:layout_constraintStart_toStartOf="@id/messageBackground">
-
-        <requestFocus />
-    </org.prauga.messages.common.widget.QkEditText>
+        app:layout_constraintStart_toStartOf="@id/messageBackground" />
 
     <ImageView
         android:id="@+id/sim"
@@ -355,6 +352,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
             android:gravity="center_horizontal"
             android:orientation="vertical"
             android:paddingTop="6dp"
@@ -380,7 +379,7 @@
                 android:paddingTop="4dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="4dp"
-                android:textDirection="ltr"
+                android:textDirection="firstStrongLtr"
                 android:textStyle="bold"
                 app:textSize="primary"
                 tools:text="Moez Bhatti" />
@@ -401,15 +400,13 @@
 
         <org.prauga.messages.common.widget.QkTextView
             android:id="@+id/newTitle"
-            style="@style/ToolbarText"
+            style="@style/TopBarTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:gravity="center"
             android:text="@string/shortcut_compose_long_label"
-            android:textStyle="bold"
-            android:visibility="gone"
-            app:textSize="primary" />
+            android:visibility="gone" />
 
     </androidx.appcompat.widget.Toolbar>
 
@@ -418,6 +415,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
+        android:layout_marginTop="6dp"
         android:layout_marginEnd="16dp"
         android:background="@drawable/frost_pill"
         android:gravity="top"
@@ -427,7 +425,7 @@
         android:visibility="gone"
         app:layout_constrainedHeight="true"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHeight_max="140dp"
+        app:layout_constraintHeight_max="154dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/toolbar"
         tools:visibility="visible">
@@ -486,6 +484,7 @@
         android:layout_height="0dp"
         android:contentDescription="@string/thread_close"
         android:elevation="4dp"
+        android:outlineProvider="none"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -555,7 +554,7 @@
                     android:contentDescription="@string/compose_camera_cd"
                     android:importantForAccessibility="no"
                     android:padding="9dp"
-                    android:src="@drawable/ic_camera_alt_black_24dp"
+                    android:src="@drawable/thread_ic_camera"
                     app:tint="@color/bubbleOutgoingText" />
 
             </FrameLayout>
@@ -593,7 +592,7 @@
                     android:contentDescription="@string/compose_gallery_cd"
                     android:importantForAccessibility="no"
                     android:padding="9dp"
-                    android:src="@drawable/ic_insert_photo_black_24dp"
+                    android:src="@drawable/thread_ic_photo"
                     app:tint="@color/bubbleOutgoingText" />
 
             </FrameLayout>
@@ -669,8 +668,8 @@
                     android:contentDescription="@string/compose_attach_file_cd"
                     android:importantForAccessibility="no"
                     android:padding="9dp"
-                    android:rotation="-45"
-                    android:src="@drawable/ic_attachment_black_24dp"
+                    android:rotation="45"
+                    android:src="@drawable/thread_ic_paperclip"
                     app:tint="@color/bubbleOutgoingText" />
 
             </FrameLayout>
@@ -708,7 +707,7 @@
                     android:contentDescription="@string/compose_contact_cd"
                     android:importantForAccessibility="no"
                     android:padding="9dp"
-                    android:src="@drawable/ic_person_black_24dp"
+                    android:src="@drawable/thread_ic_person"
                     app:tint="@color/bubbleOutgoingText" />
 
             </FrameLayout>
@@ -746,7 +745,7 @@
                     android:contentDescription="@string/compose_schedule_cd"
                     android:importantForAccessibility="no"
                     android:padding="9dp"
-                    android:src="@drawable/ic_event_black_24dp"
+                    android:src="@drawable/inbox_menu_scheduled"
                     app:tint="@color/bubbleOutgoingText" />
 
             </FrameLayout>
@@ -886,7 +885,7 @@
                 android:background="@drawable/thread_frost_button"
                 android:contentDescription="@string/compose_record_audio_msg_abort_cd"
                 android:padding="10dp"
-                app:srcCompat="@drawable/ic_delete_white_24dp"
+                app:srcCompat="@drawable/inbox_action_delete"
                 app:tint="?android:attr/textColorPrimary" />
 
             <FrameLayout

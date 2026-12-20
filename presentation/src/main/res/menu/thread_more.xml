@@ -6,39 +6,69 @@
 
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <item
-        android:id="@+id/info"
-        android:icon="@drawable/ic_info_black_24dp"
-        android:title="@string/menu_info" />
+    <group android:id="@+id/threadMoreConversation">
 
-    <item
-        android:id="@+id/clearDraft"
-        android:icon="@drawable/ic_delete_white_24dp"
-        android:title="@string/dialog_clear_compose_title" />
+        <item
+            android:id="@+id/info"
+            android:icon="@drawable/thread_ic_info"
+            android:title="@string/menu_info" />
 
-    <item
-        android:id="@+id/copy"
-        android:icon="@drawable/ic_content_copy_black_24dp"
-        android:title="@string/compose_menu_copy" />
+        <item
+            android:id="@+id/viewScheduledMessages"
+            android:icon="@drawable/inbox_menu_scheduled"
+            android:title="@string/scheduled_title" />
 
-    <item
-        android:id="@+id/share"
-        android:icon="@drawable/thread_ic_share"
-        android:title="@string/compose_menu_share" />
+    </group>
 
-    <item
-        android:id="@+id/forward"
-        android:icon="@drawable/ic_forward_black_24dp"
-        android:title="@string/compose_menu_forward" />
+    <group android:id="@+id/threadMoreDraft">
 
-    <item
-        android:id="@+id/react"
-        android:icon="@drawable/thread_ic_react"
-        android:title="@string/compose_menu_react" />
+        <item
+            android:id="@+id/clearDraft"
+            android:icon="@drawable/inbox_action_delete"
+            android:title="@string/dialog_clear_compose_title" />
 
-    <item
-        android:id="@+id/show_status"
-        android:icon="@drawable/thread_ic_status"
-        android:title="@string/compose_menu_show_status" />
+    </group>
+
+    <group android:id="@+id/threadMoreSelection">
+
+        <item
+            android:id="@+id/select_all"
+            android:icon="@drawable/thread_ic_select_all"
+            android:title="@string/main_menu_select_all" />
+
+        <item
+            android:id="@+id/details"
+            android:icon="@drawable/thread_ic_info"
+            android:title="@string/compose_details_title" />
+
+    </group>
+
+    <group android:id="@+id/threadMoreText">
+
+        <item
+            android:id="@+id/copy"
+            android:icon="@drawable/thread_ic_copy"
+            android:title="@string/compose_menu_copy" />
+
+        <item
+            android:id="@+id/share"
+            android:icon="@drawable/thread_ic_share"
+            android:title="@string/compose_menu_share" />
+
+        <item
+            android:id="@+id/forward"
+            android:icon="@drawable/thread_ic_forward"
+            android:title="@string/compose_menu_forward" />
+
+    </group>
+
+    <group android:id="@+id/threadMoreStatus">
+
+        <item
+            android:id="@+id/show_status"
+            android:icon="@drawable/thread_ic_status"
+            android:title="@string/compose_menu_show_status" />
+
+    </group>
 
 </menu>
