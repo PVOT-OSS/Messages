@@ -19,7 +19,7 @@
         android:layout_width="53dp"
         android:layout_height="53dp"
         android:layout_marginStart="22dp"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/headerGap"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0" />
@@ -30,17 +30,19 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
         android:ellipsize="end"
         android:lines="1"
         android:textDirection="ltr"
         android:textStyle="bold"
         app:layout_constrainedWidth="true"
         app:layout_constraintBottom_toTopOf="@id/headerSubtitle"
-        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/headerOpen"
         app:layout_constraintHorizontal_bias="0"
         app:layout_constraintStart_toEndOf="@id/headerAvatar"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_chainStyle="packed"
+        app:layout_goneMarginEnd="0dp"
         tools:text="@tools:sample/full_names" />
 
     <org.prauga.messages.common.widget.QkTextView
@@ -49,16 +51,53 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
+        android:layout_marginEnd="8dp"
         android:ellipsize="end"
         android:maxLines="2"
         android:textAlignment="viewStart"
         android:textDirection="ltr"
         app:layout_constrainedWidth="true"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/headerGap"
+        app:layout_constraintEnd_toStartOf="@id/headerOpen"
         app:layout_constraintHorizontal_bias="0"
         app:layout_constraintStart_toStartOf="@id/headerTitle"
         app:layout_constraintTop_toBottomOf="@id/headerTitle"
+        app:layout_goneMarginEnd="0dp"
         tools:text="+1 234 567 8900" />
+
+    <ImageView
+        android:id="@+id/headerOpen"
+        android:layout_width="10dp"
+        android:layout_height="24dp"
+        android:importantForAccessibility="no"
+        android:scaleType="center"
+        android:src="@drawable/ic_arrow_right"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/headerAvatar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/headerAvatar"
+        app:tint="?android:attr/textColorTertiary"
+        tools:visibility="visible" />
+
+    <Space
+        android:id="@+id/headerGap"
+        android:layout_width="0dp"
+        android:layout_height="12dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/headerDivider"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        tools:visibility="visible" />
+
+    <View
+        android:id="@+id/headerDivider"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:background="?android:attr/listDivider"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="@id/headerTitle"
+        tools:visibility="visible" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
