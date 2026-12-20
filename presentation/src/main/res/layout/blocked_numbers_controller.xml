@@ -9,17 +9,38 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/windowBackground"
-    android:orientation="vertical">
+    android:background="?android:attr/windowBackground">
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/numbers"
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/numbersScroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingTop="8dp"
-        android:paddingBottom="@dimen/shared_screens_fab_list_padding"
-        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+        android:paddingTop="16dp"
+        android:paddingBottom="@dimen/shared_screens_fab_list_padding">
+
+        <org.prauga.messages.feature.settings.PreferenceCard
+            android:id="@+id/numbersCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/shared_screens_gutter"
+            android:layout_marginEnd="@dimen/shared_screens_gutter"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/numbers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:itemCount="3"
+                tools:listitem="@layout/blocked_number_list_item" />
+
+        </org.prauga.messages.feature.settings.PreferenceCard>
+
+    </androidx.core.widget.NestedScrollView>
 
     <LinearLayout
         android:id="@+id/empty"
@@ -67,7 +88,7 @@
         android:layout_height="@dimen/shared_screens_fab_size"
         android:layout_gravity="bottom|end"
         android:layout_marginEnd="@dimen/shared_screens_gutter"
-        android:layout_marginBottom="12dp"
+        android:layout_marginBottom="20dp"
         android:background="@drawable/frost_circle"
         android:contentDescription="@string/blocked_numbers_add_cd"
         android:elevation="6dp"

@@ -13,6 +13,7 @@ import android.view.MenuItem
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.TooltipCompat
 import androidx.recyclerview.widget.RecyclerView
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
@@ -74,8 +75,11 @@ class BlockedMessagesController :
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateOptionsMenu(menu, inflater)
         inflater.inflate(R.menu.blocked_messages, menu)
-        menu.findItem(R.id.block)?.actionView?.setOnClickListener {
-            optionsItemIntent.onNext(R.id.block)
+        listOf(R.id.delete, R.id.block).mapNotNull(menu::findItem).forEach { item ->
+            item.actionView?.let { view ->
+                TooltipCompat.setTooltipText(view, item.title)
+                view.setOnClickListener { optionsItemIntent.onNext(item.itemId) }
+            }
         }
         menuReadyIntent.onNext(Unit)
     }
