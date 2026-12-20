@@ -34,28 +34,32 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:summary="@string/about_developer"
-                app:title="@string/about_developer_title" />
+                app:title="@string/about_developer_title"
+                app:widget="@layout/settings_chevron_widget" />
 
             <org.prauga.messages.common.widget.PreferenceView
                 android:id="@+id/source"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:summary="@string/about_source"
-                app:title="@string/about_source_title" />
+                app:title="@string/about_source_title"
+                app:widget="@layout/settings_chevron_widget" />
 
             <org.prauga.messages.common.widget.PreferenceView
                 android:id="@+id/changelog"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:summary="@string/about_changelog"
-                app:title="@string/about_changelog_title" />
+                app:title="@string/about_changelog_title"
+                app:widget="@layout/settings_chevron_widget" />
 
             <org.prauga.messages.common.widget.PreferenceView
                 android:id="@+id/contact"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:summary="@string/about_contact"
-                app:title="@string/about_contact_title" />
+                app:title="@string/about_contact_title"
+                app:widget="@layout/settings_chevron_widget" />
 
         </org.prauga.messages.feature.settings.PreferenceCard>
 
@@ -68,7 +72,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:summary="@string/about_license"
-                app:title="@string/about_license_title" />
+                app:title="@string/about_license_title"
+                app:widget="@layout/settings_chevron_widget" />
 
             <org.prauga.messages.common.widget.PreferenceView
                 android:id="@+id/copyright"

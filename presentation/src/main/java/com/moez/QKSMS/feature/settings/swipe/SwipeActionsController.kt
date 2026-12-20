@@ -6,6 +6,7 @@
 
 package org.prauga.messages.feature.settings.swipe
 
+import android.graphics.Color
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
@@ -24,7 +25,7 @@ import org.prauga.messages.common.QkDialog
 import org.prauga.messages.common.base.QkController
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.extensions.animateLayoutChanges
-import org.prauga.messages.common.util.extensions.resolveThemeColor
+import org.prauga.messages.common.util.extensions.getColorCompat
 import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.feature.settings.bindToolbarDivider
@@ -77,8 +78,14 @@ class SwipeActionsController :
         left.postDelayed({ left.animateLayoutChanges = true }, 100)
 
         Observable.merge(
-                right.clicks().map { SwipeActionsView.Action.RIGHT },
-                left.clicks().map { SwipeActionsView.Action.LEFT },
+                right
+                    .clicks()
+                    .doOnNext { actionsDialog.setTitle(R.string.settings_swipe_actions_right) }
+                    .map { SwipeActionsView.Action.RIGHT },
+                left
+                    .clicks()
+                    .doOnNext { actionsDialog.setTitle(R.string.settings_swipe_actions_left) }
+                    .map { SwipeActionsView.Action.LEFT },
             )
             .autoDispose(scope())
             .subscribe(actionClicks)
@@ -113,8 +120,8 @@ class SwipeActionsController :
         isVisible = icon != 0
         setImageResource(icon)
         if (destructive) {
-            setBackgroundTint(context.resolveThemeColor(R.attr.colorError))
-            setTint(context.resolveThemeColor(R.attr.colorOnError))
+            setBackgroundTint(context.getColorCompat(R.color.inbox_destructive_fill))
+            setTint(Color.WHITE)
         } else {
             val theme = colors.theme()
             setBackgroundTint(theme.theme)

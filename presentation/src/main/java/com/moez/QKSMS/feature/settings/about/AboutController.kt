@@ -23,6 +23,8 @@ class AboutController : QkController<AboutView, Unit, AboutPresenter>(), AboutVi
 
     @Inject override lateinit var presenter: AboutPresenter
 
+    private val staticRows = setOf(R.id.version, R.id.copyright)
+
     private var _binding: AboutControllerBinding? = null
     private val binding
         get() = _binding!!
@@ -50,6 +52,7 @@ class AboutController : QkController<AboutView, Unit, AboutPresenter>(), AboutVi
     override fun preferenceClicks(): Observable<PreferenceView> =
         binding.preferences.descendants
             .filterIsInstance<PreferenceView>()
+            .filter { preference -> preference.id !in staticRows }
             .map { preference -> preference.clicks().map { preference } }
             .toList()
             .let { preferences -> Observable.merge(preferences) }

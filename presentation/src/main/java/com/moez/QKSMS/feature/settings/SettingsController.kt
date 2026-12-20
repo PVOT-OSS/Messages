@@ -176,6 +176,11 @@ class SettingsController :
             R.array.messageLinkHandling_ids,
         )
 
+        nightModeDialog.setTitle(R.string.settings_night_title)
+        sendDelayDialog.setTitle(R.string.settings_delayed_title)
+        mmsSizeDialog.setTitle(R.string.settings_mms_size_title)
+        messageLinkHandlingDialog.setTitle(R.string.settings_mms_weblink_title)
+
         about.summary = context.getString(R.string.settings_version, BuildConfig.VERSION_NAME)
     }
 
