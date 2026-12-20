@@ -11,6 +11,7 @@ import android.animation.ObjectAnimator
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.PointF
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
@@ -73,8 +74,10 @@ import org.prauga.messages.R
 import org.prauga.messages.common.Navigator
 import org.prauga.messages.common.androidxcompat.drawerOpen
 import org.prauga.messages.common.base.QkThemedActivity
+import org.prauga.messages.common.util.arrive
 import org.prauga.messages.common.util.extensions.autoScrollToStart
 import org.prauga.messages.common.util.extensions.dismissKeyboard
+import org.prauga.messages.common.util.extensions.dpToPx
 import org.prauga.messages.common.util.extensions.getColorCompat
 import org.prauga.messages.common.util.extensions.hideKeyboard
 import org.prauga.messages.common.util.extensions.resolveThemeColor
@@ -83,6 +86,9 @@ import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.common.util.extensions.setVisible
 import org.prauga.messages.common.util.extensions.showKeyboard
+import org.prauga.messages.common.util.fadeVisible
+import org.prauga.messages.common.widget.MotionItemAnimator
+import org.prauga.messages.common.widget.MotionPopupWindow
 import org.prauga.messages.common.widget.TextInputDialog
 import org.prauga.messages.databinding.InboxDeletePopoverBinding
 import org.prauga.messages.databinding.InboxFilterMenuBinding
@@ -97,6 +103,9 @@ import org.prauga.messages.feature.conversations.InboxPinsAdapter
 import org.prauga.messages.manager.ChangelogManager
 import org.prauga.messages.model.Conversation
 import org.prauga.messages.repository.SyncRepository
+
+private const val BOTTOM_SLIDE_DP = 20
+private const val VIEW_RISE_DP = 16
 
 class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::inflate), MainView {
 
@@ -360,6 +369,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         }
 
         binding.fastScroller.setupWithRecyclerView(binding.recyclerView)
+        binding.recyclerView.itemAnimator = MotionItemAnimator { 0f }
         binding.recyclerView.addOnScrollListener(
             object : RecyclerView.OnScrollListener() {
                 override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
@@ -467,7 +477,10 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         if (filterChanged) {
             activeFilter = state.activeChip
             unreadOnly = unread
-            if (binding.recyclerView.isLaidOut) binding.recyclerView.scrollToPosition(0)
+            if (binding.recyclerView.isLaidOut) {
+                binding.recyclerView.scrollToPosition(0)
+                binding.recyclerView.arrive(VIEW_RISE_DP.dpToPx(this).toFloat())
+            }
         }
         if ((filterChanged || !filtersAvailable) && conversationsAdapter.selecting) {
             setSelecting(false)
@@ -946,8 +959,8 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         binding.inboxEditLabel.isGone = editing
         binding.inboxEditDone.isVisible = editing
         binding.inboxEdit.contentDescription = getString(R.string.inbox_done).takeIf { editing }
-        binding.cVTopBar3.setVisible(!selection && !search && !pins, View.INVISIBLE)
-        binding.inboxSelectAll.isVisible = selection
+        binding.cVTopBar3.fadeVisible(!selection && !search && !pins, hidden = View.INVISIBLE)
+        binding.inboxSelectAll.fadeVisible(selection)
         setTextIfChanged(
             binding.inboxSelectAllLabel,
             getString(
@@ -980,16 +993,18 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             subtitle?.let { setTextIfChanged(view, it) }
         }
 
-        binding.searchPill.isVisible = defaultSms && !selection && !pins
-        binding.compose.visibility =
-            when {
-                !defaultSms || selection || pins -> View.GONE
-                search -> View.INVISIBLE
-                else -> View.VISIBLE
-            }
-        binding.searchClose.isVisible = defaultSms && search
-        binding.snackbar.root.isVisible =
-            permissionHint != null && defaultSms && !syncing && !selection && !search && !pins
+        val drop = BOTTOM_SLIDE_DP.dpToPx(this).toFloat()
+        binding.searchPill.fadeVisible(defaultSms && !selection && !pins, drop)
+        binding.compose.fadeVisible(
+            defaultSms && !selection && !pins && !search,
+            drop,
+            if (!defaultSms || selection || pins) View.GONE else View.INVISIBLE,
+        )
+        binding.searchClose.fadeVisible(defaultSms && search, drop)
+        binding.snackbar.root.fadeVisible(
+            permissionHint != null && defaultSms && !syncing && !selection && !search && !pins,
+            drop,
+        )
         syncImeBackdrop()
 
         val archived = page is Archived
@@ -1012,7 +1027,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                 binding.inboxSelectionMore,
             )
             .forEach { control ->
-                control.isVisible = selection
+                control.fadeVisible(selection, drop)
                 control.isEnabled = picked
                 control.getChildAt(0)?.alpha = if (picked) 1f else DISABLED_ALPHA
             }
@@ -1310,7 +1325,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         filterMenu?.dismiss()
 
         val content = InboxDeletePopoverBinding.inflate(layoutInflater)
-        val popup = PopupWindow(content.root, 0, ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        val popup = MotionPopupWindow(content.root, 0, ViewGroup.LayoutParams.WRAP_CONTENT, true)
         var deleted = false
         content.inboxDeleteMessage.text =
             resources.getQuantityString(
@@ -1368,6 +1383,8 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             if (!deleted) itemTouchCallback.close()
         }
         filterMenu = popup
+        val from = IntArray(2).also(anchor::getLocationOnScreen)
+        popup.origin = PointF(from[0] + anchor.width / 2f, from[1] + anchor.height / 2f)
         popup.showAtLocation(binding.root, Gravity.TOP or Gravity.LEFT, x, y)
     }
 
@@ -1431,7 +1448,8 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
         val content = InboxFilterMenuBinding.inflate(layoutInflater)
         val rows = content.inboxFilterRows
-        val popup = PopupWindow(content.root, 0, ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        val popup = MotionPopupWindow(content.root, 0, ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        popup.rows = rows
         val items = entries.children.filter { it.isVisible }.toList()
         val hasChecks = items.any { it.isCheckable }
         val shownAt = SystemClock.uptimeMillis()
