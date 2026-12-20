@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-     SPDX-FileCopyrightText: 2020-2026 Paweł Kuna
+     SPDX-FileCopyrightText: 2020 Microsoft Corporation
      SPDX-License-Identifier: MIT
 -->
 
@@ -11,17 +11,14 @@
     android:viewportHeight="48">
 
     <group
-        android:scaleX="1.25"
-        android:scaleY="1.25"
-        android:translateX="9"
-        android:translateY="10">
+        android:scaleX="1.13"
+        android:scaleY="1.13"
+        android:translateX="10.44"
+        android:translateY="10.44">
 
         <path
             android:fillColor="@color/avatar_on"
-            android:pathData="M12 2a5 5 0 1 1 -5 5l.005 -.217a5 5 0 0 1 4.995 -4.783z" />
-        <path
-            android:fillColor="@color/avatar_on"
-            android:pathData="M14 14a5 5 0 0 1 5 5v1a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-1a5 5 0 0 1 5 -5h4z" />
+            android:pathData="M17.75 14C19 14 20 15 20 16.25v.92q-.01.88-.5 1.6Q17.13 22 12 22q-5.15 0-7.49-3.24a2.8 2.8 0 0 1-.5-1.6v-.91C4 15 5 14 6.24 14zM12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10" />
 
     </group>
 </vector>
