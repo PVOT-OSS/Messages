@@ -94,5 +94,5 @@ enum class RowAction(
     MUTE(R.drawable.inbox_alerts_off, R.string.inbox_hide_alerts),
     UNMUTE(R.drawable.inbox_alerts_on, R.string.inbox_show_alerts),
     PIN(R.drawable.inbox_menu_pin, R.string.main_menu_pin),
-    UNPIN(R.drawable.inbox_menu_pin, R.string.main_menu_unpin),
+    UNPIN(R.drawable.inbox_menu_unpin, R.string.main_menu_unpin),
 }

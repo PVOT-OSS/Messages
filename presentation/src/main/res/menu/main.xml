@@ -48,7 +48,7 @@
 
         <item
             android:id="@+id/unpin"
-            android:icon="@drawable/inbox_menu_pin"
+            android:icon="@drawable/inbox_menu_unpin"
             android:title="@string/main_menu_unpin"
             android:visible="false"
             app:showAsAction="ifRoom" />

@@ -13,4 +13,5 @@
     android:paddingTop="4dp"
     android:paddingEnd="16dp"
     android:paddingBottom="4dp"
+    android:textAlignment="viewStart"
     tools:text="@string/inbox_filter_by" />

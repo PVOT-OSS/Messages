@@ -22,17 +22,19 @@
             android:id="@+id/inboxPinAvatar"
             android:layout_width="@dimen/inbox_pin_avatar_size"
             android:layout_height="@dimen/inbox_pin_avatar_size"
-            android:layout_margin="12dp"
+            android:layout_margin="8dp"
             android:importantForAccessibility="no" />
 
         <ImageView
             android:id="@+id/inboxPinUnread"
-            android:layout_width="12dp"
-            android:layout_height="12dp"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
             android:layout_gravity="top|start"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginStart="13dp"
+            android:layout_marginTop="13dp"
+            android:background="@drawable/inbox_pin_ring"
             android:importantForAccessibility="no"
+            android:padding="2dp"
             android:src="@drawable/circle"
             android:visibility="gone"
             tools:tint="@color/tools_theme"
@@ -43,6 +45,8 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:layout_gravity="top|start"
+            android:layout_marginStart="3dp"
+            android:layout_marginTop="3dp"
             android:background="@drawable/inbox_pin_remove"
             android:padding="10dp"
             android:visibility="gone"
@@ -50,21 +54,55 @@
             app:tint="@android:color/white"
             tools:visibility="visible" />
 
+        <ImageView
+            android:id="@+id/inboxPinFailed"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="75dp"
+            android:layout_marginTop="75dp"
+            android:background="@drawable/inbox_pin_ring"
+            android:importantForAccessibility="no"
+            android:padding="1dp"
+            android:src="@drawable/ic_notification_failed"
+            android:visibility="gone"
+            app:tint="?attr/colorError"
+            tools:visibility="visible" />
+
     </FrameLayout>
 
-    <org.prauga.messages.common.widget.QkTextView
-        android:id="@+id/inboxPinName"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="-8dp"
-        android:ellipsize="end"
         android:gravity="center"
-        android:importantForAccessibility="no"
-        android:maxLines="1"
+        android:orientation="horizontal"
         android:paddingStart="4dp"
-        android:paddingEnd="4dp"
-        android:textColor="?android:attr/textColorSecondary"
-        app:textSize="tertiary"
-        tools:text="@tools:sample/first_names" />
+        android:paddingEnd="4dp">
+
+        <ImageView
+            android:id="@+id/inboxPinMuted"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:layout_marginEnd="2dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/inbox_alerts_off"
+            android:visibility="gone"
+            app:tint="?android:attr/textColorTertiary"
+            tools:visibility="visible" />
+
+        <org.prauga.messages.common.widget.QkTextView
+            android:id="@+id/inboxPinName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:textColor="?android:attr/textColorSecondary"
+            app:textSize="tertiary"
+            tools:text="@tools:sample/first_names" />
+
+    </LinearLayout>
 
 </LinearLayout>

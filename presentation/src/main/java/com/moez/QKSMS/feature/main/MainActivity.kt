@@ -10,6 +10,7 @@ import android.Manifest
 import android.animation.ObjectAnimator
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
@@ -32,10 +33,12 @@ import android.widget.ProgressBar
 import android.widget.RadioButton
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.annotation.StringRes
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.app.ActivityCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
@@ -197,6 +200,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
     private var page: MainPage? = null
     private var selected = 0
     private var markRead = false
+    private var markUnread = false
     private var markPinned = true
     private var addContact = false
     private var syncing = false
@@ -204,6 +208,9 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
     private var pinsView = true
     private var editingPins = false
     private var pendingDelete: Pair<Long, View>? = null
+    private var barDeleteAnchor: View? = null
+    private var permissionHint: PermissionHint? = null
+    private var imeVisible = false
     private var topBarTitleEnabled = false
     private var topBarTitleShown = false
     private var topBarDividerShown = false
@@ -214,6 +221,8 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
     private val largeTitle
         get() = largeTitleView && !editingPins
+
+    private val largeTitleAllowed by lazy { resources.getBoolean(R.bool.inbox_large_title) }
 
     private val selectionMode
         get() = defaultSms && (conversationsAdapter.selecting || selected > 0)
@@ -229,11 +238,18 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         viewModel.bindView(this)
         onNewIntentIntent.onNext(intent)
         savedInstanceState?.takeIf { lastNonConfigurationInstance != null }?.let(::restoreSelection)
+        savedInstanceState?.takeIf { lastNonConfigurationInstance == null }?.let(::restoreView)
 
         binding.snackbar.snackbarButton
             .clicks()
             .autoDispose(scope())
             .subscribe(snackbarButtonIntent)
+
+        binding.snackbar.snackbarClose.setOnClickListener {
+            permissionHint?.key?.let(prefs.inboxHintDismissed::set)
+            permissionHint = null
+            syncChrome()
+        }
 
         binding.syncing.setOnInflateListener { _, inflated ->
             inflated.findViewById<ProgressBar>(R.id.syncingProgress)?.let {
@@ -306,6 +322,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
         binding.inboxSelectionDelete.clicks().autoDispose(scope()).subscribe {
             pendingDelete = null
+            barDeleteAnchor = binding.inboxSelectionDelete
             optionsItemIntent.onNext(R.id.delete)
         }
 
@@ -314,7 +331,10 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         conversationsAdapter.onAction = ::onRowAction
         pinsAdapter.onAction = ::onRowAction
         pinsAdapter.onLongPress = ::showPinMenu
-        pinsAdapter.onChanged = ::syncEmptyView
+        pinsAdapter.onChanged = {
+            syncEmptyView()
+            conversationsAdapter.pinsFull = pinsAdapter.count >= InboxPinsAdapter.MAX_PINS
+        }
         inboxAdapter.autoScrollToStart(binding.recyclerView)
         inboxAdapter.registerAdapterDataObserver(
             object : RecyclerView.AdapterDataObserver() {
@@ -340,6 +360,13 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         }
 
         binding.fastScroller.setupWithRecyclerView(binding.recyclerView)
+        binding.recyclerView.addOnScrollListener(
+            object : RecyclerView.OnScrollListener() {
+                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                    if (newState == RecyclerView.SCROLL_STATE_IDLE) snapLargeTitle()
+                }
+            }
+        )
 
         capTextSize(binding.inboxFilterTitle, R.dimen.inbox_top_bar_title_max_size)
         capTextSize(binding.inboxFilterSubtitle, R.dimen.inbox_top_bar_subtitle_max_size)
@@ -390,11 +417,11 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             binding.drawer.rateIcon.setTint(theme.theme)
 
             val primaryTextColor = resolveThemeColor(android.R.attr.textColorPrimary)
-            val secondaryTextColor = resolveThemeColor(android.R.attr.textColorSecondary)
+            val tertiaryTextColor = resolveThemeColor(android.R.attr.textColorTertiary)
             binding.searchIcon.setTint(primaryTextColor)
-            binding.clearSearch.setTint(primaryTextColor)
+            binding.clearSearch.setTint(tertiaryTextColor)
             binding.toolbarSearch.setTextColor(primaryTextColor)
-            binding.toolbarSearch.setHintTextColor(secondaryTextColor)
+            binding.toolbarSearch.setHintTextColor(tertiaryTextColor)
 
             binding.messagesText.setTextColor(primaryTextColor)
             binding.inboxComposeIcon.setTint(primaryTextColor)
@@ -415,6 +442,14 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             conversationsAdapter.selectedConversations.toLongArray(),
         )
         outState.putBoolean(STATE_SELECTING, conversationsAdapter.selecting)
+        outState.putString(STATE_VIEW, activeFilter.name)
+        outState.putBoolean(STATE_UNREAD, unreadOnly)
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        val down = ev.actionMasked == MotionEvent.ACTION_DOWN
+        if (down && itemTouchCallback.hasOpenRow && !overRows(ev)) itemTouchCallback.close()
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun render(state: MainState) {
@@ -438,7 +473,8 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             setSelecting(false)
         }
         largeTitleView =
-            !state.defaultSms || (state.page is Inbox && activeFilter == MessageCategory.ALL)
+            largeTitleAllowed &&
+                (!state.defaultSms || (state.page is Inbox && activeFilter == MessageCategory.ALL))
         pinsView =
             state.defaultSms &&
                 state.page is Inbox &&
@@ -467,6 +503,13 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                 else -> true
             }
 
+        markUnread =
+            when (state.page) {
+                is Inbox -> state.page.markUnread
+                is Archived -> state.page.markUnread
+                else -> true
+            }
+
         selected =
             when (state.page) {
                 is Inbox -> state.page.selected
@@ -474,7 +517,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                 else -> 0
             }
 
-        topBarTitleEnabled = state.defaultSms
+        topBarTitleEnabled = state.defaultSms || !largeTitleAllowed
 
         if (!state.defaultSms) {
             binding.notDefaultSmsView.setVisible(true)
@@ -524,7 +567,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                 conversationsAdapter.updateData(state.page.data)
                 pinsAdapter.updateData(state.page.pins)
                 itemTouchCallback.attachToRecyclerView(binding.recyclerView)
-                binding.inboxEmptyIcon.setImageResource(R.drawable.ic_message_black_24dp)
+                binding.inboxEmptyIcon.setImageResource(R.drawable.inbox_empty_bubble)
                 binding.inboxEmptyTitle.setText(emptyTitle())
                 binding.empty.setText(emptyText())
                 binding.empty.setVisible(true)
@@ -532,7 +575,6 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
             is Searching -> {
                 showBackButton(true)
-                binding.toolbarTitle.text = getString(R.string.title_conversations)
                 if (binding.recyclerView.adapter !== searchAdapter)
                     binding.recyclerView.adapter = searchAdapter
                 searchAdapter.setQuery(state.page.query)
@@ -569,7 +611,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                 conversationsAdapter.updateData(state.page.data)
                 pinsAdapter.updateData(null)
                 itemTouchCallback.attachToRecyclerView(binding.recyclerView)
-                binding.inboxEmptyIcon.setImageResource(R.drawable.ic_message_black_24dp)
+                binding.inboxEmptyIcon.setImageResource(R.drawable.inbox_empty_bubble)
                 binding.inboxEmptyTitle.setText(emptyTitle())
                 binding.empty.setText(emptyText())
                 binding.empty.setVisible(true)
@@ -611,35 +653,18 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
         val hint =
             when {
-                !state.smsPermission ->
-                    Triple(
-                        R.string.main_permission_required,
-                        R.string.main_permission_sms,
-                        R.string.main_permission_allow,
-                    )
-
-                !state.contactPermission ->
-                    Triple(
-                        R.string.main_permission_required,
-                        R.string.main_permission_contacts,
-                        R.string.main_permission_allow,
-                    )
-
-                !state.notificationPermission ->
-                    Triple(
-                        R.string.main_permission_required,
-                        R.string.main_permission_notifications,
-                        R.string.main_permission_allow,
-                    )
-
+                !state.smsPermission -> PermissionHint.SMS
+                !state.contactPermission -> PermissionHint.CONTACTS
+                !state.notificationPermission -> PermissionHint.NOTIFICATIONS
                 else -> null
             }
-        hint?.let { (title, message, button) ->
-            binding.snackbar.snackbarTitle.setText(title)
-            binding.snackbar.snackbarMessage.setText(message)
-            binding.snackbar.snackbarButton.setText(button)
+        permissionHint = hint?.takeIf { it.key == null || it.key != prefs.inboxHintDismissed.get() }
+        permissionHint?.let { shown ->
+            binding.snackbar.snackbarTitle.setText(R.string.main_permission_required)
+            binding.snackbar.snackbarMessage.setText(shown.message)
+            binding.snackbar.snackbarButton.setText(R.string.main_permission_allow)
+            binding.snackbar.snackbarClose.isVisible = shown.key != null
         }
-        binding.snackbar.root.isVisible = hint != null && !syncing
 
         syncChrome()
         syncTopBar()
@@ -716,9 +741,15 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                     conversations == listOf(threadId) && view.isAttachedToWindow && view.isShown
                 }
                 ?.second
+        val bar = barDeleteAnchor?.takeIf { view -> view.isShown && conversations.isNotEmpty() }
         pendingDelete = null
+        barDeleteAnchor = null
         if (anchor != null) {
             showDeletePopover(anchor, conversations)
+            return
+        }
+        if (bar != null) {
+            showDeletePopover(bar, conversations, above = true)
             return
         }
 
@@ -798,6 +829,8 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             binding.navSpacer.updateLayoutParams {
                 height = (bars.bottom - ime.bottom).coerceAtLeast(0)
             }
+            imeVisible = ime.bottom > 0
+            syncImeBackdrop()
             insets
         }
     }
@@ -807,6 +840,15 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         if (ids.isEmpty()) conversationsAdapter.clearSelection()
         else conversationsAdapter.restoreSelection(ids)
         setSelecting(savedInstanceState.getBoolean(STATE_SELECTING))
+    }
+
+    private fun restoreView(savedInstanceState: Bundle) {
+        savedInstanceState
+            .getString(STATE_VIEW)
+            ?.let { name -> MessageCategory.entries.firstOrNull { it.name == name } }
+            ?.takeIf { category -> category != MessageCategory.ALL }
+            ?.let(filterSelectedIntent::onNext)
+        if (savedInstanceState.getBoolean(STATE_UNREAD)) unreadToggledIntent.onNext(Unit)
     }
 
     private fun viewLabel(category: MessageCategory): Int =
@@ -859,6 +901,8 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             pendingDelete = null
             itemTouchCallback.close(animate = false)
             setEditingPins(false)
+        } else {
+            barDeleteAnchor = null
         }
         conversationsAdapter.selecting = selecting
         syncChrome()
@@ -892,19 +936,16 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
         if (selection && binding.toolbarSearch.hasFocus()) dismissKeyboard()
 
+        val editing = pins || selection
         binding.inboxEdit.visibility =
             when {
                 !defaultSms -> View.GONE
-                pins || selection || (filtersAvailable && !search) -> View.VISIBLE
+                editing || (filtersAvailable && !search) -> View.VISIBLE
                 else -> View.INVISIBLE
             }
-        setTextIfChanged(
-            binding.inboxEditLabel,
-            getString(if (selection) R.string.button_cancel else R.string.inbox_edit),
-        )
-        binding.inboxEditLabel.isGone = pins
-        binding.inboxEditDone.isVisible = pins
-        binding.inboxEdit.contentDescription = getString(R.string.inbox_done).takeIf { pins }
+        binding.inboxEditLabel.isGone = editing
+        binding.inboxEditDone.isVisible = editing
+        binding.inboxEdit.contentDescription = getString(R.string.inbox_done).takeIf { editing }
         binding.cVTopBar3.setVisible(!selection && !search && !pins, View.INVISIBLE)
         binding.inboxSelectAll.isVisible = selection
         setTextIfChanged(
@@ -939,14 +980,17 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             subtitle?.let { setTextIfChanged(view, it) }
         }
 
-        binding.searchPill.isVisible = defaultSms && !selection
+        binding.searchPill.isVisible = defaultSms && !selection && !pins
         binding.compose.visibility =
             when {
-                !defaultSms || selection -> View.GONE
+                !defaultSms || selection || pins -> View.GONE
                 search -> View.INVISIBLE
                 else -> View.VISIBLE
             }
         binding.searchClose.isVisible = defaultSms && search
+        binding.snackbar.root.isVisible =
+            permissionHint != null && defaultSms && !syncing && !selection && !search && !pins
+        syncImeBackdrop()
 
         val archived = page is Archived
         binding.inboxSelectionArchive.contentDescription =
@@ -970,13 +1014,38 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             .forEach { control ->
                 control.isVisible = selection
                 control.isEnabled = picked
-                control.alpha = if (picked) 1f else DISABLED_ALPHA
+                control.getChildAt(0)?.alpha = if (picked) 1f else DISABLED_ALPHA
             }
 
         itemTouchCallback.swipeEnabled = defaultSms && !selection && !pins
         pinsAdapter.selecting = selection
         backCallback.isEnabled = defaultSms && (pins || selection || search || filtered)
         tintTopBar()
+    }
+
+    private fun syncImeBackdrop() {
+        binding.inboxImeBackdrop.isVisible = imeVisible && !selectionMode && searchActive
+    }
+
+    private fun overRows(event: MotionEvent): Boolean {
+        val x = event.rawX.toInt()
+        val y = event.rawY.toInt()
+        if (!screenRect(binding.recyclerView).contains(x, y)) return false
+        val controls =
+            listOf(binding.searchPill, binding.compose, binding.searchClose, binding.snackbar.root)
+        return controls.none { control -> control.isShown && screenRect(control).contains(x, y) }
+    }
+
+    private fun screenRect(view: View): Rect {
+        val location = IntArray(2)
+        view.getLocationOnScreen(location)
+        return Rect(location[0], location[1], location[0] + view.width, location[1] + view.height)
+    }
+
+    private fun windowRect(view: View): Rect {
+        val location = IntArray(2)
+        view.getLocationInWindow(location)
+        return Rect(location[0], location[1], location[0] + view.width, location[1] + view.height)
     }
 
     private fun setTextIfChanged(view: TextView, text: CharSequence) {
@@ -989,15 +1058,24 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         val stroke = getColorCompat(R.color.frost_stroke)
         val content = resolveThemeColor(android.R.attr.textColorPrimary)
         val accent = selectionMode || editingPins
+        val fill = ColorUtils.setAlphaComponent(theme.theme, OPAQUE)
+        val onAccent =
+            if (ColorUtils.calculateContrast(Color.WHITE, fill) >= MIN_GLYPH_CONTRAST) Color.WHITE
+            else Color.BLACK
 
+        val menuGlyph = if (defaultSms) R.drawable.ic_filter else R.drawable.inbox_action_more
+        if (binding.menuIcon.tag != menuGlyph) {
+            binding.menuIcon.tag = menuGlyph
+            binding.menuIcon.setImageResource(menuGlyph)
+        }
         binding.cVTopBar3.setCardBackgroundColor(if (filtered) theme.theme else surface)
         binding.cVTopBar3.setStrokeColor(if (filtered) theme.theme else stroke)
-        binding.menuIcon.setTint(if (filtered) theme.textPrimary else content)
+        binding.menuIcon.setTint(if (filtered) onAccent else content)
 
         binding.inboxEdit.setCardBackgroundColor(if (accent) theme.theme else surface)
         binding.inboxEdit.setStrokeColor(if (accent) theme.theme else stroke)
-        binding.inboxEditLabel.setTextColor(if (accent) theme.textPrimary else content)
-        binding.inboxEditDone.setTint(theme.textPrimary)
+        binding.inboxEditLabel.setTextColor(if (accent) onAccent else content)
+        binding.inboxEditDone.setTint(onAccent)
 
         val states =
             listOfNotNull(
@@ -1059,20 +1137,13 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         }
         binding.inboxTitleDivider.isInvisible = !rows
 
-        val layoutManager = list.layoutManager
-        val first = layoutManager?.findViewByPosition(0)
-        val offset =
-            when {
-                !list.isVisible || layoutManager == null || layoutManager.childCount == 0 -> 0
-                first == null -> space
-                else -> (space - layoutManager.getDecoratedTop(first)).coerceIn(0, space)
-            }
+        val offset = largeTitleOffset(space)
         val collapsed = offset >= space
         header.translationY = -offset.toFloat()
         header.alpha = if (collapsed) 0f else 1f
         header.importantForAccessibility = accessibilityOf(!collapsed)
 
-        val showTitle = collapsed && topBarTitleEnabled
+        val showTitle = collapsed && topBarTitleEnabled && page !is Searching
         if (showTitle != topBarTitleShown) {
             topBarTitleShown = showTitle
             fade(binding.inboxTopBarTitle, showTitle)
@@ -1088,6 +1159,28 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
         topBarSynced = true
         return true
+    }
+
+    private fun largeTitleOffset(space: Int): Int {
+        val list = binding.recyclerView
+        val layoutManager = list.layoutManager
+        val first = layoutManager?.findViewByPosition(0)
+        return when {
+            !list.isVisible || layoutManager == null || layoutManager.childCount == 0 -> 0
+            first == null -> space
+            else -> (space - layoutManager.getDecoratedTop(first)).coerceIn(0, space)
+        }
+    }
+
+    private fun snapLargeTitle() {
+        val list = binding.recyclerView
+        if (!largeTitle || list.adapter !== inboxAdapter) return
+        val space = binding.inboxLargeTitle.height
+        if (space == 0 || list.paddingTop != space) return
+        val offset = largeTitleOffset(space)
+        if (offset <= 0 || offset >= space) return
+        val collapse = offset >= space / 2 && list.canScrollVertically(1)
+        list.smoothScrollBy(0, if (collapse) space - offset else -offset)
     }
 
     private fun fitTopBarTitle(): Boolean {
@@ -1185,6 +1278,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             menuGravity(anchor),
             overlap = false,
             destructiveId = pinMenuId(RowAction.DELETE),
+            yOffset = 0,
         ) { itemId ->
             actions
                 .firstOrNull { action -> pinMenuId(action) == itemId }
@@ -1212,7 +1306,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         swipeConversationIntent.onNext(threadId to action)
     }
 
-    private fun showDeletePopover(anchor: View, conversations: List<Long>) {
+    private fun showDeletePopover(anchor: View, conversations: List<Long>, above: Boolean = false) {
         filterMenu?.dismiss()
 
         val content = InboxDeletePopoverBinding.inflate(layoutInflater)
@@ -1231,11 +1325,42 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         }
 
         val margin = resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_margin)
-        content.root.clipToOutline = true
-        popup.width =
+        val gap = resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_offset)
+        val width =
             resources
                 .getDimensionPixelSize(R.dimen.inbox_delete_popover_width)
                 .coerceAtMost(binding.root.width - 2 * margin)
+        content.root.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        val height = content.root.measuredHeight
+
+        val root = windowRect(binding.root)
+        val target = windowRect(anchor)
+        val top = windowRect(binding.inboxTopBar).bottom + gap
+        val stack = windowRect(binding.inboxSnackbarAnchor).bottom - gap
+        val bottom = if (stack - top >= height) stack else windowRect(binding.navSpacer).top - gap
+        val confirm = content.inboxDeleteConfirm
+        val confirmMargin = (confirm.layoutParams as ViewGroup.MarginLayoutParams).topMargin
+        val confirmCentre =
+            content.root.paddingTop +
+                content.inboxDeleteMessage.measuredHeight +
+                confirmMargin +
+                confirm.measuredHeight / 2
+        val wanted = if (above) target.top - gap - height else target.centerY() - confirmCentre
+        val room = bottom - top
+        val y = if (room < height) top else wanted.coerceIn(top, bottom - height)
+
+        val rtl = binding.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val alignLeft = (menuGravity(anchor) == Gravity.START) != rtl
+        val wantedX = if (alignLeft) target.left else target.right - width
+        val minX = root.left + margin
+        val x = wantedX.coerceIn(minX, (root.right - margin - width).coerceAtLeast(minX))
+
+        content.root.clipToOutline = true
+        popup.width = width
+        popup.height = if (room in 1 until height) room else height
         popup.elevation = resources.getDimension(R.dimen.inbox_filter_menu_elevation)
         popup.isOutsideTouchable = true
         popup.setOnDismissListener {
@@ -1243,12 +1368,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             if (!deleted) itemTouchCallback.close()
         }
         filterMenu = popup
-        popup.showAsDropDown(
-            anchor,
-            0,
-            resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_offset),
-            menuGravity(anchor),
-        )
+        popup.showAtLocation(binding.root, Gravity.TOP or Gravity.LEFT, x, y)
     }
 
     private fun showSelectionMenu() {
@@ -1258,12 +1378,14 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
         val picked = selected
         val barRead = readAction()
+        val pinRoom = pinsAdapter.count + picked <= InboxPinsAdapter.MAX_PINS
         entries.setGroupVisible(R.id.inbox_selection_bar_group, false)
         entries.findItem(R.id.add)?.isVisible = addContact && picked != 0
-        entries.findItem(R.id.pin)?.isVisible = markPinned && picked != 0
+        entries.findItem(R.id.pin)?.isVisible = markPinned && picked != 0 && pinRoom
         entries.findItem(R.id.unpin)?.isVisible = !markPinned && picked != 0
-        entries.findItem(R.id.read)?.isVisible = picked > 1 && barRead != R.id.read
-        entries.findItem(R.id.unread)?.isVisible = picked > 1 && barRead != R.id.unread
+        entries.findItem(R.id.read)?.isVisible = picked > 1 && barRead != R.id.read && markRead
+        entries.findItem(R.id.unread)?.isVisible =
+            picked > 1 && barRead != R.id.unread && markUnread
         entries.findItem(R.id.block)?.isVisible = picked != 0
         entries.findItem(R.id.rename)?.isVisible = picked == 1
 
@@ -1299,6 +1421,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         gravity: Int,
         overlap: Boolean,
         destructiveId: Int = View.NO_ID,
+        yOffset: Int? = null,
         onClick: (Int) -> Unit,
     ) {
         filterMenu?.dismiss()
@@ -1369,19 +1492,22 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             unspecified,
         )
 
-        val yOffset =
-            if (overlap) 0 else -resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_offset)
-        val reach = if (overlap) -anchor.height else yOffset
+        val gap = resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_offset)
+        val offset = yOffset ?: if (overlap) 0 else -gap
         content.root.clipToOutline = true
         PopupWindowCompat.setOverlapAnchor(popup, overlap)
         popup.width = width
         popup.height =
-            min(content.root.measuredHeight, popup.getMaxAvailableHeight(anchor, reach) - margin)
+            min(content.root.measuredHeight, popup.getMaxAvailableHeight(anchor, offset) - margin)
         popup.elevation = resources.getDimension(R.dimen.inbox_filter_menu_elevation)
         popup.isOutsideTouchable = true
-        popup.setOnDismissListener { filterMenu = null }
+        popup.setOnDismissListener {
+            filterMenu = null
+            anchor.alpha = 1f
+        }
         filterMenu = popup
-        popup.showAsDropDown(anchor, 0, yOffset, gravity)
+        if (overlap) anchor.alpha = 0f
+        popup.showAsDropDown(anchor, 0, offset, gravity)
     }
 
     private fun describeChecked(row: View, item: MenuItem) {
@@ -1459,10 +1585,20 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         }
     }
 
+    private enum class PermissionHint(@StringRes val message: Int, val key: String?) {
+        SMS(R.string.main_permission_sms, null),
+        CONTACTS(R.string.main_permission_contacts, "contacts"),
+        NOTIFICATIONS(R.string.main_permission_notifications, "notifications"),
+    }
+
     private companion object {
         const val STATE_SELECTION = "inbox_selection"
         const val STATE_SELECTING = "inbox_selecting"
+        const val STATE_VIEW = "inbox_view"
+        const val STATE_UNREAD = "inbox_unread"
         const val DISABLED_ALPHA = 0.38f
+        const val OPAQUE = 0xFF
+        const val MIN_GLYPH_CONTRAST = 3.0
         const val ARCHIVE_SNACKBAR_DURATION = 8000
         const val QUERY_PREVIEW_LENGTH = 40
         const val PIN_MENU_ACTIONS = 1

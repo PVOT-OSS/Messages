@@ -98,6 +98,9 @@ constructor(
     private fun pinsShown(category: MessageCategory, filter: ConversationFilterType) =
         category == MessageCategory.ALL && filter == ALL
 
+    private fun savableNumber(address: String): Boolean =
+        address.any(Char::isDigit) && address.none(Char::isLetter) && '@' !in address
+
     private fun conversationData(category: MessageCategory, filter: ConversationFilterType) =
         conversationRepo.getConversations(
             prefs.unreadAtTop.get(),
@@ -559,7 +562,9 @@ constructor(
 
         view.conversationsSelectedIntent
             .withLatestFrom(state) { selection, state ->
-                val conversations = selection.mapNotNull(conversationRepo::getConversation)
+                val conversations =
+                    if (selection.isEmpty()) emptyList()
+                    else conversationRepo.getConversations(*selection.toLongArray()).toList()
                 val add =
                     conversations
                         .firstOrNull()
@@ -567,14 +572,11 @@ constructor(
                         ?.takeIf { conversation -> conversation.recipients.size == 1 }
                         ?.recipients
                         ?.first()
-                        ?.takeIf { recipient -> recipient.contact == null } != null
+                        ?.takeIf { recipient -> recipient.contact == null }
+                        ?.takeIf { recipient -> savableNumber(recipient.address) } != null
                 val pin = conversations.sumBy { if (it.pinned) -1 else 1 } >= 0
-                val read =
-                    when (conversations.size) {
-                        0 -> false
-                        1 -> conversations[0].unread
-                        else -> true
-                    }
+                val read = conversations.any { conversation -> conversation.unread }
+                val unread = conversations.any { conversation -> !conversation.unread }
                 val selected = selection.size
 
                 when (state.page) {
@@ -584,6 +586,7 @@ constructor(
                                 addContact = add,
                                 markPinned = pin,
                                 markRead = read,
+                                markUnread = unread,
                                 selected = selected,
                             )
                         newState { copy(page = page) }
@@ -595,6 +598,7 @@ constructor(
                                 addContact = add,
                                 markPinned = pin,
                                 markRead = read,
+                                markUnread = unread,
                                 selected = selected,
                             )
                         newState { copy(page = page) }

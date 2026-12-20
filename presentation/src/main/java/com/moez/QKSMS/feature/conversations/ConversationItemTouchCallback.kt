@@ -8,11 +8,15 @@ package org.prauga.messages.feature.conversations
 
 import android.content.Context
 import android.graphics.Rect
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
+import androidx.core.view.children
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
@@ -36,6 +40,9 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
             }
         }
 
+    val hasOpenRow: Boolean
+        get() = open?.let { row -> isOpen(row) } == true
+
     private val config = ViewConfiguration.get(context)
     private val touchSlop = config.scaledTouchSlop
     private val flingVelocity = config.scaledMinimumFlingVelocity * FLING_SCALE
@@ -49,6 +56,7 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
     private var open: ConversationListItemBinding? = null
     private var dragging = false
     private var swallowTap = false
+    private var armed = false
     private var downX = 0f
     private var downY = 0f
     private var startX = 0f
@@ -93,6 +101,7 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
                 downY = e.y
                 dragging = false
                 swallowTap = false
+                armed = false
                 val touched = rowAt(rv, e.x, e.y)
                 val opened = open?.takeIf { row -> isOpen(row) }
                 candidate =
@@ -107,7 +116,7 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
                         else -> {
                             swallowTap = true
                             close()
-                            null
+                            touched?.takeIf { row -> row.canSwipe() }
                         }
                     }
             }
@@ -150,7 +159,20 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
         val row = candidate ?: return
         velocity?.addMovement(e)
         when (e.actionMasked) {
-            MotionEvent.ACTION_MOVE -> row.showSwipe(clamp(row, startX + e.x - downX))
+            MotionEvent.ACTION_MOVE -> {
+                val translation = clamp(row, startX + e.x - downX)
+                val fullSwipe = row.fullSwipe(translation)
+                if (fullSwipe != armed) {
+                    armed = fullSwipe
+                    rv.performHapticFeedback(feedback(fullSwipe))
+                    row.innerEnd(translation)
+                        ?.animate()
+                        ?.alpha(if (fullSwipe) 0f else 1f)
+                        ?.setDuration(ARM_FADE_DURATION)
+                        ?.start()
+                }
+                row.showSwipe(translation, armed)
+            }
 
             MotionEvent.ACTION_UP -> {
                 val speed =
@@ -159,12 +181,12 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
                         xVelocity
                     } ?: 0f
                 endGesture()
-                release(row, speed)
+                release(row, speed, commit = true)
             }
 
             MotionEvent.ACTION_CANCEL -> {
                 endGesture()
-                release(row, 0f)
+                release(row, 0f, commit = false)
             }
         }
     }
@@ -190,13 +212,18 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
         dragging = false
         candidate = null
         swallowTap = false
+        armed = false
         velocity?.recycle()
         velocity = null
     }
 
-    private fun release(row: ConversationListItemBinding, speed: Float) {
+    private fun release(row: ConversationListItemBinding, speed: Float, commit: Boolean) {
+        val current = row.inboxRowContent.translationX
+        row.restButtons()
+        row.showSwipe(current)
+
         val sign = row.direction()
-        val offset = row.inboxRowContent.translationX * sign
+        val offset = current * sign
         if (offset == 0f) {
             settle(row, 0f)
             return
@@ -205,16 +232,15 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
         val end = offset < 0f
         val reveal = (if (end) row.inboxSwipeEnd else row.inboxSwipeStart).width + gap
         val target = (if (end) -reveal else reveal) * sign
-        val outermost =
-            if (end) row.outermostEnd() else row.inboxSwipeStartButton.takeIf { it.isVisible }
+        val outermost = row.outermost(end)
 
         when {
-            outermost != null && abs(offset) >= row.root.width * FULL_SWIPE -> {
+            commit && outermost != null && row.fullSwipe(current) -> {
                 settle(row, target)
                 outermost.performClick()
             }
 
-            abs(speed) > flingVelocity -> {
+            commit && abs(speed) > flingVelocity -> {
                 val opening = (speed * sign < 0f) == end
                 settle(row, if (opening) target else 0f)
             }
@@ -276,6 +302,14 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
         return bounds.contains(x.toInt(), y.toInt())
     }
 
+    private fun feedback(fullSwipe: Boolean): Int =
+        when {
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+                HapticFeedbackConstants.CONTEXT_CLICK
+            fullSwipe -> HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE
+            else -> HapticFeedbackConstants.GESTURE_THRESHOLD_DEACTIVATE
+        }
+
     private fun ConversationListItemBinding.canSwipe(): Boolean = hasStart() || hasEnd()
 
     private fun ConversationListItemBinding.canSwipe(dx: Float): Boolean =
@@ -286,21 +320,32 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
     private fun ConversationListItemBinding.hasEnd(): Boolean =
         inboxSwipeAlerts.isVisible || inboxSwipeAction.isVisible
 
-    private fun ConversationListItemBinding.outermostEnd(): View? =
-        inboxSwipeAction.takeIf { it.isVisible } ?: inboxSwipeAlerts.takeIf { it.isVisible }
+    private fun ConversationListItemBinding.fullSwipe(translation: Float): Boolean {
+        val offset = translation * direction()
+        if (offset == 0f) return false
+        return outermost(offset < 0f) != null && abs(offset) >= root.width * FULL_SWIPE
+    }
+
+    private fun ConversationListItemBinding.innerEnd(translation: Float): View? =
+        inboxSwipeAlerts.takeIf { alerts ->
+            translation * direction() < 0f && alerts.isVisible && inboxSwipeAction.isVisible
+        }
 
     private companion object {
         const val FULL_SWIPE = 0.6f
         const val FLING_SCALE = 4
         const val SETTLE_DURATION = 200L
+        const val ARM_FADE_DURATION = 150L
         const val VELOCITY_UNITS = 1000
     }
 }
 
+private const val MIN_BUTTON_SCALE = 0.6f
+
 internal fun ConversationListItemBinding.direction(): Float =
     if (root.layoutDirection == View.LAYOUT_DIRECTION_RTL) -1f else 1f
 
-internal fun ConversationListItemBinding.showSwipe(translation: Float) {
+internal fun ConversationListItemBinding.showSwipe(translation: Float, armed: Boolean = false) {
     val content = inboxRowContent
     content.translationX = translation
     val moved = translation != 0f
@@ -312,9 +357,52 @@ internal fun ConversationListItemBinding.showSwipe(translation: Float) {
         divider.isInvisible = moved
     }
 
-    val offset = translation * direction()
+    val sign = direction()
+    val offset = translation * sign
     inboxSwipeStart.isInvisible = offset <= 0f
     inboxSwipeEnd.isInvisible = offset >= 0f
-    val group = if (offset > 0f) inboxSwipeStart else inboxSwipeEnd
-    if (moved && group.width > 0) group.alpha = (abs(offset) / group.width).coerceAtMost(1f)
+    if (!moved) {
+        restButtons()
+        return
+    }
+
+    val end = offset < 0f
+    val group = if (end) inboxSwipeEnd else inboxSwipeStart
+    if (group.width == 0) return
+    val gap = root.resources.getDimension(R.dimen.inbox_swipe_gap)
+    val shown = abs(offset)
+    val reveal = group.width + gap
+    val edge = if (end) sign else -sign
+    val ratio = (shown / reveal).coerceAtMost(1f)
+    val scale = ratio.coerceAtLeast(MIN_BUTTON_SCALE)
+    group.translationX = (reveal - shown).coerceAtLeast(0f) * edge
+    group.alpha = ratio
+    group.children.forEach { button ->
+        button.scaleX = scale
+        button.scaleY = scale
+    }
+
+    val outer = outermost(end) ?: return
+    val reach = if (edge > 0f) group.width - outer.left else outer.right
+    outer.translationX = if (armed) -(shown - gap - reach).coerceAtLeast(0f) * edge else 0f
+}
+
+private fun ConversationListItemBinding.outermost(end: Boolean): View? =
+    if (end) {
+        inboxSwipeAction.takeIf { it.isVisible } ?: inboxSwipeAlerts.takeIf { it.isVisible }
+    } else {
+        inboxSwipeStartButton.takeIf { it.isVisible }
+    }
+
+private fun ConversationListItemBinding.restButtons() {
+    listOf<ViewGroup>(inboxSwipeStart, inboxSwipeEnd).forEach { group ->
+        group.translationX = 0f
+        group.children.forEach { button ->
+            button.animate().cancel()
+            button.alpha = 1f
+            button.translationX = 0f
+            button.scaleX = 1f
+            button.scaleY = 1f
+        }
+    }
 }

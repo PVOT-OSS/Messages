@@ -48,6 +48,7 @@
         android:maxLines="2"
         android:paddingTop="8dp"
         android:paddingBottom="8dp"
+        android:textAlignment="viewStart"
         tools:text="@string/backup_title" />
 
 </LinearLayout>

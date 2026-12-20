@@ -8,6 +8,7 @@ package org.prauga.messages.feature.conversations
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.View
@@ -31,13 +32,21 @@ import org.prauga.messages.common.base.QkBindingViewHolder
 import org.prauga.messages.common.base.QkRealmAdapter
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.DateFormatter
+import org.prauga.messages.common.util.extensions.getColorCompat
 import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.databinding.ConversationListItemBinding
+import org.prauga.messages.extensions.isAudio
+import org.prauga.messages.extensions.isImage
+import org.prauga.messages.extensions.isSmil
+import org.prauga.messages.extensions.isText
+import org.prauga.messages.extensions.isVCard
+import org.prauga.messages.extensions.isVideo
 import org.prauga.messages.feature.main.RowAction
 import org.prauga.messages.model.Conversation
 import org.prauga.messages.model.Message
+import org.prauga.messages.model.MmsPart
 import org.prauga.messages.repository.ScheduledMessageRepository
 import org.prauga.messages.util.Preferences
 
@@ -82,6 +91,13 @@ constructor(
             if (field == value) return
             field = value
             notifyItemRangeChanged(0, itemCount)
+        }
+
+    var pinsFull = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (editingPins) notifyItemRangeChanged(0, itemCount, ROW_ACTIONS)
         }
 
     val selectedConversations: List<Long>
@@ -144,6 +160,7 @@ constructor(
         )
 
         binding.root.setOnClickListener {
+            if (editingPins) return@setOnClickListener
             val conversation = getItem(holder.bindingAdapterPosition) ?: return@setOnClickListener
             when (toggleSelection(conversation.id, selecting)) {
                 true -> binding.root.isActivated = isSelected(conversation.id)
@@ -195,7 +212,8 @@ constructor(
         binding.selectCheck.isVisible = showChecks
         binding.openChat.isVisible = !showChecks && !editingPins
         binding.date.isVisible = !editingPins
-        binding.inboxPinButton.isVisible = editingPins
+        binding.root.isClickable = !editingPins
+        binding.root.isLongClickable = !editingPins
         binding.unread.setTint(colors.theme().theme)
 
         binding.avatars.recipients = conversation.recipients
@@ -219,29 +237,29 @@ constructor(
             if (conversation.draft.isNotEmpty()) Typeface.ITALIC else Typeface.NORMAL,
         )
 
-        val muted = !prefs.notifications(conversation.id).get()
         binding.failed.isVisible = lastMessage?.isFailedMessage() == true
         binding.scheduled.isVisible = conversation.id in scheduledConversations
         binding.pinned.isVisible = conversation.pinned
-        binding.inboxMuted.isVisible = muted
-
-        val swipes = !showChecks && !editingPins
-        val start = action(swipeStart, conversation).takeIf { swipes }
-        val alerts = (if (muted) RowAction.UNMUTE else RowAction.MUTE).takeIf { swipes }
-        val end = action(swipeEnd, conversation).takeIf { swipes }
-        bindButton(binding.inboxSwipeStartButton, start)
-        bindButton(binding.inboxSwipeAlerts, alerts)
-        bindButton(binding.inboxSwipeAction, end)
-        describeActions(
-            binding.root,
-            conversation.id,
-            if (editingPins) listOf(RowAction.PIN) else listOfNotNull(start, alerts, end),
-        )
+        bindActions(binding, conversation)
 
         ViewCompat.setStateDescription(
             holder.containerView,
             context.getString(R.string.main_filter_unread).takeIf { conversation.unread },
         )
+    }
+
+    override fun onBindViewHolder(
+        holder: QkBindingViewHolder<ConversationListItemBinding>,
+        position: Int,
+        payloads: MutableList<Any>,
+    ) {
+        val conversation = getItem(position)
+        val actionsOnly = payloads.isNotEmpty() && payloads.all { it == ROW_ACTIONS }
+        if (conversation == null || !conversation.isValid || !actionsOnly) {
+            super.onBindViewHolder(holder, position, payloads)
+            return
+        }
+        bindActions(holder.binding, conversation)
     }
 
     override fun getItemId(position: Int): Long {
@@ -328,6 +346,29 @@ constructor(
             else -> null
         }
 
+    private fun bindActions(binding: ConversationListItemBinding, conversation: Conversation) {
+        val muted = !prefs.notifications(conversation.id).get()
+        binding.inboxMuted.isVisible = muted
+        binding.inboxPinButton.isVisible = editingPins && !pinsFull
+
+        val swipes = !showChecks && !editingPins
+        val start = action(swipeStart, conversation).takeIf { swipes }
+        val alerts = (if (muted) RowAction.UNMUTE else RowAction.MUTE).takeIf { swipes }
+        val end = action(swipeEnd, conversation).takeIf { swipes }
+        bindButton(binding.inboxSwipeStartButton, start)
+        bindButton(binding.inboxSwipeAlerts, alerts)
+        bindButton(binding.inboxSwipeAction, end)
+        describeActions(
+            binding.root,
+            conversation.id,
+            when {
+                !editingPins -> listOfNotNull(start, alerts, end)
+                pinsFull -> emptyList()
+                else -> listOf(RowAction.PIN)
+            },
+        )
+    }
+
     private fun dialable(conversation: Conversation): Boolean {
         val address = conversation.recipients.singleOrNull()?.address?.trim() ?: return false
         return address.isNotEmpty() && address.none { char -> char.isLetter() } && '@' !in address
@@ -343,8 +384,8 @@ constructor(
         button.setImageResource(action.icon)
         button.contentDescription = context.getString(action.label)
         if (action.destructive) {
-            button.setBackgroundTint(viewContext.resolveThemeColor(R.attr.colorError))
-            button.setTint(viewContext.resolveThemeColor(R.attr.colorOnError))
+            button.setBackgroundTint(viewContext.getColorCompat(R.color.inbox_destructive_fill))
+            button.setTint(Color.WHITE)
         } else {
             button.setBackgroundTint(theme.theme)
             button.setTint(theme.textPrimary)
@@ -381,17 +422,39 @@ constructor(
             ?.takeIf { id -> id.isNotEmpty() && id.all { char -> char.isDigit() } }
             ?.toLongOrNull()
 
-    private fun mmsSummary(message: Message): String? =
-        (listOf(message.getCleansedSubject()) + message.parts.mapNotNull { it.getSummary() })
-            .map { part -> part.replace(WHITESPACE, " ").trim() }
-            .filter { part -> part.isNotEmpty() }
+    private fun mmsSummary(message: Message): String? {
+        val photos = message.parts.count { part -> part.isImage() }
+        val videos = message.parts.count { part -> part.isVideo() }
+        val labels = message.parts.mapNotNull { part -> partLabel(part, photos, videos) }
+        return (listOf(message.getCleansedSubject()) + labels)
+            .map { label -> label.replace(WHITESPACE, " ").trim() }
+            .filter { label -> label.isNotEmpty() }
+            .distinct()
             .joinToString(" · ")
             .takeIf { summary -> summary.isNotEmpty() }
+    }
+
+    private fun partLabel(part: MmsPart, photos: Int, videos: Int): String? =
+        when {
+            part.isSmil() -> null
+            part.isText() -> part.text
+            part.isImage() ->
+                context.resources.getQuantityString(R.plurals.inbox_preview_photos, photos, photos)
+            part.isVideo() ->
+                context.resources.getQuantityString(R.plurals.inbox_preview_videos, videos, videos)
+            part.isAudio() -> context.getString(R.string.inbox_preview_audio)
+            part.isVCard() || part.type.equals(VCARD_TYPE, ignoreCase = true) ->
+                context.getString(R.string.compose_vcard_label)
+            else ->
+                part.name?.substringAfterLast('/')?.takeIf { name -> name.isNotBlank() }
+                    ?: context.getString(R.string.compose_message_attachment)
+        }
 
     private companion object {
         val WHITESPACE = Regex("\\s+")
         const val ROW_ACTIONS = "row_actions"
         const val ALERTS_KEY = "notifications"
         const val ALERTS_THREAD_PREFIX = "notifications_"
+        const val VCARD_TYPE = "text/vcard"
     }
 }

@@ -4,9 +4,19 @@
      SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="oval">
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <solid android:color="@color/inbox_pin_button" />
+    <item
+        android:width="32dp"
+        android:height="32dp"
+        android:gravity="center">
 
-</shape>
+        <shape android:shape="oval">
+
+            <solid android:color="@color/inbox_pin_button" />
+
+        </shape>
+
+    </item>
+
+</layer-list>
