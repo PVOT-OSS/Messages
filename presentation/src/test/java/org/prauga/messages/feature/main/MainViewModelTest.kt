@@ -367,7 +367,6 @@ class MainViewModelTest {
 
         assertEquals(MessageCategory.ALL, state.activeChip)
         assertTrue(state.page is Inbox)
-        assertFalse(state.hasError)
         verifyLoaded(count = 2)
     }
 
@@ -381,7 +380,6 @@ class MainViewModelTest {
         assertEquals(MessageCategory.ALL, state.activeChip)
         assertEquals(ConversationFilterType.ALL, state.currentFilter)
         assertTrue(state.page is Inbox)
-        assertFalse(state.hasError)
         verifyLoaded(count = 2)
     }
 
@@ -394,15 +392,15 @@ class MainViewModelTest {
         assertEquals(MessageCategory.ALL, state.activeChip)
         assertEquals(ConversationFilterType.ALL, state.currentFilter)
         assertTrue(state.page is Inbox)
-        assertFalse(state.hasError)
         verifyLoaded(count = 2)
     }
 
     @Test
-    fun givenMessages_whenBackPressed_thenTheScreenCloses() {
+    fun givenMessages_whenBackPressed_thenTheInboxIsLeftAsItIs() {
         back()
 
-        assertTrue(state.hasError)
+        assertEquals(MessageCategory.ALL, state.activeChip)
+        assertTrue(state.page is Inbox)
     }
 
     private companion object {

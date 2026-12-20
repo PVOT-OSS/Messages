@@ -14,7 +14,6 @@ import android.view.MenuItem
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
-import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.Toolbar
 import androidx.viewbinding.ViewBinding
 import io.reactivex.subjects.BehaviorSubject
@@ -30,20 +29,9 @@ abstract class QkActivity<Vb : ViewBinding>(inflate: (LayoutInflater) -> Vb) :
 
     protected val menu: Subject<Menu> = BehaviorSubject.create()
 
-    private val legacyBack =
-        object : OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() {
-                isEnabled = false
-                onBackPressed()
-                isEnabled = true
-            }
-        }
-
     @SuppressLint("InlinedApi")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        legacyBack.isEnabled = overridesOnBackPressed()
-        onBackPressedDispatcher.addCallback(this, legacyBack)
         onNewIntent(intent)
         disableScreenshots(prefs.disableScreenshots.get())
     }
@@ -119,7 +107,4 @@ abstract class QkActivity<Vb : ViewBinding>(inflate: (LayoutInflater) -> Vb) :
     protected fun findToolbar(): Toolbar? = findViewById(R.id.toolbar)
 
     protected fun findToolbarTitle(): TextView? = findViewById(R.id.toolbarTitle)
-
-    private fun overridesOnBackPressed(): Boolean =
-        QkActivity::class.java.isAssignableFrom(javaClass.getMethod("onBackPressed").declaringClass)
 }
