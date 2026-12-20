@@ -119,6 +119,7 @@ import org.prauga.messages.common.util.stagger
 import org.prauga.messages.common.widget.MicInputCloudView
 import org.prauga.messages.common.widget.MotionItemAnimator
 import org.prauga.messages.common.widget.MotionPopupWindow
+import org.prauga.messages.common.widget.isBusinessSender
 import org.prauga.messages.databinding.ComposeActivityBinding
 import org.prauga.messages.databinding.ReactionSheetBinding
 import org.prauga.messages.databinding.ThreadMenuBinding
@@ -1332,7 +1333,15 @@ class ComposeActivity :
         stage.setOnClickListener { popup.dismiss() }
         sheet.root.setOnClickListener { popup.dismiss() }
 
-        sheet.reactionRow.isVisible = payload.canReact && canReplyHere
+        val business =
+            messageAdapter.data
+                ?.first
+                ?.takeIf { it.isValid }
+                ?.recipients
+                ?.any { recipient ->
+                    isBusinessSender(recipient.address, recipient.contact != null)
+                } ?: false
+        sheet.reactionRow.isVisible = payload.canReact && canReplyHere && !business
         listOf(
                 sheet.reactionLove to "❤️",
                 sheet.reactionLike to "👍",
