@@ -6,12 +6,14 @@
 
 package org.prauga.messages.feature.conversationinfo
 
+import android.app.Dialog
 import android.os.Bundle
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.SimpleItemAnimator
 import com.bluelinelabs.conductor.RouterTransaction
 import com.uber.autodispose.android.lifecycle.scope
 import com.uber.autodispose.autoDispose
@@ -29,9 +31,11 @@ import org.prauga.messages.common.util.extensions.scrapViews
 import org.prauga.messages.common.widget.TextInputDialog
 import org.prauga.messages.feature.blocking.BlockingDialog
 import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoHeader
+import org.prauga.messages.feature.conversationinfo.ConversationInfoItem.ConversationInfoSettings
 import org.prauga.messages.feature.conversationinfo.injection.ConversationInfoModule
 import org.prauga.messages.feature.themepicker.ThemePickerController
 import org.prauga.messages.injection.appComponent
+import org.prauga.messages.util.Preferences
 
 class ConversationInfoController(bundle: Bundle) :
     QkController<ConversationInfoView, ConversationInfoState, ConversationInfoPresenter>(),
@@ -39,6 +43,12 @@ class ConversationInfoController(bundle: Bundle) :
 
     companion object {
         private const val THREAD_ID = "threadId"
+        private const val SHOWN_DIALOG = "shownDialog"
+        private const val NAME_DRAFT = "nameDraft"
+        private const val NAME_PLACEHOLDER = "namePlaceholder"
+        private const val DIALOG_NAME = "name"
+        private const val DIALOG_DELETE = "delete"
+        private const val DIALOG_BLOCK = "block"
     }
 
     constructor(threadId: Long) : this(Bundle().apply { putLong(THREAD_ID, threadId) })
@@ -50,8 +60,14 @@ class ConversationInfoController(bundle: Bundle) :
     @Inject lateinit var blockingDialog: BlockingDialog
     @Inject lateinit var navigator: Navigator
     @Inject lateinit var adapter: ConversationInfoAdapter
+    @Inject lateinit var prefs: Preferences
 
     private lateinit var recyclerView: RecyclerView
+
+    private var dialog: Dialog? = null
+    private var shownDialog: String? = null
+    private var nameDraft: String? = null
+    private var namePlaceholder: String? = null
 
     private val nameChangeSubject: Subject<String> = PublishSubject.create()
     private val confirmDeleteSubject: Subject<Unit> = PublishSubject.create()
@@ -81,6 +97,7 @@ class ConversationInfoController(bundle: Bundle) :
         recyclerView = view.findViewById(R.id.recyclerView)
 
         recyclerView.adapter = adapter
+        (recyclerView.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
         recyclerView.addItemDecoration(GridSpacingItemDecoration(adapter, context, columns))
         recyclerView.layoutManager =
             GridLayoutManager(context, columns).apply {
@@ -122,6 +139,34 @@ class ConversationInfoController(bundle: Bundle) :
         adapter.data = state.data
         syncTopBarTitle()
         syncTopBar()
+
+        if (dialog == null && state.data.isNotEmpty()) {
+            restoreDialog()
+        }
+    }
+
+    override fun onDestroyView(view: View) {
+        dialog?.let { shown ->
+            nameDraft = (shown as? TextInputDialog)?.text ?: nameDraft
+            shown.setOnDismissListener(null)
+            shown.dismiss()
+        }
+        dialog = null
+        super.onDestroyView(view)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(SHOWN_DIALOG, shownDialog)
+        outState.putString(NAME_DRAFT, (dialog as? TextInputDialog)?.text ?: nameDraft)
+        outState.putString(NAME_PLACEHOLDER, namePlaceholder)
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        shownDialog = savedInstanceState.getString(SHOWN_DIALOG)
+        nameDraft = savedInstanceState.getString(NAME_DRAFT)
+        namePlaceholder = savedInstanceState.getString(NAME_PLACEHOLDER)
     }
 
     override fun recipientClicks(): Observable<Long> = adapter.recipientClicks
@@ -135,6 +180,8 @@ class ConversationInfoController(bundle: Bundle) :
     override fun nameClicks(): Observable<*> = adapter.nameClicks
 
     override fun nameChanges(): Observable<String> = nameChangeSubject
+
+    override fun hideAlertsClicks(): Observable<*> = adapter.hideAlertsClicks
 
     override fun notificationClicks(): Observable<*> = adapter.notificationClicks
 
@@ -150,11 +197,16 @@ class ConversationInfoController(bundle: Bundle) :
 
     override fun mediaClicks(): Observable<Long> = adapter.mediaClicks
 
-    override fun showNameDialog(name: String) {
+    override fun showNameDialog(name: String, placeholder: String) {
         val activity = activity ?: return
-        val hint = activity.getString(R.string.info_name)
-        val title = activity.getString(R.string.main_menu_rename_conversation)
-        TextInputDialog(activity, title, hint, nameChangeSubject::onNext).setText(name).show()
+        if (dialog != null) return
+
+        val title = activity.getString(R.string.info_name)
+        namePlaceholder = placeholder
+        TextInputDialog(activity, title, placeholder, nameChangeSubject::onNext)
+            .setText(name)
+            .also { input -> track(input, DIALOG_NAME) }
+            .show()
     }
 
     override fun showThemePicker(recipientId: Long) {
@@ -176,13 +228,43 @@ class ConversationInfoController(bundle: Bundle) :
             return
         }
 
+        showBlockConfirmation(activity, conversations)
+    }
+
+    private fun showBlockConfirmation(activity: ComponentActivity, conversations: List<Long>) {
+        if (dialog != null) return
+
+        val members = (adapter.data.firstOrNull() as? ConversationInfoHeader)?.recipients.orEmpty()
+        val title =
+            when {
+                members.size > 1 ->
+                    activity.resources.getQuantityString(
+                        R.plurals.info_block_members_title,
+                        members.size,
+                        members.size,
+                    )
+                else -> activity.getString(R.string.blocking_block_title)
+            }
+        val message =
+            when {
+                members.size > 1 ->
+                    activity.getString(
+                        R.string.info_block_members_message,
+                        members.joinToString { recipient -> recipient.getInfoDisplayName() },
+                    )
+                prefs.drop.get() -> activity.getString(R.string.info_block_drop_message)
+                else -> activity.getString(R.string.info_block_message)
+            }
+
         AlertDialog.Builder(activity, R.style.AppThemeDialog_Destructive)
-            .setTitle(R.string.blocking_block_title)
-            .setMessage(R.string.info_block_message)
+            .setTitle(title)
+            .setMessage(message)
             .setPositiveButton(R.string.blocking_block_title) { _, _ ->
                 blockingDialog.show(activity, conversations, true)
             }
             .setNegativeButton(R.string.button_cancel, null)
+            .create()
+            .also { confirmation -> track(confirmation, DIALOG_BLOCK) }
             .show()
     }
 
@@ -192,17 +274,58 @@ class ConversationInfoController(bundle: Bundle) :
 
     override fun showDeleteDialog() {
         val activity = activity ?: return
-        val dialog =
-            AlertDialog.Builder(activity, R.style.AppThemeDialog_Destructive)
-                .setTitle(R.string.dialog_delete_title)
-                .setMessage(resources?.getQuantityString(R.plurals.dialog_delete_message, 1))
-                .setPositiveButton(R.string.button_delete) { _, _ ->
-                    confirmDeleteSubject.onNext(Unit)
-                }
-                .setNegativeButton(R.string.button_cancel, null)
-                .create()
+        if (dialog != null) return
 
-        dialog.show()
+        AlertDialog.Builder(activity, R.style.AppThemeDialog_Destructive)
+            .setTitle(R.string.dialog_delete_title)
+            .setMessage(activity.resources.getQuantityString(R.plurals.dialog_delete_message, 1))
+            .setPositiveButton(R.string.button_delete) { _, _ -> confirmDeleteSubject.onNext(Unit) }
+            .setNegativeButton(R.string.button_cancel, null)
+            .create()
+            .also { confirmation -> track(confirmation, DIALOG_DELETE) }
+            .show()
+    }
+
+    private fun track(shown: Dialog, type: String) {
+        dialog = shown
+        shownDialog = type
+        shown.setOnDismissListener {
+            if (dialog === shown) {
+                dialog = null
+                shownDialog = null
+                nameDraft = null
+                namePlaceholder = null
+            }
+        }
+    }
+
+    private fun restoreDialog() {
+        when (shownDialog) {
+            DIALOG_NAME -> {
+                val draft = nameDraft.orEmpty()
+                nameDraft = null
+                showNameDialog(draft, namePlaceholder.orEmpty())
+            }
+
+            DIALOG_DELETE -> showDeleteDialog()
+
+            DIALOG_BLOCK -> {
+                val activity = activity as? ComponentActivity
+                val settings =
+                    adapter.data
+                        .asSequence()
+                        .filterIsInstance<ConversationInfoSettings>()
+                        .firstOrNull()
+                val immediate =
+                    blockingClient.getClientCapability() ==
+                        BlockingClient.Capability.BLOCK_WITHOUT_PERMISSION
+                when {
+                    activity != null && immediate && settings?.blocked == false ->
+                        showBlockConfirmation(activity, listOf(threadId))
+                    else -> shownDialog = null
+                }
+            }
+        }
     }
 
     private fun syncTopBarTitle() {
@@ -223,7 +346,7 @@ class ConversationInfoController(bundle: Bundle) :
                 else -> {
                     val titleTop = IntArray(2).also(title::getLocationInWindow)[1]
                     val listTop = IntArray(2).also(recyclerView::getLocationInWindow)[1]
-                    titleTop - listTop < barHeight
+                    titleTop + title.height - listTop <= barHeight
                 }
             }
 

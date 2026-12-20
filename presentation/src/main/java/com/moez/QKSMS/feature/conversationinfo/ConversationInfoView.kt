@@ -22,6 +22,8 @@ interface ConversationInfoView : QkViewContract<ConversationInfoState> {
 
     fun nameChanges(): Observable<String>
 
+    fun hideAlertsClicks(): Observable<*>
+
     fun notificationClicks(): Observable<*>
 
     fun markUnreadClicks(): Observable<*>
@@ -36,7 +38,7 @@ interface ConversationInfoView : QkViewContract<ConversationInfoState> {
 
     fun mediaClicks(): Observable<Long>
 
-    fun showNameDialog(name: String)
+    fun showNameDialog(name: String, placeholder: String)
 
     fun showThemePicker(recipientId: Long)
 
