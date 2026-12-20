@@ -391,7 +391,7 @@ constructor(
 
         val viewContext = button.context
         val theme = colors.theme()
-        button.setImageResource(action.icon)
+        button.setImageResource(action.swipeIcon)
         button.contentDescription = context.getString(action.label)
         if (action.destructive) {
             button.setBackgroundTint(viewContext.getColorCompat(R.color.inbox_destructive_fill))

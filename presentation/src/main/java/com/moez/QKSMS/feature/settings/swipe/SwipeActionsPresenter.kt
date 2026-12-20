@@ -75,13 +75,13 @@ class SwipeActionsPresenter @Inject constructor(context: Context, private val pr
     @DrawableRes
     private fun iconForAction(action: Int) =
         when (action) {
-            Preferences.SWIPE_ACTION_ARCHIVE -> R.drawable.inbox_menu_archived
-            Preferences.SWIPE_ACTION_DELETE -> R.drawable.inbox_action_delete
-            Preferences.SWIPE_ACTION_BLOCK -> R.drawable.inbox_menu_blocking
-            Preferences.SWIPE_ACTION_CALL -> R.drawable.ic_call_white_24dp
-            Preferences.SWIPE_ACTION_READ -> R.drawable.inbox_menu_read
-            Preferences.SWIPE_ACTION_UNREAD -> R.drawable.inbox_menu_unread
-            Preferences.SWIPE_ACTION_SPEAK -> R.drawable.ic_round_volume_up_24
+            Preferences.SWIPE_ACTION_ARCHIVE -> R.drawable.inbox_swipe_ic_archive
+            Preferences.SWIPE_ACTION_DELETE -> R.drawable.inbox_swipe_ic_delete
+            Preferences.SWIPE_ACTION_BLOCK -> R.drawable.inbox_swipe_ic_block
+            Preferences.SWIPE_ACTION_CALL -> R.drawable.inbox_swipe_ic_call
+            Preferences.SWIPE_ACTION_READ -> R.drawable.inbox_swipe_ic_read
+            Preferences.SWIPE_ACTION_UNREAD -> R.drawable.inbox_swipe_ic_unread
+            Preferences.SWIPE_ACTION_SPEAK -> R.drawable.inbox_swipe_ic_speak
             else -> 0
         }
 
