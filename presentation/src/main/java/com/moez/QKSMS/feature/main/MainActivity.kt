@@ -72,6 +72,7 @@ import kotlin.math.max
 import kotlin.math.min
 import org.prauga.messages.R
 import org.prauga.messages.common.Navigator
+import org.prauga.messages.common.ViewModelFactory
 import org.prauga.messages.common.androidxcompat.drawerOpen
 import org.prauga.messages.common.base.QkThemedActivity
 import org.prauga.messages.common.util.arrive
@@ -125,7 +126,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
     @Inject lateinit var itemTouchCallback: ConversationItemTouchCallback
 
-    @Inject lateinit var viewModelFactory: ViewModelProvider.Factory
+    @Inject lateinit var viewModelFactory: ViewModelFactory
 
     override val onNewIntentIntent: Subject<Intent> = PublishSubject.create()
     override val activityResumedIntent: Subject<Boolean> = PublishSubject.create()
@@ -439,11 +440,10 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         }
     }
 
-    override fun onNewIntent(intent: Intent?) =
-        intent?.let {
-            super.onNewIntent(intent)
-            it.run(onNewIntentIntent::onNext)
-        } ?: Unit
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        onNewIntentIntent.onNext(intent)
+    }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -463,11 +463,6 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
     }
 
     override fun render(state: MainState) {
-        if (state.hasError) {
-            finish()
-            return
-        }
-
         defaultSms = state.defaultSms
         page = state.page
         syncing = state.syncing is SyncRepository.SyncProgress.Running
@@ -786,7 +781,12 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
     }
 
     override fun showRenameDialog(conversationName: String) =
-        TextInputDialog(this, getString(R.string.info_name), renameConversationIntent::onNext)
+        TextInputDialog(
+                this,
+                getString(R.string.main_menu_rename_conversation),
+                getString(R.string.info_name),
+                renameConversationIntent::onNext,
+            )
             .setText(conversationName)
             .show()
 
@@ -884,7 +884,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
     private fun emptyText(): Int =
         when (activeFilter) {
             MessageCategory.ALL ->
-                if (unreadOnly) R.string.inbox_empty_unread_text else R.string.inbox_empty_text
+                if (unreadOnly) R.string.inbox_unread_empty_text else R.string.inbox_empty_text
 
             MessageCategory.UNKNOWN ->
                 if (unreadOnly) R.string.inbox_empty_unknown_unread_text
