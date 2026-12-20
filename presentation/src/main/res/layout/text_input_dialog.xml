@@ -19,7 +19,7 @@
         android:layout_height="wrap_content"
         android:background="@drawable/shared_dialog_field"
         android:gravity="center_vertical|start"
-        android:imeOptions="actionDone"
+        android:imeOptions="actionDone|flagNoExtractUi"
         android:importantForAutofill="no"
         android:inputType="textCapSentences"
         android:maxLength="64"

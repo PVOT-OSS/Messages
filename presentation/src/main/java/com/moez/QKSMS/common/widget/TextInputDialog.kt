@@ -7,6 +7,7 @@
 package org.prauga.messages.common.widget
 
 import android.app.Activity
+import android.text.TextUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
@@ -27,6 +28,11 @@ class TextInputDialog(context: Activity, title: String, listener: (String) -> Un
 
     private val layout = TextInputDialogBinding.inflate(LayoutInflater.from(context))
 
+    private var placeholder: CharSequence? = null
+
+    val text: String
+        get() = layout.field.text?.toString().orEmpty()
+
     init {
         setTitle(title)
         setView(layout.root)
@@ -43,7 +49,7 @@ class TextInputDialog(context: Activity, title: String, listener: (String) -> Un
                     info: AccessibilityNodeInfoCompat,
                 ) {
                     super.onInitializeAccessibilityNodeInfo(host, info)
-                    info.hintText = title
+                    info.hintText = listOfNotNull(title, placeholder).joinToString(", ")
                 }
             },
         )
@@ -66,11 +72,33 @@ class TextInputDialog(context: Activity, title: String, listener: (String) -> Un
                 WindowCompat.getInsetsController(it, layout.field)
                     .show(WindowInsetsCompat.Type.ime())
             }
+            placeholder?.let { hint -> layout.field.post { showPlaceholder(hint) } }
         }
     }
 
     fun setText(text: String): TextInputDialog {
         layout.field.setText(text)
         return this
+    }
+
+    fun setHint(hint: CharSequence): TextInputDialog {
+        placeholder = hint.takeIf { it.isNotBlank() }
+        return this
+    }
+
+    private fun showPlaceholder(hint: CharSequence) {
+        val input = layout.field
+        val available = input.width - input.totalPaddingStart - input.totalPaddingEnd
+        input.hint =
+            when {
+                available > 0 ->
+                    TextUtils.ellipsize(
+                        hint,
+                        input.paint,
+                        available.toFloat(),
+                        TextUtils.TruncateAt.END,
+                    )
+                else -> hint
+            }
     }
 }
