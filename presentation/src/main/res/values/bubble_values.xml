@@ -41,6 +41,8 @@
 
     <color name="bubble_incoming_fill">@color/bubbleIncomingLight</color>
     <color name="bubble_media_scrim">#66000000</color>
+    <color name="bubble_row_activated">#1F000000</color>
+    <color name="bubble_row_ripple">@color/rippleLight</color>
 
     <string name="bubble_sender_message">%1$s: %2$s</string>
 

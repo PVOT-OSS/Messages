@@ -10,7 +10,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
+    android:background="@drawable/bubble_row_background"
     android:orientation="vertical">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -62,19 +62,6 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <org.prauga.messages.common.widget.QkContextMenuRecyclerViewLongMmsPart
-        android:id="@+id/parts"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="end"
-        android:layout_marginStart="@dimen/bubble_gutter"
-        android:layout_marginEnd="@dimen/bubble_gutter"
-        android:nestedScrollingEnabled="false"
-        android:orientation="vertical"
-        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-        tools:itemCount="1"
-        tools:listitem="@layout/mms_image_preview_list_item" />
-
     <LinearLayout
         android:id="@+id/bodyBox"
         android:layout_width="match_parent"
@@ -85,102 +72,135 @@
         android:gravity="bottom|end"
         android:orientation="horizontal"
         android:paddingStart="@dimen/bubble_gutter"
-        android:paddingEnd="@dimen/bubble_gutter"
-        android:weightSum="5">
+        android:paddingEnd="@dimen/bubble_gutter">
 
-        <FrameLayout
-            android:id="@+id/cancelFrame"
-            android:layout_width="@dimen/bubble_control_size"
-            android:layout_height="@dimen/bubble_control_size"
-            android:layout_marginEnd="4dp"
-            android:layout_marginBottom="4dp"
-            android:contentDescription="@string/compose_message_cancel"
-            android:visibility="gone"
-            tools:visibility="visible">
-
-            <ProgressBar
-                android:id="@+id/cancel"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:layout_gravity="center"
-                android:background="@drawable/circle"
-                android:backgroundTint="@color/bubble_incoming_fill"
-                android:clickable="false"
-                android:foreground="?attr/selectableItemBackground"
-                android:indeterminate="false"
-                android:progressDrawable="@drawable/circular_progress_bar"
-                android:progressTint="@color/bubbleOutgoing"
-                tools:progress="45"
-                tools:visibility="visible" />
-
-            <ImageView
-                android:id="@+id/cancelIcon"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:layout_gravity="center"
-                android:clickable="false"
-                android:contentDescription="@string/compose_message_cancel"
-                android:padding="6dp"
-                android:src="@drawable/ic_stop_black_24dp"
-                app:tint="@color/bubbleOutgoing" />
-
-        </FrameLayout>
-
-        <RelativeLayout
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="4"
-            android:clipToPadding="false"
-            android:paddingStart="@dimen/bubble_reaction_inset"
-            tools:paddingTop="@dimen/bubble_reaction_overhang">
+            android:layout_weight="1"
+            android:clipChildren="false"
+            android:gravity="end"
+            android:orientation="vertical">
 
-            <org.prauga.messages.common.widget.TightTextView
-                android:id="@+id/body"
-                style="@style/TextPrimary"
+            <org.prauga.messages.common.widget.QkContextMenuRecyclerViewLongMmsPart
+                android:id="@+id/parts"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_alignParentEnd="true"
-                android:layout_marginTop="@dimen/bubble_gap"
-                android:autoLink="email|phone|web"
-                android:background="@drawable/message_only"
-                android:backgroundTint="@color/bubbleOutgoing"
-                android:gravity="start|center_vertical"
-                android:maxWidth="@dimen/bubble_max_width"
-                android:minHeight="@dimen/bubble_min_height"
-                android:textColor="@color/bubbleOutgoingText"
-                tools:background="@drawable/message_out_last"
-                tools:text="@tools:sample/lorem/random" />
+                android:layout_gravity="end"
+                android:nestedScrollingEnabled="false"
+                android:orientation="vertical"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:itemCount="1"
+                tools:listitem="@layout/mms_image_preview_list_item" />
 
             <LinearLayout
-                android:id="@+id/reactions"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_alignStart="@id/body"
-                android:layout_alignTop="@id/body"
-                android:layout_marginStart="@dimen/bubble_reaction_inset_offset"
-                android:layout_marginTop="@dimen/bubble_reaction_overhang_offset"
+                android:baselineAligned="false"
+                android:clipChildren="false"
+                android:gravity="end"
                 android:orientation="horizontal"
-                android:visibility="gone"
-                tools:visibility="visible">
+                android:weightSum="5">
 
-                <TextView
-                    android:id="@+id/reactionText"
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bubble_reaction"
-                    android:maxLines="1"
-                    android:paddingStart="8dp"
-                    android:paddingTop="4dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="4dp"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="14sp"
-                    tools:text="+1" />
+                    android:layout_weight="4"
+                    android:clipToPadding="false"
+                    android:paddingStart="@dimen/bubble_reaction_inset"
+                    tools:paddingTop="@dimen/bubble_reaction_overhang">
+
+                    <FrameLayout
+                        android:id="@+id/cancelFrame"
+                        android:layout_width="@dimen/bubble_control_size"
+                        android:layout_height="@dimen/bubble_control_size"
+                        android:layout_alignBottom="@+id/body"
+                        android:layout_marginEnd="4dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_toStartOf="@+id/body"
+                        android:contentDescription="@string/compose_message_cancel"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <ProgressBar
+                            android:id="@+id/cancel"
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/circle"
+                            android:backgroundTint="@color/bubble_incoming_fill"
+                            android:clickable="false"
+                            android:foreground="?attr/selectableItemBackground"
+                            android:indeterminate="false"
+                            android:progressDrawable="@drawable/circular_progress_bar"
+                            android:progressTint="@color/bubbleOutgoing"
+                            tools:progress="45"
+                            tools:visibility="visible" />
+
+                        <ImageView
+                            android:id="@+id/cancelIcon"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:layout_gravity="center"
+                            android:clickable="false"
+                            android:contentDescription="@string/compose_message_cancel"
+                            android:padding="6dp"
+                            android:src="@drawable/ic_stop_black_24dp"
+                            app:tint="@color/bubbleOutgoing" />
+
+                    </FrameLayout>
+
+                    <org.prauga.messages.common.widget.TightTextView
+                        android:id="@+id/body"
+                        style="@style/TextPrimary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:layout_marginTop="@dimen/bubble_gap"
+                        android:autoLink="email|phone|web"
+                        android:background="@drawable/message_only"
+                        android:backgroundTint="@color/bubbleOutgoing"
+                        android:gravity="start|center_vertical"
+                        android:maxWidth="@dimen/bubble_max_width"
+                        android:minHeight="@dimen/bubble_min_height"
+                        android:textColor="@color/bubbleOutgoingText"
+                        tools:background="@drawable/message_out_last"
+                        tools:text="@tools:sample/lorem/random" />
+
+                    <LinearLayout
+                        android:id="@+id/reactions"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignStart="@id/body"
+                        android:layout_alignTop="@id/body"
+                        android:layout_marginStart="@dimen/bubble_reaction_inset_offset"
+                        android:layout_marginTop="@dimen/bubble_reaction_overhang_offset"
+                        android:orientation="horizontal"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <TextView
+                            android:id="@+id/reactionText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bubble_reaction"
+                            android:maxLines="1"
+                            android:paddingStart="8dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="8dp"
+                            android:paddingBottom="4dp"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="14sp"
+                            tools:text="+1" />
+
+                    </LinearLayout>
+
+                </RelativeLayout>
 
             </LinearLayout>
 
-        </RelativeLayout>
+        </LinearLayout>
 
         <ImageView
             android:id="@+id/sendNowIcon"
@@ -230,7 +250,7 @@
             android:layout_marginEnd="@dimen/bubble_padding_horizontal"
             android:layout_marginBottom="2dp"
             android:layout_weight="1"
-            android:gravity="end"
+            android:textAlignment="viewEnd"
             android:textColor="?android:attr/textColorSecondary"
             app:textSize="tertiary"
             tools:text="Sending..." />

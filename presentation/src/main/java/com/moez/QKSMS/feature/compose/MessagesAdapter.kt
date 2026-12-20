@@ -10,6 +10,7 @@ import android.animation.ObjectAnimator
 import android.content.Context
 import android.graphics.Typeface
 import android.net.Uri
+import android.os.SystemClock
 import android.text.Layout
 import android.text.Spannable
 import android.text.SpannableString
@@ -26,6 +27,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
+import androidx.core.view.marginEnd
 import androidx.core.view.marginStart
 import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.RecyclerView
@@ -144,6 +146,8 @@ constructor(
         private const val JUMBO_EMOJI_MAX = 3
         private const val JUMBO_EMOJI_MAX_LENGTH = 64
 
+        private const val DOWNLOAD_FEEDBACK_MILLIS = 60_000L
+
         private val NEIGHBOUR_CHANGED = Any()
     }
 
@@ -174,6 +178,10 @@ constructor(
     private val contactCache = ContactCache()
     private val expanded = HashMap<Long, Boolean>()
     private val expandedSelections = mutableListOf<Selection>()
+    private val downloading = HashMap<Long, Long>()
+
+    var menuTarget = -1L
+        private set
 
     override val selectAllByRange = true
     private val subs = subscriptionManager.activeSubscriptionInfoList
@@ -255,7 +263,16 @@ constructor(
                                 true -> containerView.isActivated = isSelected(it.id)
                                 false ->
                                     if (it.isPendingMmsDownload() && !it.isExpiredMmsDownload()) {
-                                        downloadClicks.onNext(it.id)
+                                        if (!isDownloading(it)) {
+                                            val id = it.id
+                                            downloading[id] = SystemClock.elapsedRealtime()
+                                            downloadClicks.onNext(id)
+                                            notifyItemChanged(adapterPosition)
+                                            containerView.postDelayed(
+                                                { notifyMessageChanged(id) },
+                                                DOWNLOAD_FEEDBACK_MILLIS,
+                                            )
+                                        }
                                     } else {
                                         expanded[it.id] = binding.status.visibility != View.VISIBLE
                                         notifyItemChanged(adapterPosition)
@@ -289,8 +306,14 @@ constructor(
     private fun QkViewHolder.onMessageLongPress(body: TextView, parts: View): Boolean {
         BubbleLinkMovementMethod.clearLink(body)
         getItem(adapterPosition)?.let {
-            toggleSelection(it.id)
-            containerView.isActivated = isSelected(it.id)
+            if (toggleSelection(it.id, false)) {
+                containerView.isActivated = isSelected(it.id)
+                return true
+            }
+            if (!messageLongPresses.hasObservers()) return true
+            clearMenuTarget()
+            menuTarget = it.id
+            containerView.isActivated = true
             messageLongPresses.onNext(
                 MessageLongPress(
                     it.id,
@@ -303,10 +326,33 @@ constructor(
         return true
     }
 
+    fun clearMenuTarget() {
+        val id = menuTarget
+        if (id == -1L) return
+
+        menuTarget = -1L
+        notifyMessageChanged(id)
+    }
+
+    private fun notifyMessageChanged(id: Long) {
+        val messages = data?.second?.takeIf { it.isValid } ?: return
+        val position = messages.indexOfFirst { it.id == id }
+        if (position >= 0) notifyItemChanged(position)
+    }
+
+    private fun isDownloading(message: Message): Boolean {
+        val started = downloading[message.id] ?: return false
+        return message.isPendingMmsDownload() &&
+            !message.isExpiredMmsDownload() &&
+            SystemClock.elapsedRealtime() - started < DOWNLOAD_FEEDBACK_MILLIS
+    }
+
     override fun onBindViewHolder(holder: QkViewHolder, position: Int) {
         val message = getItem(position) ?: return
         val previous = if (position == 0) null else getItem(position - 1)
         val next = if (position == itemCount - 1) null else getItem(position + 1)
+
+        if (!isDownloading(message)) downloading -= message.id
 
         // Create binding wrapper based on view type
         val binding: MessageBinding =
@@ -356,11 +402,20 @@ constructor(
                 }
 
                 val resources = holder.containerView.resources
+                outBinding.body.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    marginStart =
+                        if (isCancellable) {
+                            wrapper.cancelFrame.layoutParams.width + wrapper.cancelFrame.marginEnd
+                        } else {
+                            0
+                        }
+                }
+
                 val endControl =
                     listOf(wrapper.sendNowIcon, wrapper.resendIcon).firstOrNull { it.isVisible }
-                outBinding.parts.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                outBinding.status.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                     marginEnd =
-                        resources.getDimensionPixelSize(R.dimen.bubble_gutter) +
+                        resources.getDimensionPixelSize(R.dimen.bubble_padding_horizontal) +
                             (endControl?.let { it.layoutParams.width + it.marginStart } ?: 0)
                 }
 
@@ -371,7 +426,8 @@ constructor(
             }
 
         // Update the selected state
-        holder.containerView.isActivated = isSelected(message.id) || highlight == message.id
+        holder.containerView.isActivated =
+            isSelected(message.id) || highlight == message.id || menuTarget == message.id
 
         val subject = message.getCleansedSubject()
 
@@ -454,6 +510,8 @@ constructor(
 
         // Bind the body text
         val emojiOnly = isJumboEmoji(displayText)
+        val emojiUnderReaction = emojiOnly && message.emojiReactions.isNotEmpty()
+        binding.body.includeFontPadding = !emojiOnly || emojiUnderReaction
         textViewStyler.setTextSize(
             binding.body,
             when (emojiOnly) {
@@ -514,6 +572,9 @@ constructor(
                     isMe = message.isMe(),
                 )
             )
+            if (emojiUnderReaction) {
+                setPadding(top = resources.getDimensionPixelSize(R.dimen.bubble_padding_vertical))
+            }
 
             val links = (text as? Spanned)?.getSpans(0, text.length, ClickableSpan::class.java)
             importantForAccessibility =
@@ -619,6 +680,7 @@ constructor(
         binding.status.apply {
             text =
                 when {
+                    isDownloading(message) -> context.getString(R.string.compose_mms_downloading)
                     message.isSending() -> context.getString(R.string.message_status_sending)
                     message.isDelivered() ->
                         context.getString(
@@ -651,6 +713,7 @@ constructor(
 
             setVisible(
                 when {
+                    isDownloading(message) -> true
                     expanded[message.id] == true -> true
                     expanded[message.id] == null && expandedSelections.any { message.id in it } ->
                         true
