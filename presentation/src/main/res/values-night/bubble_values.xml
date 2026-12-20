@@ -7,5 +7,7 @@
 <resources>
 
     <color name="bubble_incoming_fill">@color/bubbleIncomingDark</color>
+    <color name="bubble_row_activated">#29FFFFFF</color>
+    <color name="bubble_row_ripple">@color/rippleDark</color>
 
 </resources>

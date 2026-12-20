@@ -51,6 +51,8 @@ class ImageBinder @Inject constructor(colors: Colors, private val context: Conte
         val width = resources.getDimensionPixelSize(R.dimen.bubble_media_width)
         val minHeight = resources.getDimensionPixelSize(R.dimen.bubble_media_min_height)
         val maxHeight = resources.getDimensionPixelSize(R.dimen.bubble_media_max_height)
+        val tailHeight =
+            if (canGroupWithNext) 0 else resources.getDimensionPixelSize(R.dimen.bubble_tail_height)
         val placeholder =
             ColorDrawable(BubbleUtils.bubbleColor(holder.containerView.context, false))
 
@@ -58,7 +60,9 @@ class ImageBinder @Inject constructor(colors: Colors, private val context: Conte
         holder.containerView.setOnClickListener { clicks.onNext(part.id) }
 
         binding.thumbnail.bubbleStyle = BubbleImageView.Style.ONLY
-        binding.thumbnail.layoutParams.height = width
+        binding.thumbnail.isMe = message.isMe()
+        binding.thumbnail.tail = !canGroupWithNext
+        binding.thumbnail.layoutParams.height = width + tailHeight
         binding.thumbnail.requestLayout()
 
         GlideApp.with(context)
@@ -90,7 +94,7 @@ class ImageBinder @Inject constructor(colors: Colors, private val context: Conte
                             binding.thumbnail.layoutParams.height =
                                 (width.toLong() * sourceHeight / sourceWidth)
                                     .toInt()
-                                    .coerceIn(minHeight, maxHeight)
+                                    .coerceIn(minHeight, maxHeight) + tailHeight
                             binding.thumbnail.requestLayout()
                         }
                         return false
