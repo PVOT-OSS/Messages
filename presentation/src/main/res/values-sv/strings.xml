@@ -2,9 +2,7 @@
 <!--
      SPDX-FileCopyrightText: 2019 Moez Bhatti <moez.bhatti@gmail.com>
      SPDX-License-Identifier: GPL-3.0-or-later
--->
-
-<resources>
+--><resources>
     <string name="shortcut_compose_long_label">Ny konversation</string>
     <string name="shortcut_compose_short_label">Skriv</string>
     <string name="shortcut_compose_disabled_message">Genvägen inaktiverades</string>
@@ -423,4 +421,90 @@
     <string name="messageLinkHandling_dialog_title">Varning för extern länk</string>
     <string name="message_content_filters_add_cd">Skapa ett nytt filter</string>
     <string name="message_content_filters_dialog_hint">Ord, fras eller reguljärt uttryck</string>
+    <string name="app_name">Meddelanden</string>
+    <string name="main_filter_all">Alla</string>
+    <string name="main_filter_unread">Olästa</string>
+    <string name="main_sender_draft">Utkast: %s</string>
+    <string name="main_not_default_sms_message">Gör Meddelanden till din förvalda SMS-app för att använda den</string>
+    <string name="main_change_default_app">Ändra förvald app</string>
+    <string name="dialog_edit_scheduled_message">Om du redigerar meddelandet tas det bort från schemat.\n\nSe till att schemalägga det på nytt på nästa skärm, annars går det förlorat.\n\nVill du fortsätta?</string>
+    <string name="compose_scheduled_view">Schemalagda meddelanden för den här konversationen</string>
+    <string name="compose_no_valid_recipients">Kan inte skicka till andra deltagare</string>
+    <string name="compose_file_size_unavailable">Okänt</string>
+    <string name="compose_not_default_sms_message">Gör Meddelanden till din förvalda SMS-app för att använda den</string>
+    <string name="compose_change_default_app">Ändra förvald app</string>
+    <string name="compose_menu_show_status">Visa status</string>
+    <string name="compose_attach_file_cd">Bifoga valfri fil</string>
+    <string name="compose_audio_message_cd">Spela in ett ljudmeddelande</string>
+    <string name="compose_schedule_cancel_cd">Avbryt schemaläggning av meddelandet</string>
+    <string name="compose_record_audio_msg_cd">Spela in ljudmeddelande</string>
+    <string name="compose_record_audio_msg_abort_cd">Avbryt ljudinspelning</string>
+    <string name="compose_record_audio_msg_attach_cd">Bifoga ljudmeddelande</string>
+    <string name="compose_record_audio_msg_play_pause_cd">Spela upp eller pausa ljudmeddelande</string>
+    <string name="compose_message_cancel">Avbryt</string>
+    <string name="compose_message_send_now">Skicka nu</string>
+    <string name="compose_message_sim">SIM-nummer</string>
+    <string name="compose_message_item">Meddelandeobjekt</string>
+    <string name="compose_message_attachment">Bilaga</string>
+    <string name="compose_toast_drag_stt">Flytta tal-till-text-knappen dit du vill</string>
+    <string name="message_body_too_long_to_display">⚠ Meddelandet är långt. Kopiera eller spara för att se hela texten</string>
+    <string name="clipboard_too_large_to_copy">Datamängden överskrider urklippsgränsen</string>
+    <string name="clipboard_unable_to_copy_to">Det gick inte att kopiera till urklipp</string>
+    <string name="scheduled_send_cd">Schemalägg det här meddelandet</string>
+    <string name="attachment_missing">Saknas</string>
+    <string name="settings_system_show_stt_title">Visa tal-till-text-knappen</string>
+    <string name="settings_notification_previews_summary">Visa namn och meddelande</string>
+    <string name="settings_notification_silent_title">Tyst om mottagaren inte är en kontakt</string>
+    <string name="settings_notification_silent_summary">Tystar aviseringar för meddelanden vars mottagare inte finns bland dina kontakter</string>
+    <string name="settings_unread_at_top_title">Olästa överst</string>
+    <string name="settings_unread_at_top_summary">Visa olästa konversationer överst</string>
+    <string name="settings_mms_weblink_title">Hantering av länkar i meddelanden</string>
+    <string name="settings_disable_screenshots_title">Inaktivera skärmbilder</string>
+    <string name="settings_diable_screenshots_summary">Förhindra att operativsystemet och andra appar tar skärmbilder av appen.</string>
+    <string name="message_content_filters_title">Filter för meddelandeinnehåll</string>
+    <string name="message_content_filters_empty">Dina innehållsfilter för meddelanden visas här</string>
+    <string name="message_content_filters_dialog_title">Släpp meddelanden som matchar</string>
+    <string name="message_content_filters_dialog_case_switch">Skiftlägeskänslig</string>
+    <string name="message_content_filters_dialog_regex_switch">Reguljärt uttryck</string>
+    <string name="message_content_filters_dialog_contacts_switch">Inkludera kontakter</string>
+    <string name="message_content_filters_dialog_create">Skapa</string>
+    <string name="all_conversations_widget_title">Alla konversationer</string>
+    <string name="button_clear">Rensa</string>
+    <plurals name="toast_archived">
+        <item quantity="one">Arkiverade konversationen</item>
+        <item quantity="other">Arkiverade %d konversationer</item>
+    </plurals>
+    <plurals name="toast_unarchived">
+        <item quantity="one">Återställde konversationen från arkivet</item>
+        <item quantity="other">Återställde %d konversationer från arkivet</item>
+    </plurals>
+    <string name="speak_unseen_messages">Läs upp osedda meddelanden</string>
+    <string name="messageLinkHandling_dialog_body">Vissa länkar kan vara osäkra eller omdirigera dig oväntat. Granska länken nedan innan du fortsätter:\n\n%1$s\n\nVill du fortsätta?</string>
+    <string name="messageLinkHandling_dialog_positive">Ja, öppna länken</string>
+    <string name="messageLinkHandling_dialog_negative">Nej</string>
+    <string name="error_stt_toast">Tyvärr uppstod ett fel när leverantören för tal-till-text lästes in.</string>
+    <string name="stt_toast_extra_prompt">Läs upp ditt meddelande</string>
+    <string name="messages_text_share_file_error">Hoppsan! Något gick fel vid delningen</string>
+    <string name="compose_menu_react">Reagera</string>
+    <string name="compose_menu_more">Mer</string>
+    <string name="reaction_picker_love">❤️ Älskar</string>
+    <string name="reaction_picker_like">👍 Gillar</string>
+    <string name="reaction_picker_dislike">👎 Ogillar</string>
+    <string name="reaction_picker_laugh">😂 Skrattar</string>
+    <string name="reaction_picker_emphasize">‼️ Betona</string>
+    <string name="reaction_picker_question">❓ Fråga</string>
+    <string name="compose_record_audio_msg_attach_error">Det gick inte att bifoga ljudmeddelandet</string>
+    <string name="message_mms_not_downloaded">Multimediameddelandet har inte hämtats ännu. Tryck för att hämta</string>
+    <string name="message_mms_expired">Multimediameddelandet har gått ut eller är inte tillgängligt</string>
+    <string name="compose_mms_downloading">Hämtar multimediameddelande…</string>
+    <string name="settings_mms_auto_download_title">Hämta MMS automatiskt</string>
+    <string name="settings_mms_auto_download_summary">Hämta multimediameddelanden så snart de kommer</string>
+    <string name="settings_mms_roaming_auto_download_title">Hämta MMS automatiskt vid roaming</string>
+    <string name="settings_mms_roaming_auto_download_summary">Hämtning vid roaming kan bli dyrt</string>
+    <string name="compose_recipient_limit">Din operatör tillåter högst %d personer i en konversation</string>
+    <string name="delete_confirmation_title">Radera</string>
+    <plurals name="delete_confirmation_message">
+        <item quantity="one">Vill du verkligen radera det här meddelandet?</item>
+        <item quantity="other">Vill du verkligen radera %d meddelanden?</item>
+    </plurals>
 </resources>
