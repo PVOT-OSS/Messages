@@ -1296,6 +1296,9 @@ class ComposeActivity :
     private fun openReactionSheet(payload: MessageLongPress) {
         val sheet = ReactionSheetBinding.inflate(layoutInflater)
         val anchor = payload.anchor
+        val held =
+            generateSequence(anchor) { it.parent as? View }
+                .firstOrNull { it.parent === binding.messageList } ?: anchor
         val outgoing = messageRepo.getMessage(payload.messageId)?.isMe() == true
         val hasText = payload.body.isNotBlank()
 
@@ -1311,7 +1314,7 @@ class ComposeActivity :
                         reactionSheet = null
                         messageAdapter.clearMenuTarget()
                         val done = {
-                            anchor.alpha = 1f
+                            held.alpha = 1f
                             if (isShowing) close()
                         }
                         if (isFinishing || isDestroyed || !stage.isAttachedToWindow) done()
@@ -1493,12 +1496,12 @@ class ComposeActivity :
         val bubbleView = sheet.threadSheetBubble.takeIf { bubble != null }
         val moved = bubble?.let { (target.top - it.top).toFloat() } ?: 0f
         val towardsEnd = outgoing != rtl
-        val held = anchor.scaleX
+        val pressed = anchor.scaleX
         val rise = 6f * resources.displayMetrics.density
 
         stage.doOnPreDraw {
             if (!Motion.enabled()) {
-                if (bubbleView != null) anchor.alpha = 0f
+                if (bubbleView != null) held.alpha = 0f
                 return@doOnPreDraw
             }
             scrim.alpha = 0f
@@ -1511,10 +1514,10 @@ class ComposeActivity :
             bubbleView?.run {
                 pivotX = width / 2f
                 pivotY = height / 2f
-                scaleX = held
-                scaleY = held
+                scaleX = pressed
+                scaleY = pressed
                 translationY = moved
-                stage.postDelayed({ if (!leave.started) anchor.alpha = 0f }, LIFT_HANDOVER_MILLIS)
+                stage.postDelayed({ if (!leave.started) held.alpha = 0f }, LIFT_HANDOVER_MILLIS)
                 springScale(1f, Spring.Lift)
                 spring(DynamicAnimation.TRANSLATION_Y, 0f, Spring.Settle)
             }
