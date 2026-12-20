@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
-     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: 2020-2026 Paweł Kuna
+     SPDX-License-Identifier: MIT
 -->
 
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -11,19 +11,57 @@
     android:viewportHeight="24">
 
     <path
-        android:fillColor="@android:color/transparent"
-        android:pathData="M4,8V6a2,2 0 0 1 2,-2h2M16,4h2a2,2 0 0 1 2,2v2M20,16v2a2,2 0 0 1 -2,2h-2M8,20H6a2,2 0 0 1 -2,-2v-2"
-        android:strokeWidth="2"
+        android:pathData="M7 19a2 2 0 0 1 -2 -2"
+        android:strokeWidth="1.75"
         android:strokeColor="@android:color/black"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
-
     <path
-        android:fillColor="@android:color/transparent"
-        android:pathData="M9.5,8.5h5a1,1 0 0 1 1,1v5a1,1 0 0 1 -1,1h-5a1,1 0 0 1 -1,-1v-5a1,1 0 0 1 1,-1z"
-        android:strokeWidth="2"
+        android:pathData="M5 13v-2"
+        android:strokeWidth="1.75"
         android:strokeColor="@android:color/black"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
-
+    <path
+        android:pathData="M5 7a2 2 0 0 1 2 -2"
+        android:strokeWidth="1.75"
+        android:strokeColor="@android:color/black"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M11 5h2"
+        android:strokeWidth="1.75"
+        android:strokeColor="@android:color/black"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M17 5a2 2 0 0 1 2 2"
+        android:strokeWidth="1.75"
+        android:strokeColor="@android:color/black"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M19 11v2"
+        android:strokeWidth="1.75"
+        android:strokeColor="@android:color/black"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M19 17v4"
+        android:strokeWidth="1.75"
+        android:strokeColor="@android:color/black"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M21 19h-4"
+        android:strokeWidth="1.75"
+        android:strokeColor="@android:color/black"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M13 19h-2"
+        android:strokeWidth="1.75"
+        android:strokeColor="@android:color/black"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>
