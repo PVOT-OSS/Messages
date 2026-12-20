@@ -34,9 +34,9 @@
     <color name="accent_highlight">#D6ECFF</color>
     <color name="ripple_color">#330A84FF</color>
 
-    <color name="frost_surface">#ffffff</color>
-    <color name="frost_stroke">#e0e0e0</color>
-    <color name="frost_divider">#e0e0e0</color>
+    <color name="frost_surface">#EBE7EF</color>
+    <color name="frost_stroke">#E5E1E9</color>
+    <color name="frost_divider">#C8C5D0</color>
 
     <color name="destructive">#D70015</color>
 
@@ -49,8 +49,8 @@
     <color name="home_filter_chip_text_unselected">#1a1a1a</color>
 
     <color name="avatar_background">#FFB6C1</color>
-    <color name="avatar_gradient_top">#A9C1E1</color>
-    <color name="avatar_gradient_bottom">#7580B9</color>
+    <color name="avatar_gradient_top">#E3DFFF</color>
+    <color name="avatar_gradient_bottom">#E3DFFF</color>
 
     <color name="unread_view_color">#3478f6</color>
     <color name="avatar_view_color">#f0f0f0</color>
@@ -61,4 +61,31 @@
     <color name="bubbleOutgoingText">#FFFFFF</color>
     <color name="bubbleIncomingLight">#E5E5EA</color>
     <color name="bubbleIncomingDark">#3A3A3C</color>
+
+    <color name="scheme_primary">#5A4BFF</color>
+    <color name="scheme_on_primary">#FFFFFF</color>
+    <color name="scheme_primary_container">#E3DFFF</color>
+    <color name="scheme_on_primary_container">#434078</color>
+    <color name="scheme_secondary">#5E5C71</color>
+    <color name="scheme_secondary_container">#E3E0F9</color>
+    <color name="scheme_on_secondary_container">#464559</color>
+    <color name="scheme_tertiary">#7A5367</color>
+    <color name="scheme_tertiary_container">#FFD8EA</color>
+    <color name="scheme_surface">#FCF8FF</color>
+    <color name="scheme_surface_dim">#DCD8E0</color>
+    <color name="scheme_surface_bright">#FCF8FF</color>
+    <color name="scheme_surface_container_lowest">#FFFFFF</color>
+    <color name="scheme_surface_container_low">#F6F2FA</color>
+    <color name="scheme_surface_container">#F0ECF4</color>
+    <color name="scheme_surface_container_high">#EBE7EF</color>
+    <color name="scheme_surface_container_highest">#E5E1E9</color>
+    <color name="scheme_on_surface">#1C1B21</color>
+    <color name="scheme_on_surface_variant">#47464F</color>
+    <color name="scheme_outline">#787680</color>
+    <color name="scheme_outline_variant">#C8C5D0</color>
+    <color name="scheme_inverse_surface">#313036</color>
+    <color name="scheme_inverse_on_surface">#F3EFF7</color>
+    <color name="scheme_inverse_primary">#C4C0FF</color>
+    <color name="avatar_on">#434078</color>
+
 </resources>

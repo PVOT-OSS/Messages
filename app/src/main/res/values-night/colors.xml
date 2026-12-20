@@ -33,9 +33,9 @@
     <color name="accent_highlight">#15324D</color>
     <color name="ripple_color">#226FB7FF</color>
 
-    <color name="frost_surface">#242424</color>
-    <color name="frost_stroke">#3A3A3C</color>
-    <color name="frost_divider">#38383a</color>
+    <color name="frost_surface">#2A292F</color>
+    <color name="frost_stroke">#35343A</color>
+    <color name="frost_divider">#47464F</color>
 
     <color name="destructive">#FF6961</color>
 
@@ -44,10 +44,36 @@
     <color name="home_filter_chip_background">#313131</color>
     <color name="home_filter_chip_text_unselected">@android:color/white</color>
 
-    <color name="avatar_gradient_top">#A9C1E1</color>
-    <color name="avatar_gradient_bottom">#7580B9</color>
+    <color name="avatar_gradient_top">#434078</color>
+    <color name="avatar_gradient_bottom">#434078</color>
 
     <color name="avatar_view_color">#45556c</color>
     <color name="avatar_icon_color">@android:color/white</color>
+
+    <color name="scheme_primary">#5A4BFF</color>
+    <color name="scheme_on_primary">#FFFFFF</color>
+    <color name="scheme_primary_container">#434078</color>
+    <color name="scheme_on_primary_container">#E3DFFF</color>
+    <color name="scheme_secondary">#C7C4DC</color>
+    <color name="scheme_secondary_container">#464559</color>
+    <color name="scheme_on_secondary_container">#E3E0F9</color>
+    <color name="scheme_tertiary">#EAB9D1</color>
+    <color name="scheme_tertiary_container">#603B4F</color>
+    <color name="scheme_surface">#131318</color>
+    <color name="scheme_surface_dim">#131318</color>
+    <color name="scheme_surface_bright">#39383F</color>
+    <color name="scheme_surface_container_lowest">#0E0E13</color>
+    <color name="scheme_surface_container_low">#1C1B21</color>
+    <color name="scheme_surface_container">#201F25</color>
+    <color name="scheme_surface_container_high">#2A292F</color>
+    <color name="scheme_surface_container_highest">#35343A</color>
+    <color name="scheme_on_surface">#E5E1E9</color>
+    <color name="scheme_on_surface_variant">#C8C5D0</color>
+    <color name="scheme_outline">#928F99</color>
+    <color name="scheme_outline_variant">#47464F</color>
+    <color name="scheme_inverse_surface">#E5E1E9</color>
+    <color name="scheme_inverse_on_surface">#313036</color>
+    <color name="scheme_inverse_primary">#5B5891</color>
+    <color name="avatar_on">#E3DFFF</color>
 
 </resources>

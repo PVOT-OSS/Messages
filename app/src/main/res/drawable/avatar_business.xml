@@ -19,31 +19,31 @@
         <path
             android:pathData="M3 21l18 0"
             android:strokeWidth="1.6"
-            android:strokeColor="@android:color/white"
+            android:strokeColor="@color/avatar_on"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
         <path
             android:pathData="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4"
             android:strokeWidth="1.6"
-            android:strokeColor="@android:color/white"
+            android:strokeColor="@color/avatar_on"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
         <path
             android:pathData="M5 21l0 -10.15"
             android:strokeWidth="1.6"
-            android:strokeColor="@android:color/white"
+            android:strokeColor="@color/avatar_on"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
         <path
             android:pathData="M19 21l0 -10.15"
             android:strokeWidth="1.6"
-            android:strokeColor="@android:color/white"
+            android:strokeColor="@color/avatar_on"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
         <path
             android:pathData="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4"
             android:strokeWidth="1.6"
-            android:strokeColor="@android:color/white"
+            android:strokeColor="@color/avatar_on"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
 
