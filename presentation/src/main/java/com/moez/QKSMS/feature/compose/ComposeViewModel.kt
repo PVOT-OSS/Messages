@@ -579,17 +579,6 @@ constructor(
             .autoDispose(view.scope())
             .subscribe { view.showDetails(it) }
 
-        // Open the reaction picker for a single selected message
-        view.optionsItemIntent
-            .filter { it == R.id.react }
-            .withLatestFrom(view.messagesSelectedIntent, conversation) { _, selection, conversation
-                ->
-                firstSelectedId(selection.of(conversation)) ?: -1L
-            }
-            .filter { it != -1L }
-            .autoDispose(view.scope())
-            .subscribe { messageId -> view.showReactionPicker(messageId) }
-
         view.reactionSelectedIntent
             .withLatestFrom(conversation, state) { selection, convo, state ->
                 Triple(selection, convo, state)
@@ -678,6 +667,25 @@ constructor(
                     }
                 }
             }
+
+        view.messageMenuIntent.autoDispose(view.scope()).subscribe { (itemId, messageId) ->
+            val selection = Selection(picked = setOf(messageId), count = 1)
+            when (itemId) {
+                R.id.delete ->
+                    if (permissionManager.isDefaultSms()) view.showDeleteDialog(selection)
+                    else view.requestDefaultSms()
+
+                R.id.forward ->
+                    messageRepo.getMessage(messageId)?.let { message ->
+                        navigator.showCompose(
+                            message.getText(),
+                            message.parts.filter { !it.isSmil() }.mapNotNull { it.getUri() },
+                        )
+                    }
+
+                R.id.show_status -> view.expandMessages(selection)
+            }
+        }
 
         // expand message to show additional info
         view.optionsItemIntent
@@ -821,26 +829,19 @@ constructor(
 
         // Update the State when the message selected count changes
         view.messagesSelectedIntent
-            .withLatestFrom(conversation, state) { selection, conversation, state ->
+            .withLatestFrom(conversation) { selection, conversation ->
                 val selected = selection.of(conversation)
                 val hasText =
                     selection.count > 0 && anySelected(selected) { it.hasNonWhitespaceText() }
-                val canReact =
-                    selection.count == 1 &&
-                        state.validRecipientNumbers > 0 &&
-                        anySelected(selected) { msg ->
-                            !msg.isMe() && !msg.isEmojiReaction && msg.hasNonWhitespaceText()
-                        }
 
-                Triple(selection.count, hasText, canReact)
+                selection.count to hasText
             }
             .autoDispose(view.scope())
-            .subscribe {
+            .subscribe { (count, hasText) ->
                 newState {
                     copy(
-                        selectedMessages = it.first,
-                        selectedMessagesHaveText = it.second,
-                        selectedMessagesCanReact = it.third,
+                        selectedMessages = count,
+                        selectedMessagesHaveText = hasText,
                         editingMode = false,
                     )
                 }
@@ -874,10 +875,9 @@ constructor(
             .autoDispose(view.scope())
             .subscribe()
 
-        view.downloadMmsIntent
-            .doOnNext { context.makeToast(R.string.compose_mms_downloading) }
-            .autoDispose(view.scope())
-            .subscribe { messageId -> downloadMms.execute(messageId) }
+        view.downloadMmsIntent.autoDispose(view.scope()).subscribe { messageId ->
+            downloadMms.execute(messageId)
+        }
 
         // Show the message details
         view.messageLinkAskIntent.autoDispose(view.scope()).subscribe {
@@ -1298,6 +1298,14 @@ constructor(
                     return@withLatestFrom
                 }
 
+                if (state.scheduled in 1..System.currentTimeMillis()) {
+                    AndroidSchedulers.mainThread().scheduleDirect {
+                        context.makeToast(R.string.compose_scheduled_future)
+                        view.requestDatePicker(state.scheduled)
+                    }
+                    return@withLatestFrom
+                }
+
                 val delay =
                     when (prefs.sendDelay.get()) {
                         Preferences.SEND_DELAY_SHORT -> 3000
@@ -1383,6 +1391,14 @@ constructor(
                         }
                 }
 
+                val finishing = addresses.size > 1 && state.editingMode && !state.sendAsGroup
+                if (showScheduledToast && finishing) {
+                    showScheduledToast = false
+                    AndroidSchedulers.mainThread().scheduleDirect {
+                        context.makeToast(R.string.compose_scheduled_toast)
+                    }
+                }
+
                 // clear the current message ready for new message composition (or finish()
                 // compose activity)
                 view.clearCurrentMessageIntent.onNext(
@@ -1395,7 +1411,7 @@ constructor(
             .doOnNext {
                 view.focusMessage()
                 if (showScheduledToast) {
-                    context.makeToast(R.string.compose_scheduled_toast)
+                    view.showScheduledSnackbar()
                     showScheduledToast = false
                 }
             }

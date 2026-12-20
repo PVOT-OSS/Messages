@@ -92,6 +92,7 @@ interface ComposeView : QkView<ComposeState> {
     val recordAudioChronometer: Subject<Boolean>
     val reactionSelectedIntent: Subject<ReactionSelection>
     val messageLongPressIntent: Observable<MessageLongPress>
+    val messageMenuIntent: Observable<Pair<Int, Long>>
 
     fun clearSelection()
 
@@ -139,5 +140,5 @@ interface ComposeView : QkView<ComposeState> {
 
     fun focusMessage()
 
-    fun showReactionPicker(messageId: Long)
+    fun showScheduledSnackbar()
 }

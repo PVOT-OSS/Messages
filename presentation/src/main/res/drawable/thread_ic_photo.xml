@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <path
+        android:pathData="M6,4H18A2,2 0,0 1,20 6V18A2,2 0,0 1,18 20H6A2,2 0,0 1,4 18V6A2,2 0,0 1,6 4zM15,6.5A1.5,1.5 0,1 0,15 9.5A1.5,1.5 0,1 0,15 6.5zM4,16L9,11L15,17M14,16L16,14L20,18"
+        android:strokeWidth="2"
+        android:strokeColor="?attr/colorOnSurface"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+</vector>

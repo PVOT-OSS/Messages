@@ -13,4 +13,15 @@
     <string name="thread_attach_later">Send later</string>
     <string name="thread_close">Close</string>
     <string name="thread_no_reply_sender">You can\'t reply to this sender</string>
+    <string name="thread_reaction_love">Love</string>
+    <string name="thread_reaction_like">Like</string>
+    <string name="thread_reaction_dislike">Dislike</string>
+    <string name="thread_reaction_laugh">Laugh</string>
+    <string name="thread_reaction_emphasize">Emphasize</string>
+    <string name="thread_reaction_question">Question</string>
+
+    <style name="ThreadOverlay.Field" parent="">
+        <item name="android:colorControlActivated">@color/bubbleOutgoing</item>
+        <item name="colorControlActivated">@color/bubbleOutgoing</item>
+    </style>
 </resources>
