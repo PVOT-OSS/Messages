@@ -9,5 +9,6 @@
     <color name="inbox_swipe_card">@color/bubbleIncomingDark</color>
     <color name="inbox_pin_button">#FFD60A</color>
     <color name="inbox_pin_remove">#98989D</color>
+    <color name="inbox_destructive_fill">#FF453A</color>
 
 </resources>

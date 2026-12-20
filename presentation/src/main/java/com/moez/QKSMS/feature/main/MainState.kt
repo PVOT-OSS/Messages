@@ -31,6 +31,7 @@ data class Inbox(
     val addContact: Boolean = false,
     val markPinned: Boolean = true,
     val markRead: Boolean = false,
+    val markUnread: Boolean = false,
     val data: RealmResults<Conversation>? = null,
     val selected: Int = 0,
     val pins: RealmResults<Conversation>? = null,
@@ -46,6 +47,7 @@ data class Archived(
     val addContact: Boolean = false,
     val markPinned: Boolean = true,
     val markRead: Boolean = false,
+    val markUnread: Boolean = false,
     val data: RealmResults<Conversation>? = null,
     val selected: Int = 0,
 ) : MainPage()

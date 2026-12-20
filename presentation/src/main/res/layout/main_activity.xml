@@ -89,10 +89,10 @@
 
             <ImageView
                 android:id="@+id/inboxEmptyIcon"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_message_black_24dp"
+                android:src="@drawable/inbox_empty_bubble"
                 app:tint="?android:attr/textColorTertiary" />
 
             <org.prauga.messages.common.widget.QkTextView
@@ -131,21 +131,33 @@
             app:layout_constraintTop_toBottomOf="@id/inboxTopBar">
 
             <ImageView
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_message_black_24dp"
+                android:src="@drawable/inbox_empty_bubble"
                 app:tint="?android:attr/textColorTertiary" />
 
             <org.prauga.messages.common.widget.QkTextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="2"
+                android:text="@string/inbox_not_default_title"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textStyle="bold"
+                app:textSize="toolbar" />
+
+            <org.prauga.messages.common.widget.QkTextView
+                style="@style/TextSecondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:breakStrategy="balanced"
                 android:gravity="center"
                 android:maxWidth="280dp"
-                android:text="@string/main_not_default_sms_message"
-                android:textColor="?android:attr/textColorPrimary"
-                app:textSize="primary" />
+                android:text="@string/main_not_default_sms_message" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnChangeDefaultSms"
@@ -296,7 +308,7 @@
             android:theme="@style/ThemeOverlay.Messages.Frost"
             app:cardBackgroundColor="@color/frost_surface"
             app:cardCornerRadius="22dp"
-            app:cardElevation="6dp"
+            app:cardElevation="0dp"
             app:cardUseCompatPadding="false"
             app:layout_constraintBottom_toBottomOf="@id/cVTopBar3"
             app:layout_constraintStart_toStartOf="parent"
@@ -384,7 +396,7 @@
             android:theme="@style/ThemeOverlay.Messages.Frost"
             app:cardBackgroundColor="@color/frost_surface"
             app:cardCornerRadius="22dp"
-            app:cardElevation="6dp"
+            app:cardElevation="0dp"
             app:cardUseCompatPadding="false"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
@@ -421,7 +433,7 @@
             android:visibility="gone"
             app:cardBackgroundColor="@color/frost_surface"
             app:cardCornerRadius="22dp"
-            app:cardElevation="6dp"
+            app:cardElevation="0dp"
             app:cardUseCompatPadding="false"
             app:layout_constraintBottom_toBottomOf="@id/cVTopBar3"
             app:layout_constraintEnd_toEndOf="parent"
@@ -444,6 +456,22 @@
                 android:textSize="16sp" />
 
         </com.google.android.material.card.MaterialCardView>
+
+        <Space
+            android:id="@+id/inboxImeBackdropTop"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/inbox_bottom_bar_gap"
+            app:layout_constraintBottom_toTopOf="@id/inboxBottomBarTop" />
+
+        <View
+            android:id="@+id/inboxImeBackdrop"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:background="?android:attr/windowBackground"
+            android:importantForAccessibility="no"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintTop_toTopOf="@id/inboxImeBackdropTop" />
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/searchPill"
@@ -495,6 +523,7 @@
                     android:maxLines="1"
                     android:paddingStart="10dp"
                     android:paddingEnd="4dp"
+                    android:textAlignment="viewStart"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toStartOf="@id/clearSearch"
                     app:layout_constraintStart_toEndOf="@id/searchIcon"
@@ -507,13 +536,13 @@
                     android:layout_height="44dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/button_clear"
-                    android:padding="12dp"
+                    android:padding="13dp"
                     android:visibility="gone"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
-                    app:srcCompat="@drawable/ic_close_black_24dp"
-                    app:tint="?attr/colorOnSurface" />
+                    app:srcCompat="@drawable/ic_cancel_black_24dp"
+                    app:tint="?android:attr/textColorTertiary" />
             </androidx.constraintlayout.widget.ConstraintLayout>
 
         </com.google.android.material.card.MaterialCardView>

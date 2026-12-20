@@ -84,6 +84,7 @@ constructor(
     val changelogVersion = rxPrefs.getInteger("changelogVersion", context.versionCode)
     val hasAskedForNotificationPermission =
         rxPrefs.getBoolean("hasAskedForNotificationPermission", false)
+    val inboxHintDismissed = rxPrefs.getString("inboxHintDismissed", "")
     val backupDirectory = rxPrefs.getObject("backupDirectory", Uri.EMPTY, UriPreferenceConverter())
     @Deprecated("This should only be accessed when migrating to @blockingManager")
     val sia = rxPrefs.getBoolean("sia", false)

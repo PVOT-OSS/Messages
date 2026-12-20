@@ -5,7 +5,6 @@
 -->
 
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -20,25 +19,16 @@
         android:layout_height="wrap_content"
         android:paddingStart="4dp"
         android:paddingEnd="4dp"
+        android:textAlignment="viewStart"
         tools:text="@string/dialog_delete_title" />
 
-    <org.prauga.messages.common.widget.QkTextView
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/inboxDeleteConfirm"
+        style="@style/DialogButtonDestructive"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/inbox_delete_pill"
-        android:clickable="true"
-        android:ellipsize="end"
-        android:focusable="true"
-        android:gravity="center"
-        android:maxLines="1"
-        android:minHeight="44dp"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:text="@string/button_delete"
-        android:textColor="?attr/colorOnError"
-        android:textStyle="bold"
-        app:textSize="primary" />
+        android:layout_marginStart="0dp"
+        android:layout_marginTop="8dp"
+        android:text="@string/button_delete" />
 
 </LinearLayout>
