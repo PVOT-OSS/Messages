@@ -30,6 +30,7 @@ import org.prauga.messages.R
 import org.prauga.messages.common.base.QkThemedActivity
 import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setTint
+import org.prauga.messages.common.widget.MotionPopupWindow
 import org.prauga.messages.databinding.ScheduledActivityBinding
 import org.prauga.messages.databinding.ThreadMenuBinding
 import org.prauga.messages.databinding.ThreadMenuItemBinding
@@ -207,7 +208,8 @@ class ScheduledActivity :
         menuInflater.inflate(R.menu.shared_screens_scheduled_more, entries)
 
         val content = ThreadMenuBinding.inflate(layoutInflater)
-        val popup = PopupWindow(content.root, 0, ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        val popup = MotionPopupWindow(content.root, 0, ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        popup.rows = content.threadMenuRows
 
         entries.forEach { item ->
             if (item.itemId == R.id.edit_message && selectedCount != 1) return@forEach

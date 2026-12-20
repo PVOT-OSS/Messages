@@ -7,6 +7,7 @@
 package org.prauga.messages.feature.compose.editing
 
 import android.content.Context
+import android.graphics.PointF
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -18,6 +19,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import org.prauga.messages.R
+import org.prauga.messages.common.widget.MotionPopupWindow
 import org.prauga.messages.databinding.ContactChipDetailedBinding
 import org.prauga.messages.model.Recipient
 import org.prauga.messages.util.PhoneNumberUtils
@@ -29,12 +31,11 @@ class DetailedChipView(context: Context, private val phoneNumberUtils: PhoneNumb
         ContactChipDetailedBinding.inflate(LayoutInflater.from(context), this, true)
 
     private val popup =
-        PopupWindow(this, 0, ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
+        MotionPopupWindow(this, 0, ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
             setBackgroundDrawable(ContextCompat.getDrawable(context, R.drawable.frost_card))
             elevation = context.resources.getDimension(R.dimen.newmsg_chip_card_elevation)
             isOutsideTouchable = true
             inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
-            animationStyle = android.R.style.Animation_Dialog
         }
 
     private val anchorListener =
@@ -96,6 +97,8 @@ class DetailedChipView(context: Context, private val phoneNumberUtils: PhoneNumb
         anchor = chip
         chip.addOnAttachStateChangeListener(anchorListener)
         popup.width = cardWidth
+        val from = IntArray(2).also(chip::getLocationOnScreen)
+        popup.origin = PointF(from[0] + chip.width / 2f, from[1] + chip.height / 2f)
         popup.showAtLocation(root, Gravity.TOP or Gravity.START, side, y)
     }
 
