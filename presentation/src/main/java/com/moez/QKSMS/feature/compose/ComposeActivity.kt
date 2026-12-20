@@ -34,7 +34,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
@@ -55,9 +55,11 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.children
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.forEach
 import androidx.core.view.isVisible
 import androidx.core.view.updatePaddingRelative
+import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -98,6 +100,8 @@ import org.prauga.messages.common.ViewModelFactory
 import org.prauga.messages.common.base.QkThemedActivity
 import org.prauga.messages.common.base.Selection
 import org.prauga.messages.common.util.DateFormatter
+import org.prauga.messages.common.util.Motion
+import org.prauga.messages.common.util.Spring
 import org.prauga.messages.common.util.extensions.autoScrollToStart
 import org.prauga.messages.common.util.extensions.dpToPx
 import org.prauga.messages.common.util.extensions.getColorCompat
@@ -105,7 +109,16 @@ import org.prauga.messages.common.util.extensions.scrapViews
 import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.common.util.extensions.setVisible
 import org.prauga.messages.common.util.extensions.showKeyboard
+import org.prauga.messages.common.util.fadeVisible
+import org.prauga.messages.common.util.popIn
+import org.prauga.messages.common.util.popOut
+import org.prauga.messages.common.util.popVisible
+import org.prauga.messages.common.util.spring
+import org.prauga.messages.common.util.springScale
+import org.prauga.messages.common.util.stagger
 import org.prauga.messages.common.widget.MicInputCloudView
+import org.prauga.messages.common.widget.MotionItemAnimator
+import org.prauga.messages.common.widget.MotionPopupWindow
 import org.prauga.messages.databinding.ComposeActivityBinding
 import org.prauga.messages.databinding.ReactionSheetBinding
 import org.prauga.messages.databinding.ThreadMenuBinding
@@ -124,6 +137,11 @@ private const val SCHEDULE_TIME_KEY = "schedule_seed"
 private const val CONTACTS_PENDING_KEY = "contacts_pending"
 private const val IS_SELECTION_KEY = "is_selection"
 private const val DEFAULT_DIM_AMOUNT = 0.32f
+private const val SHEET_EXIT_TIMEOUT = 420L
+private const val LIFT_HANDOVER_MILLIS = 48L
+private const val ATTACH_RISE_DP = 8
+private const val RISE_OUTGOING_DP = 28
+private const val RISE_INCOMING_DP = 14
 private const val TITLE_MIN_CENTRED_DP = 96
 private const val DIVIDER_FADE_MILLIS = 150L
 
@@ -270,6 +288,7 @@ class ComposeActivity :
     private var noReplyShown = false
     private var counterShown = false
     private var shadeShown = false
+    private var attachShown = false
     private var titleBarDividerShown = false
     private var scheduleTime = 0L
     private var scheduleDay = 0L
@@ -317,6 +336,11 @@ class ComposeActivity :
         messageAdapter.emptyView = binding.messagesEmpty
 
         binding.messageList.adapter = messageAdapter
+        binding.messageList.itemAnimator = MotionItemAnimator { holder ->
+            (if (messageAdapter.isOutgoing(holder)) RISE_OUTGOING_DP else RISE_INCOMING_DP)
+                .dpToPx(this)
+                .toFloat()
+        }
         binding.messageList.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             anchorListToContent()
         }
@@ -616,13 +640,19 @@ class ComposeActivity :
             )
         }
 
-        binding.messageAttachments.setVisible(state.attachments.isNotEmpty())
+        binding.messageAttachments.fadeVisible(
+            state.attachments.isNotEmpty(),
+            ATTACH_RISE_DP.dpToPx(this).toFloat(),
+        )
         composeAttachmentAdapter.data = state.attachments
 
         binding.attach.animate().rotation(if (state.attaching) 135f else 0f).start()
         binding.attach.contentDescription =
             getString(if (state.attaching) R.string.thread_close else R.string.compose_attach_cd)
-        binding.attaching.isVisible = state.attaching
+        if (state.attaching != attachShown) {
+            attachShown = state.attaching
+            showAttachMenu(state.attaching)
+        }
 
         binding.shadeBackground.apply {
             when {
@@ -664,18 +694,16 @@ class ComposeActivity :
         binding.simIndex.text = state.subscription?.simSlotIndex?.plus(1)?.toString()
 
         // show either send, audio msg record, or sendScheduled button
-        binding.send.visibility =
-            if (!noReply && state.canSend && !state.loading && state.scheduled == 0L) View.VISIBLE
-            else View.INVISIBLE
-        binding.recordAudioMsg.visibility =
-            when {
-                noReply -> View.GONE
-                state.canSend && !state.loading -> View.INVISIBLE
-                else -> View.VISIBLE
-            }
-        binding.scheduledSend.visibility =
-            if (!noReply && state.canSend && (state.scheduled != 0L) && !state.loading) View.VISIBLE
-            else View.INVISIBLE
+        binding.send.popVisible(
+            !noReply && state.canSend && !state.loading && state.scheduled == 0L
+        )
+        binding.recordAudioMsg.popVisible(
+            !noReply && !(state.canSend && !state.loading),
+            if (noReply) View.GONE else View.INVISIBLE,
+        )
+        binding.scheduledSend.popVisible(
+            !noReply && state.canSend && (state.scheduled != 0L) && !state.loading
+        )
 
         // if not in editing mode, and there are no non-me participants that can be sent to,
         // hide controls that allow constructing a reply and inform user no valid recipients
@@ -1176,7 +1204,8 @@ class ComposeActivity :
         menuInflater.inflate(R.menu.thread_more, entries)
 
         val content = ThreadMenuBinding.inflate(layoutInflater)
-        val popup = PopupWindow(content.root, 0, ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        val popup = MotionPopupWindow(content.root, 0, ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        popup.rows = content.threadMenuRows
 
         var group: Int? = null
         entries.forEach { item ->
@@ -1226,6 +1255,34 @@ class ComposeActivity :
         popup.showAsDropDown(anchor, 0, offset, Gravity.END)
     }
 
+    private fun showAttachMenu(show: Boolean) {
+        val menu = binding.attachMenu
+        val pivotX = { if (menu.layoutDirection == View.LAYOUT_DIRECTION_RTL) menu.width else 0 }
+        if (show) {
+            binding.attaching.isVisible = true
+            if (!Motion.enabled()) return
+            menu.alpha = 0f
+            menu.doOnPreDraw {
+                menu.popIn(pivotX().toFloat(), menu.height.toFloat(), 0.85f)
+                (menu.getChildAt(0) as? ViewGroup)?.stagger(
+                    rise = ATTACH_RISE_DP.dpToPx(this).toFloat(),
+                    delay = 30L,
+                )
+            }
+        } else if (Motion.enabled() && menu.isLaidOut && menu.isVisible) {
+            menu.pivotX = pivotX().toFloat()
+            menu.pivotY = menu.height.toFloat()
+            menu.popOut(0.9f) {
+                if (!attachShown) binding.attaching.isVisible = false
+                menu.alpha = 1f
+                menu.scaleX = 1f
+                menu.scaleY = 1f
+            }
+        } else {
+            binding.attaching.isVisible = false
+        }
+    }
+
     private fun showReactionSheet(payload: MessageLongPress) {
         binding.root.post {
             if (isFinishing || isDestroyed || !payload.anchor.isAttachedToWindow) {
@@ -1242,22 +1299,34 @@ class ComposeActivity :
         val outgoing = messageRepo.getMessage(payload.messageId)?.isMe() == true
         val hasText = payload.body.isNotBlank()
 
+        val stage = FrameLayout(this)
+        val scrim = View(this).apply { setBackgroundColor(scrimColor) }
+        stage.addView(scrim, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        val leave = SheetExit()
         val popup =
-            PopupWindow(
-                    sheet.root,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    true,
-                )
-                .apply {
-                    isOutsideTouchable = true
-                    setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-                    setOnDismissListener {
+            object : PopupWindow(stage, MATCH_PARENT, MATCH_PARENT, true) {
+                    override fun dismiss() {
+                        if (leave.started) return
+                        leave.started = true
                         reactionSheet = null
                         messageAdapter.clearMenuTarget()
+                        val done = {
+                            anchor.alpha = 1f
+                            if (isShowing) close()
+                        }
+                        if (isFinishing || isDestroyed || !stage.isAttachedToWindow) done()
+                        else leave.run(done)
                     }
+
+                    private fun close() = super.dismiss()
+                }
+                .apply {
+                    animationStyle = 0
+                    isClippingEnabled = false
+                    setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
                 }
         reactionSheet = popup
+        stage.setOnClickListener { popup.dismiss() }
         sheet.root.setOnClickListener { popup.dismiss() }
 
         sheet.reactionRow.isVisible = payload.canReact && canReplyHere
@@ -1413,10 +1482,96 @@ class ComposeActivity :
             placeIn(box, sheet.threadSheetBubble, bubble, rtl)
         }
 
-        popup.width = box.width()
-        popup.height = box.height()
-        popup.showAtLocation(anchor, Gravity.NO_GRAVITY, box.left, box.top)
-        dimBehind(popup)
+        val window = IntArray(2).also(root.rootView::getLocationOnScreen)
+        stage.addView(
+            sheet.root,
+            FrameLayout.LayoutParams(box.width(), box.height(), Gravity.TOP or Gravity.LEFT).apply {
+                leftMargin = box.left - window[0]
+                topMargin = box.top - window[1]
+            },
+        )
+        val bubbleView = sheet.threadSheetBubble.takeIf { bubble != null }
+        val moved = bubble?.let { (target.top - it.top).toFloat() } ?: 0f
+        val towardsEnd = outgoing != rtl
+        val held = anchor.scaleX
+        val rise = 6f * resources.displayMetrics.density
+
+        stage.doOnPreDraw {
+            if (!Motion.enabled()) {
+                if (bubbleView != null) anchor.alpha = 0f
+                return@doOnPreDraw
+            }
+            scrim.alpha = 0f
+            scrim
+                .animate()
+                .alpha(1f)
+                .setDuration(Motion.CHANGE)
+                .setInterpolator(Motion.standard)
+                .start()
+            bubbleView?.run {
+                pivotX = width / 2f
+                pivotY = height / 2f
+                scaleX = held
+                scaleY = held
+                translationY = moved
+                stage.postDelayed({ if (!leave.started) anchor.alpha = 0f }, LIFT_HANDOVER_MILLIS)
+                springScale(1f, Spring.Lift)
+                spring(DynamicAnimation.TRANSLATION_Y, 0f, Spring.Settle)
+            }
+            if (showRow) {
+                row.popIn(if (towardsEnd) row.width.toFloat() else 0f, row.height.toFloat(), 0.6f)
+                row.children.forEachIndexed { index, emoji ->
+                    emoji.popIn(from = 0.3f, spec = Spring.Lift, delay = 30L + index * 22L)
+                }
+            }
+            val below = card.top >= (bubbleView?.bottom ?: (target.bottom - box.top))
+            card.popIn(
+                if (towardsEnd) card.width.toFloat() else 0f,
+                if (below) 0f else card.height.toFloat(),
+                0.82f,
+                delay = 40L,
+            )
+            (card.getChildAt(0) as? ViewGroup)?.stagger(rise = -rise, delay = 90L)
+        }
+
+        leave.animation = { done ->
+            var finished = false
+            val finish = {
+                if (!finished) {
+                    finished = true
+                    done()
+                }
+            }
+            scrim
+                .animate()
+                .alpha(0f)
+                .setDuration(Motion.CHANGE)
+                .setInterpolator(Motion.standard)
+                .start()
+            if (showRow) row.popOut(0.85f) {}
+            card.popOut(0.9f) {}
+            if (bubbleView != null) {
+                bubbleView.springScale(1f, Spring.Settle)
+                bubbleView.spring(
+                    DynamicAnimation.TRANSLATION_Y,
+                    moved,
+                    Spring.Settle,
+                    onEnd = finish,
+                )
+                stage.postDelayed(finish, SHEET_EXIT_TIMEOUT)
+            } else {
+                stage.postDelayed(finish, Motion.CHANGE)
+            }
+        }
+
+        popup.showAtLocation(anchor, Gravity.NO_GRAVITY, window[0], window[1])
+    }
+
+    private class SheetExit {
+        var started = false
+        var animation: ((() -> Unit) -> Unit)? = null
+
+        fun run(done: () -> Unit) = animation?.invoke(done) ?: done()
     }
 
     private fun placeIn(box: Rect, child: View, area: Rect, rtl: Boolean) {
@@ -1461,14 +1616,6 @@ class ComposeActivity :
 
         manager.stackFromEnd = overflows
         if (overflows) list.scrollToPosition(count - 1)
-    }
-
-    private fun dimBehind(popup: PopupWindow) {
-        val container = popup.contentView.rootView
-        val params = container.layoutParams as? WindowManager.LayoutParams ?: return
-        params.flags = params.flags or WindowManager.LayoutParams.FLAG_DIM_BEHIND
-        params.dimAmount = dimAmount
-        windowManager.updateViewLayout(container, params)
     }
 
     private fun bindDatePicker(picker: MaterialDatePicker<*>) {
