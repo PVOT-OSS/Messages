@@ -20,18 +20,21 @@ import org.robolectric.RobolectricTestRunner
 class QkRealmAdapterSelectionTest {
 
     /** Items with ids 1..[size], none of them ever read */
-    private class Adapter(private val size: Int, override val selectAllByRange: Boolean) :
-        QkRealmAdapter<Message, QkViewHolder>() {
+    private class Adapter(
+        private val size: Int,
+        override val selectAllByRange: Boolean,
+        private val firstId: Long = 1L,
+    ) : QkRealmAdapter<Message, QkViewHolder>() {
         var idsRead = 0
 
         override fun getItemCount() = size
 
         override fun getItemId(position: Int): Long {
             idsRead++
-            return position + 1L
+            return position + firstId
         }
 
-        override fun newestId() = size.toLong()
+        override fun newestId() = firstId + size - 1
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
             QkViewHolder(View(parent.context))
@@ -109,6 +112,42 @@ class QkRealmAdapterSelectionTest {
         assertEquals(listOf(1L, 2L, 3L, 4L, 5L), ids.values().last())
         assertTrue(adapter.selected(3))
         assertEquals(0, adapter.observe().valueCount())
+    }
+
+    @Test
+    fun givenAnItemWithIdZero_whenSelecting_thenItBehavesLikeAnyOther() {
+        listOf(false, true).forEach { range ->
+            val adapter = Adapter(3, selectAllByRange = range, firstId = 0L)
+            val ids = TestObserver<List<Long>>().also { adapter.selectionChanges.subscribe(it) }
+
+            assertFalse(adapter.selected(0) || adapter.selected(1) || adapter.selected(2))
+
+            adapter.tap(0)
+            assertEquals(listOf(0L), ids.values().last())
+            assertTrue(adapter.selected(0))
+            assertFalse(adapter.selected(1) || adapter.selected(2))
+
+            adapter.tap(0)
+            adapter.toggleSelectAll()
+            assertTrue(adapter.selected(0) && adapter.selected(1) && adapter.selected(2))
+
+            adapter.tap(0)
+            assertFalse(adapter.selected(0))
+            assertTrue(adapter.selected(1) && adapter.selected(2))
+        }
+    }
+
+    @Test
+    fun givenOnlyIdZeroPicked_whenReadingTheSelection_thenOnlyZeroIsInIt() {
+        val adapter = Adapter(3, selectAllByRange = true, firstId = 0L)
+        val selections = adapter.observe()
+
+        adapter.tap(0)
+
+        assertEquals(Selection(picked = setOf(0L), count = 1), selections.last)
+        assertTrue(0L in selections.last)
+        assertFalse(1L in selections.last)
+        assertFalse(0L in Selection())
     }
 
     @Test
