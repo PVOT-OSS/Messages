@@ -12,7 +12,6 @@
     <string name="inbox_filter_by">Filter by</string>
     <string name="inbox_empty_title">No conversations</string>
     <string name="inbox_empty_unread_title">No unread conversations</string>
-    <string name="inbox_empty_unread_text">Conversations with unread messages will appear here.</string>
     <string name="inbox_empty_unknown_text">Conversations with senders who are not in your contacts will appear here.</string>
     <string name="inbox_empty_unknown_unread_text">Unread conversations with unknown senders will appear here.</string>
     <string name="inbox_empty_archived_unread_text">Your unread archived conversations will appear here.</string>
