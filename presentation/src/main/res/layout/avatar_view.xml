@@ -20,7 +20,7 @@
         android:includeFontPadding="false"
         android:maxLines="1"
         android:textAllCaps="true"
-        android:textColor="@android:color/white"
+        android:textColor="@color/avatar_on"
         android:textStyle="bold" />
 
     <ImageView
