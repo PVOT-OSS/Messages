@@ -173,8 +173,12 @@ constructor(
         val initialConversation =
             threadId
                 .takeIf { it != 0L }
-                ?.let(conversationRepo::getConversationAsync)
-                ?.asObservable() ?: Observable.empty()
+                ?.let { id ->
+                    val updates = conversationRepo.getConversationAsync(id).asObservable()
+                    conversationRepo.getConversation(id)?.let { now ->
+                        Observable.just(now).concatWith(updates)
+                    } ?: updates
+                } ?: Observable.empty()
 
         val selectedConversation =
             selectedChips
@@ -224,7 +228,7 @@ constructor(
                 .distinctUntilChanged { conversation -> conversation.id }
                 .observeOn(AndroidSchedulers.mainThread())
                 .map { conversation ->
-                    val messages = messageRepo.getMessages(conversation.id)
+                    val messages = messageRepo.getMessagesSync(conversation.id)
                     newState {
                         copy(threadId = conversation.id, messages = Pair(conversation, messages))
                     }
