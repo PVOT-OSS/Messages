@@ -15,6 +15,7 @@
     <dimen name="shared_settings_gutter">16dp</dimen>
     <dimen name="shared_settings_card_gap">20dp</dimen>
     <dimen name="shared_settings_card_stroke">1dp</dimen>
+    <dimen name="shared_settings_divider_inset">16dp</dimen>
     <dimen name="shared_settings_icon_space">40dp</dimen>
     <dimen name="shared_settings_switch_width">51dp</dimen>
 
@@ -25,6 +26,17 @@
         <item name="android:layout_marginEnd">32dp</item>
         <item name="android:layout_marginTop">20dp</item>
         <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+        <item name="textSize">secondary</item>
+    </style>
+
+    <style name="shared_settings_footer">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">32dp</item>
+        <item name="android:layout_marginEnd">32dp</item>
+        <item name="android:layout_marginTop">8dp</item>
         <item name="android:textAlignment">viewStart</item>
         <item name="android:textColor">?android:attr/textColorSecondary</item>
         <item name="textSize">secondary</item>
