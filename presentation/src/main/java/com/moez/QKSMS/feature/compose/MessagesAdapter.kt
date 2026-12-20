@@ -324,7 +324,6 @@ constructor(
             if (!messageLongPresses.hasObservers()) return true
             clearMenuTarget()
             menuTarget = it.id
-            containerView.isActivated = true
             messageLongPresses.onNext(
                 MessageLongPress(
                     it.id,
