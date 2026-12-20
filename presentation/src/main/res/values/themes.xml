@@ -70,12 +70,23 @@
     </style>
 
     <style name="shared_date_picker" parent="ThemeOverlay.Material3.MaterialCalendar">
+        <item name="buttonBarNegativeButtonStyle">@style/shared_picker_button_neutral</item>
+        <item name="buttonBarPositiveButtonStyle">@style/shared_picker_button</item>
+        <item name="colorOnTertiaryContainer">?attr/colorOnPrimaryContainer</item>
         <item name="colorSurfaceContainerHigh">@color/frost_surface</item>
+        <item name="colorSurfaceContainerHighest">@color/bubble_incoming_fill</item>
+        <item name="colorTertiaryContainer">?attr/colorPrimaryContainer</item>
+        <item name="elevationOverlayEnabled">false</item>
         <item name="shapeAppearanceCornerExtraLarge">@style/shared_picker_shape</item>
     </style>
 
     <style name="shared_time_picker" parent="ThemeOverlay.Material3.MaterialTimePicker">
+        <item name="borderlessButtonStyle">@style/shared_picker_button_neutral</item>
+        <item name="colorOnTertiaryContainer">?attr/colorOnPrimaryContainer</item>
         <item name="colorSurfaceContainerHigh">@color/frost_surface</item>
+        <item name="colorSurfaceContainerHighest">@color/bubble_incoming_fill</item>
+        <item name="colorTertiaryContainer">?attr/colorPrimaryContainer</item>
+        <item name="elevationOverlayEnabled">false</item>
         <item name="shapeAppearanceCornerExtraLarge">@style/shared_picker_shape</item>
     </style>
 
