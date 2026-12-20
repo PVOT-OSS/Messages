@@ -84,7 +84,11 @@ enum class RowAction(
     @DrawableRes val swipeIcon: Int,
     val destructive: Boolean = false,
 ) {
-    ARCHIVE(R.drawable.inbox_menu_archived, R.string.main_menu_archive, R.drawable.inbox_swipe_ic_archive),
+    ARCHIVE(
+        R.drawable.inbox_menu_archived,
+        R.string.main_menu_archive,
+        R.drawable.inbox_swipe_ic_archive,
+    ),
     UNARCHIVE(
         R.drawable.inbox_action_unarchive,
         R.string.main_menu_unarchive,
@@ -104,10 +108,18 @@ enum class RowAction(
     ),
     CALL(R.drawable.ic_call_white_24dp, R.string.menu_call, R.drawable.inbox_swipe_ic_call),
     READ(R.drawable.inbox_menu_read, R.string.main_menu_read, R.drawable.inbox_swipe_ic_read),
-    UNREAD(R.drawable.inbox_menu_unread, R.string.main_menu_unread, R.drawable.inbox_swipe_ic_unread),
+    UNREAD(
+        R.drawable.inbox_menu_unread,
+        R.string.main_menu_unread,
+        R.drawable.inbox_swipe_ic_unread,
+    ),
     SPEAK(R.drawable.ic_round_volume_up_24, R.string.inbox_speak, R.drawable.inbox_swipe_ic_speak),
     MUTE(R.drawable.inbox_alerts_off, R.string.inbox_hide_alerts, R.drawable.inbox_swipe_ic_mute),
-    UNMUTE(R.drawable.inbox_alerts_on, R.string.inbox_show_alerts, R.drawable.inbox_swipe_ic_unmute),
+    UNMUTE(
+        R.drawable.inbox_alerts_on,
+        R.string.inbox_show_alerts,
+        R.drawable.inbox_swipe_ic_unmute,
+    ),
     PIN(R.drawable.inbox_menu_pin, R.string.main_menu_pin, R.drawable.inbox_swipe_ic_pin),
     UNPIN(R.drawable.inbox_menu_unpin, R.string.main_menu_unpin, R.drawable.inbox_swipe_ic_unpin),
 }
