@@ -29,6 +29,7 @@ private const val SHORT_CODE_MAX_DIGITS = 6
 private const val SINGLE_INITIAL_SIZE = 0.54f
 private const val PAIRED_INITIALS_SIZE = 0.4f
 private const val BUSINESS_CORNER = 0.24f
+private val HONORIFIC = Regex("^\\p{L}{2,}\\.$")
 
 fun isBusinessSender(address: String, saved: Boolean): Boolean {
     if (saved || '@' in address) return false
@@ -39,12 +40,11 @@ fun isBusinessSender(address: String, saved: Boolean): Boolean {
 }
 
 fun avatarInitials(name: String?): String {
+    val words =
+        name?.substringBefore(',')?.split(" ").orEmpty().filter { part -> part.isNotEmpty() }
     val initials =
-        name
-            ?.substringBefore(',')
-            ?.split(" ")
-            .orEmpty()
-            .filter { part -> part.isNotEmpty() }
+        words
+            .drop(if (words.size >= 2 && HONORIFIC.matches(words.first())) 1 else 0)
             .map { part -> part[0] }
             .filter { initial -> initial.isLetterOrDigit() }
 

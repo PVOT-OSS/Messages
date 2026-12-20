@@ -36,8 +36,6 @@
         android:id="@+id/avatar1Frame"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="@drawable/circle"
-        android:backgroundTint="?android:attr/windowBackground"
         android:padding="2dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintDimensionRatio="1:1"

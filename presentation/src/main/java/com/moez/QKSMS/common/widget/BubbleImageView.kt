@@ -7,11 +7,13 @@ package org.prauga.messages.common.widget
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Path
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.widget.ImageView
-import org.prauga.messages.app.R
+import androidx.core.graphics.PathParser
+import org.prauga.messages.R
 
 class BubbleImageView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     ImageView(context, attrs) {
@@ -39,15 +41,42 @@ class BubbleImageView @JvmOverloads constructor(context: Context, attrs: Attribu
             invalidate()
         }
 
+    var tail = false
+        set(value) {
+            field = value
+            setPath()
+            invalidate()
+        }
+
+    var isMe = false
+        set(value) {
+            field = value
+            setPath()
+            invalidate()
+        }
+
     private val path = Path()
     private val radiusSmall =
         context.resources.getDimensionPixelSize(R.dimen.bubble_radius_small).toFloat()
     private val radiusLarge =
         context.resources.getDimensionPixelSize(R.dimen.bubble_radius_large).toFloat()
+    private val tailHeight =
+        context.resources.getDimensionPixelSize(R.dimen.bubble_tail_height).toFloat()
+    private val tailSize =
+        context.resources.getDimensionPixelSize(R.dimen.bubble_tail_size).toFloat()
+    private val tailShape = PathParser.createPathFromPathData(TAIL_PATH)
+    private val tailPath = Path()
+    private val tailMatrix = Matrix()
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         setPath()
+    }
+
+    override fun onRtlPropertiesChanged(layoutDirection: Int) {
+        super.onRtlPropertiesChanged(layoutDirection)
+        setPath()
+        invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -62,7 +91,8 @@ class BubbleImageView @JvmOverloads constructor(context: Context, attrs: Attribu
         path.rewind()
 
         val width = width.toFloat()
-        val height = height.toFloat()
+        val fullHeight = height.toFloat()
+        val height = if (tail) fullHeight - tailHeight else fullHeight
 
         val cornerRectSmall =
             RectF().apply { set(-radiusSmall, -radiusSmall, radiusSmall, radiusSmall) }
@@ -102,5 +132,25 @@ class BubbleImageView @JvmOverloads constructor(context: Context, attrs: Attribu
         }
 
         path.close()
+
+        if (tail && width >= tailSize && fullHeight >= tailSize) {
+            val onRight = isMe != (layoutDirection == LAYOUT_DIRECTION_RTL)
+            val scale = tailSize / TAIL_VIEWPORT
+            tailMatrix.setScale(if (onRight) scale else -scale, scale)
+            tailMatrix.postTranslate(
+                if (onRight) width - tailSize else tailSize,
+                fullHeight - tailSize,
+            )
+            tailPath.set(tailShape)
+            tailPath.transform(tailMatrix)
+            path.op(tailPath, Path.Op.UNION)
+        }
+    }
+
+    private companion object {
+        const val TAIL_VIEWPORT = 24f
+        const val TAIL_PATH =
+            "M4,18C6.5,18 12,22.9 15.7,23.85C16.4,24.05 16.9,23.5 16.5,22.9C15.4,21.3 14.7,19.6 " +
+                "14.7,17.6C14.7,16.3 15.7,15.3 17.06,14.2L6,10Z"
     }
 }
