@@ -20,6 +20,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.RenderEffect
+import android.graphics.Shader
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
@@ -140,6 +142,7 @@ private const val DEFAULT_DIM_AMOUNT = 0.32f
 private const val SHEET_EXIT_TIMEOUT = 420L
 private const val LIFT_HANDOVER_MILLIS = 48L
 private const val ATTACH_RISE_DP = 8
+private const val BLUR_RADIUS_DP = 10f
 private const val RISE_OUTGOING_DP = 28
 private const val RISE_INCOMING_DP = 14
 private const val TITLE_MIN_CENTRED_DP = 96
@@ -289,6 +292,8 @@ class ComposeActivity :
     private var counterShown = false
     private var shadeShown = false
     private var attachShown = false
+    private var blurAnimator: ValueAnimator? = null
+    private var blurRadius = 0f
     private var titleBarDividerShown = false
     private var scheduleTime = 0L
     private var scheduleDay = 0L
@@ -1316,6 +1321,8 @@ class ComposeActivity :
                         messageAdapter.clearMenuTarget()
                         val done = {
                             held.alpha = 1f
+                            blurAnimator?.cancel()
+                            applyBlur(0f)
                             if (isShowing) close()
                         }
                         if (isFinishing || isDestroyed || !stage.isAttachedToWindow) done()
@@ -1453,10 +1460,23 @@ class ComposeActivity :
 
         val bubble = lifted?.let { Rect(target) }
         val stackTop: Int
+        var cardAbove = false
         if (bubble != null) {
-            val block = rowSpace + bubble.height() + gap + cardHeight
-            stackTop = (bubble.top - rowSpace).coerceIn(top, bottom - block)
-            bubble.offsetTo(bubble.left, stackTop + rowSpace)
+            val reactionsFit = bubble.top - rowSpace >= top
+            when {
+                reactionsFit && bubble.bottom + gap + cardHeight <= bottom -> {
+                    stackTop = bubble.top - rowSpace
+                }
+                bubble.top - rowSpace - gap - cardHeight >= top && bubble.bottom <= bottom -> {
+                    cardAbove = true
+                    stackTop = bubble.top - rowSpace - gap - cardHeight
+                }
+                else -> {
+                    val block = rowSpace + bubble.height() + gap + cardHeight
+                    stackTop = (bubble.top - rowSpace).coerceIn(top, bottom - block)
+                    bubble.offsetTo(bubble.left, stackTop + rowSpace)
+                }
+            }
         } else {
             val room = bottom - top - rowSpace
             if (room in 1 until cardHeight) cardHeight = room
@@ -1470,7 +1490,13 @@ class ComposeActivity :
                     else -> (bottom - stack).coerceAtLeast(top)
                 }
         }
-        val cardTop = if (bubble != null) bubble.bottom + gap else stackTop + rowSpace
+        val cardTop =
+            when {
+                cardAbove -> stackTop
+                bubble != null -> bubble.bottom + gap
+                else -> stackTop + rowSpace
+            }
+        val rowTop = if (cardAbove && bubble != null) bubble.top - rowSpace else stackTop
 
         val rtl = root.layoutDirection == View.LAYOUT_DIRECTION_RTL
         val minX = rootLocation[0] + margin
@@ -1479,7 +1505,7 @@ class ComposeActivity :
             (if (outgoing != rtl) anchorLocation[0] + anchor.width - width else anchorLocation[0])
                 .coerceIn(minX, maxX)
 
-        val rowArea = Rect(left, stackTop, left + width, stackTop + rowHeight)
+        val rowArea = Rect(left, rowTop, left + width, rowTop + rowHeight)
         val cardArea = Rect(left, cardTop, left + width, cardTop + cardHeight)
         val box = Rect(cardArea)
         if (showRow) box.union(rowArea)
@@ -1511,6 +1537,7 @@ class ComposeActivity :
         stage.doOnPreDraw {
             if (!Motion.enabled()) {
                 if (bubbleView != null) held.alpha = 0f
+                blurBehind(true)
                 return@doOnPreDraw
             }
             scrim.alpha = 0f
@@ -1520,6 +1547,7 @@ class ComposeActivity :
                 .setDuration(Motion.CHANGE)
                 .setInterpolator(Motion.standard)
                 .start()
+            blurBehind(true)
             bubbleView?.run {
                 pivotX = width / 2f
                 pivotY = height / 2f
@@ -1560,6 +1588,7 @@ class ComposeActivity :
                 .setDuration(Motion.CHANGE)
                 .setInterpolator(Motion.standard)
                 .start()
+            blurBehind(false)
             if (showRow) row.popOut(0.85f) {}
             card.popOut(0.9f) {}
             if (bubbleView != null) {
@@ -1577,6 +1606,32 @@ class ComposeActivity :
         }
 
         popup.showAtLocation(anchor, Gravity.NO_GRAVITY, window[0], window[1])
+    }
+
+    private fun blurBehind(on: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val target = if (on) BLUR_RADIUS_DP * resources.displayMetrics.density else 0f
+        blurAnimator?.cancel()
+        if (!Motion.enabled()) {
+            applyBlur(target)
+            return
+        }
+        blurAnimator =
+            ValueAnimator.ofFloat(blurRadius, target).apply {
+                duration = Motion.CHANGE
+                interpolator = Motion.standard
+                addUpdateListener { applyBlur(it.animatedValue as Float) }
+                start()
+            }
+    }
+
+    private fun applyBlur(radius: Float) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        blurRadius = radius
+        window.decorView.setRenderEffect(
+            if (radius < 0.5f) null
+            else RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
+        )
     }
 
     private class SheetExit {
