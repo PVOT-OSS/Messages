@@ -104,6 +104,7 @@ import org.prauga.messages.common.base.Selection
 import org.prauga.messages.common.util.DateFormatter
 import org.prauga.messages.common.util.Motion
 import org.prauga.messages.common.util.Spring
+import org.prauga.messages.common.util.cancelSprings
 import org.prauga.messages.common.util.extensions.autoScrollToStart
 import org.prauga.messages.common.util.extensions.dpToPx
 import org.prauga.messages.common.util.extensions.getColorCompat
@@ -1434,6 +1435,20 @@ class ComposeActivity :
         val rowSpace = if (showRow) rowHeight + gap else 0
         var cardHeight = card.measuredHeight
 
+        // Measured and drawn at full size: the press squeeze would crop the far edges and the tail
+        val squeezed =
+            generateSequence(anchor) { (it.parent as? View)?.takeIf { _ -> it !== held } }
+                .plus(held)
+                .distinct()
+                .filter { it.scaleX != 1f || it.scaleY != 1f }
+                .toList()
+        val pressed = squeezed.firstOrNull()?.scaleX ?: 1f
+        squeezed.forEach { view ->
+            view.cancelSprings()
+            view.scaleX = 1f
+            view.scaleY = 1f
+        }
+
         val rootLocation = IntArray(2).also(root::getLocationOnScreen)
         val anchorLocation = IntArray(2).also(anchor::getLocationOnScreen)
         val toolbarLocation = IntArray(2).also(binding.toolbar::getLocationOnScreen)
@@ -1455,6 +1470,10 @@ class ComposeActivity :
         val target = Rect(local).apply { offset(anchorLocation[0], anchorLocation[1]) }
         val fits = rowSpace + target.height() + gap + cardHeight <= bottom - top
         val lifted = if (shown && fits) snapshot(anchor, local) else null
+        squeezed.forEach { view ->
+            view.scaleX = pressed
+            view.scaleY = pressed
+        }
 
         val bubble = lifted?.let { Rect(target) }
         val stackTop: Int
@@ -1529,7 +1548,6 @@ class ComposeActivity :
         val bubbleView = sheet.threadSheetBubble.takeIf { bubble != null }
         val moved = bubble?.let { (target.top - it.top).toFloat() } ?: 0f
         val towardsEnd = outgoing != rtl
-        val pressed = anchor.scaleX
         val rise = 6f * resources.displayMetrics.density
 
         stage.doOnPreDraw {
