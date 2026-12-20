@@ -15,15 +15,18 @@ import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
 import androidx.core.view.children
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.recyclerview.widget.RecyclerView
 import javax.inject.Inject
 import kotlin.math.abs
 import org.prauga.messages.R
 import org.prauga.messages.common.base.QkBindingViewHolder
+import org.prauga.messages.common.util.Spring
+import org.prauga.messages.common.util.cancelSpring
+import org.prauga.messages.common.util.spring
 import org.prauga.messages.databinding.ConversationListItemBinding
 
 class ConversationItemTouchCallback @Inject constructor(context: Context) :
@@ -47,7 +50,6 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
     private val touchSlop = config.scaledTouchSlop
     private val flingVelocity = config.scaledMinimumFlingVelocity * FLING_SCALE
     private val gap = context.resources.getDimension(R.dimen.inbox_swipe_gap)
-    private val interpolator = DecelerateInterpolator()
     private val bounds = Rect()
 
     private var recyclerView: RecyclerView? = null
@@ -88,6 +90,7 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
             settle(row, 0f)
         } else {
             row.inboxRowContent.animate().cancel()
+            row.inboxRowContent.cancelSpring(DynamicAnimation.TRANSLATION_X)
             row.showSwipe(0f)
         }
     }
@@ -203,6 +206,7 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
         swallowTap = false
         open?.takeIf { opened -> opened !== row }?.let { close() }
         row.inboxRowContent.animate().cancel()
+        row.inboxRowContent.cancelSpring(DynamicAnimation.TRANSLATION_X)
         downX = x
         startX = row.inboxRowContent.translationX
         rv.parent?.requestDisallowInterceptTouchEvent(true)
@@ -236,20 +240,20 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
 
         when {
             commit && outermost != null && row.fullSwipe(current) -> {
-                settle(row, target)
+                settle(row, target, speed)
                 outermost.performClick()
             }
 
             commit && abs(speed) > flingVelocity -> {
                 val opening = (speed * sign < 0f) == end
-                settle(row, if (opening) target else 0f)
+                settle(row, if (opening) target else 0f, speed)
             }
 
-            else -> settle(row, if (abs(offset) > reveal / 2) target else 0f)
+            else -> settle(row, if (abs(offset) > reveal / 2) target else 0f, speed)
         }
     }
 
-    private fun settle(row: ConversationListItemBinding, target: Float) {
+    private fun settle(row: ConversationListItemBinding, target: Float, speed: Float = 0f) {
         if (target != 0f) {
             open?.takeIf { opened -> opened !== row }?.let { close() }
             open = row
@@ -259,19 +263,20 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
 
         val content = row.inboxRowContent
         content.animate().cancel()
-        if (content.translationX == target) {
+        if (content.translationX == target && speed == 0f) {
+            content.cancelSpring(DynamicAnimation.TRANSLATION_X)
             row.showSwipe(target)
             return
         }
 
-        content
-            .animate()
-            .translationX(target)
-            .setDuration(SETTLE_DURATION)
-            .setInterpolator(interpolator)
-            .setUpdateListener { row.showSwipe(content.translationX) }
-            .withEndAction { row.showSwipe(target) }
-            .start()
+        content.spring(
+            DynamicAnimation.TRANSLATION_X,
+            target,
+            Spring.Settle,
+            speed,
+            onUpdate = row::showSwipe,
+            onEnd = { row.showSwipe(target) },
+        )
     }
 
     private fun clamp(row: ConversationListItemBinding, translation: Float): Float {
@@ -334,7 +339,6 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
     private companion object {
         const val FULL_SWIPE = 0.6f
         const val FLING_SCALE = 4
-        const val SETTLE_DURATION = 200L
         const val ARM_FADE_DURATION = 150L
         const val VELOCITY_UNITS = 1000
     }

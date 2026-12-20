@@ -29,11 +29,14 @@ import org.prauga.messages.common.base.QkBindingViewHolder
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.setTint
+import org.prauga.messages.common.util.pressOnHold
 import org.prauga.messages.databinding.InboxPinItemBinding
 import org.prauga.messages.databinding.InboxPinsBinding
 import org.prauga.messages.feature.main.RowAction
 import org.prauga.messages.model.Conversation
 import org.prauga.messages.util.Preferences
+
+private const val PIN_PRESSED_SCALE = 0.92f
 
 class InboxPinsAdapter
 @Inject
@@ -269,6 +272,7 @@ constructor(
         }
         cell.root.isClickable = active
         cell.root.isLongClickable = active
+        cell.root.pressOnHold(PIN_PRESSED_SCALE) { cell.inboxPinAvatar.takeIf { active } }
         cell.root.alpha = if (selecting) DISABLED_ALPHA else 1f
     }
 
