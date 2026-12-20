@@ -38,8 +38,6 @@
         android:id="@+id/toolbarDivider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginStart="@dimen/shared_screens_gutter"
-        android:layout_marginEnd="@dimen/shared_screens_gutter"
         android:alpha="0"
         android:background="?android:attr/listDivider" />
 
@@ -161,7 +159,6 @@
                         android:layout_gravity="end"
                         android:layout_marginTop="12dp"
                         android:background="@drawable/shared_screens_scheduled_dashed"
-                        android:backgroundTint="@color/bubbleOutgoing"
                         android:maxWidth="@dimen/bubble_max_width"
                         android:minHeight="@dimen/bubble_min_height"
                         android:paddingStart="@dimen/bubble_padding_horizontal"
@@ -207,7 +204,7 @@
             android:layout_height="@dimen/shared_screens_fab_size"
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="@dimen/shared_screens_gutter"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="20dp"
             android:background="@drawable/frost_circle"
             android:contentDescription="@string/scheduled_compose_cd"
             android:elevation="6dp"
@@ -215,7 +212,7 @@
             android:foreground="?attr/selectableItemBackgroundBorderless"
             android:padding="14dp"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_schedule_send_black_24dp"
+            android:src="@drawable/shared_screens_ic_schedule_add"
             app:tint="?android:attr/textColorPrimary" />
 
         <LinearLayout

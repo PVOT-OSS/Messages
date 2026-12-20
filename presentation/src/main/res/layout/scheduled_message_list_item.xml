@@ -12,15 +12,31 @@
     android:background="@drawable/conversation_item_background"
     android:paddingEnd="16dp">
 
+    <ImageView
+        android:id="@+id/selectCheck"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:layout_marginStart="16dp"
+        android:background="@drawable/inbox_select_circle"
+        android:importantForAccessibility="no"
+        android:padding="4dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/avatars"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/avatars"
+        app:srcCompat="@drawable/inbox_select_check"
+        tools:visibility="visible" />
+
     <org.prauga.messages.common.widget.GroupAvatarView
         android:id="@+id/avatars"
         android:layout_width="53dp"
         android:layout_height="53dp"
-        android:layout_marginStart="16dp"
+        android:layout_marginStart="12dp"
         android:layout_marginTop="8dp"
         android:importantForAccessibility="no"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintStart_toEndOf="@id/selectCheck"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_goneMarginStart="16dp" />
 
     <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/recipients"

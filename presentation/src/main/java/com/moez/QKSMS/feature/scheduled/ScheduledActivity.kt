@@ -7,11 +7,17 @@
 package org.prauga.messages.feature.scheduled
 
 import android.os.Bundle
+import android.view.Gravity
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
+import android.widget.PopupWindow
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.PopupMenu
+import androidx.appcompat.widget.TooltipCompat
+import androidx.core.view.forEach
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.ViewModelProvider
@@ -20,12 +26,15 @@ import dagger.android.AndroidInjection
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
 import javax.inject.Inject
+import kotlin.math.min
 import org.prauga.messages.R
 import org.prauga.messages.common.ViewModelFactory
 import org.prauga.messages.common.base.QkThemedActivity
 import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.databinding.ScheduledActivityBinding
+import org.prauga.messages.databinding.ThreadMenuBinding
+import org.prauga.messages.databinding.ThreadMenuItemBinding
 
 class ScheduledActivity :
     QkThemedActivity<ScheduledActivityBinding>(ScheduledActivityBinding::inflate), ScheduledView {
@@ -56,6 +65,9 @@ class ScheduledActivity :
     private val viewModel by lazy {
         ViewModelProvider(this, viewModelFactory)[ScheduledViewModel::class.java]
     }
+
+    private var moreMenu: PopupWindow? = null
+    private var selectedCount = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AndroidInjection.inject(this)
@@ -99,16 +111,13 @@ class ScheduledActivity :
         )
 
         // show/hide menu items
+        val selecting = (scheduledMessageAdapter.itemCount != 0) && (state.selectedMessages != 0)
+        selectedCount = state.selectedMessages
         binding.toolbar.menu.findItem(R.id.select_all)?.isVisible =
             ((scheduledMessageAdapter.itemCount > 1) && (state.selectedMessages != 0))
-        binding.toolbar.menu.findItem(R.id.delete)?.isVisible =
-            ((scheduledMessageAdapter.itemCount != 0) && (state.selectedMessages != 0))
-        binding.toolbar.menu.findItem(R.id.copy)?.isVisible =
-            ((scheduledMessageAdapter.itemCount != 0) && (state.selectedMessages != 0))
-        binding.toolbar.menu.findItem(R.id.send_now)?.isVisible =
-            ((scheduledMessageAdapter.itemCount != 0) && (state.selectedMessages != 0))
-        binding.toolbar.menu.findItem(R.id.edit_message)?.isVisible =
-            ((scheduledMessageAdapter.itemCount != 0) && (state.selectedMessages == 1))
+        binding.toolbar.menu.findItem(R.id.delete)?.isVisible = selecting
+        binding.toolbar.menu.findItem(R.id.more)?.isVisible = selecting
+        if (!selecting) moreMenu?.dismiss()
 
         binding.alarmHint.isVisible =
             !state.exactAlarmsAllowed && scheduledMessageAdapter.itemCount > 0
@@ -172,6 +181,17 @@ class ScheduledActivity :
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.scheduled_messages, menu)
+        menu?.forEach { item ->
+            item.actionView?.let { view ->
+                TooltipCompat.setTooltipText(view, item.title)
+                view.setOnClickListener {
+                    when (item.itemId) {
+                        R.id.more -> showMoreMenu(view)
+                        else -> optionsItemIntent.onNext(item.itemId)
+                    }
+                }
+            }
+        }
         return super.onCreateOptionsMenu(menu)
     }
 
@@ -182,5 +202,56 @@ class ScheduledActivity :
 
     override fun finishActivity() {
         finish()
+    }
+
+    override fun onDestroy() {
+        moreMenu?.dismiss()
+        super.onDestroy()
+    }
+
+    private fun showMoreMenu(view: View) {
+        moreMenu?.dismiss()
+
+        val anchor = (view as? ViewGroup)?.getChildAt(0) ?: view
+        val entries = PopupMenu(this, anchor).menu
+        menuInflater.inflate(R.menu.shared_screens_scheduled_more, entries)
+
+        val content = ThreadMenuBinding.inflate(layoutInflater)
+        val popup = PopupWindow(content.root, 0, ViewGroup.LayoutParams.WRAP_CONTENT, true)
+
+        entries.forEach { item ->
+            if (item.itemId == R.id.edit_message && selectedCount != 1) return@forEach
+
+            val row = ThreadMenuItemBinding.inflate(layoutInflater, content.threadMenuRows, true)
+            row.threadMenuIcon.setImageDrawable(item.icon)
+            row.threadMenuLabel.text = item.title
+            row.root.setOnClickListener {
+                popup.dismiss()
+                optionsItemIntent.onNext(item.itemId)
+            }
+        }
+
+        val offset = resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_offset)
+        val margin = resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_margin)
+        val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        content.root.measure(unspecified, unspecified)
+        val width =
+            content.root.measuredWidth
+                .coerceAtLeast(resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_width))
+                .coerceAtMost(binding.root.width - 2 * margin)
+        content.root.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            unspecified,
+        )
+
+        content.root.clipToOutline = true
+        popup.width = width
+        popup.height =
+            min(content.root.measuredHeight, popup.getMaxAvailableHeight(anchor, offset) - margin)
+        popup.elevation = resources.getDimension(R.dimen.inbox_filter_menu_elevation)
+        popup.isOutsideTouchable = true
+        popup.setOnDismissListener { moreMenu = null }
+        moreMenu = popup
+        popup.showAsDropDown(anchor, 0, offset, Gravity.END)
     }
 }

@@ -6,17 +6,27 @@
 package org.prauga.messages.feature.scheduled
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
+import io.reactivex.disposables.CompositeDisposable
+import io.reactivex.rxkotlin.plusAssign
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
 import javax.inject.Inject
 import org.prauga.messages.common.base.QkBindingViewHolder
 import org.prauga.messages.common.base.QkRealmAdapter
+import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.DateFormatter
+import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.databinding.ScheduledMessageListItemBinding
 import org.prauga.messages.model.Contact
 import org.prauga.messages.model.Recipient
@@ -28,6 +38,7 @@ class ScheduledMessageAdapter
 @Inject
 constructor(
     private val context: Context,
+    private val colors: Colors,
     private val contactRepo: ContactRepository,
     private val dateFormatter: DateFormatter,
     private val phoneNumberUtils: PhoneNumberUtils,
@@ -38,6 +49,18 @@ constructor(
     private val imagesViewPool = RecyclerView.RecycledViewPool()
 
     val clicks: Subject<Long> = PublishSubject.create()
+
+    private val selectionWatch = CompositeDisposable()
+    private var selectedIds = emptySet<Long>()
+
+    init {
+        selectionWatch +=
+            selectionChanges.subscribe { ids ->
+                val wasSelecting = selectedIds.isNotEmpty()
+                selectedIds = ids.toSet()
+                if (selectedIds.isNotEmpty() != wasSelecting) notifyItemRangeChanged(0, itemCount)
+            }
+    }
 
     override fun onCreateViewHolder(
         parent: ViewGroup,
@@ -53,11 +76,36 @@ constructor(
         binding.attachments.adapter = ScheduledMessageAttachmentAdapter(context)
         binding.attachments.setRecycledViewPool(imagesViewPool)
 
+        val theme = colors.theme()
+        val ring = parent.context.resolveThemeColor(android.R.attr.textColorTertiary)
+        binding.selectCheck.backgroundTintList =
+            ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_activated), intArrayOf()),
+                intArrayOf(theme.theme, ring),
+            )
+        binding.selectCheck.imageTintList = ColorStateList.valueOf(theme.textPrimary)
+
+        ViewCompat.setAccessibilityDelegate(
+            binding.root,
+            object : AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View,
+                    info: AccessibilityNodeInfoCompat,
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.isCheckable = true
+                    info.checked =
+                        if (host.isActivated) AccessibilityNodeInfo.CHECKED_STATE_TRUE
+                        else AccessibilityNodeInfo.CHECKED_STATE_FALSE
+                }
+            },
+        )
+
         return QkBindingViewHolder(binding).apply {
             binding.root.setOnClickListener {
                 val message = getItem(adapterPosition) ?: return@setOnClickListener
                 toggleSelection(message.id)
-                binding.root.isActivated = isSelected(message.id)
+                binding.root.isActivated = message.id in selectedIds
             }
         }
     }
@@ -84,7 +132,8 @@ constructor(
         holder.binding.body.text = message.body
 
         // update the selected/highlighted state
-        holder.binding.root.isActivated = isSelected(message.id) || highlight == message.id
+        holder.binding.root.isActivated = message.id in selectedIds || highlight == message.id
+        holder.binding.selectCheck.isVisible = selectedIds.isNotEmpty()
 
         val adapter = holder.binding.attachments.adapter as ScheduledMessageAttachmentAdapter
         adapter.data = message.attachments.map(Uri::parse)
