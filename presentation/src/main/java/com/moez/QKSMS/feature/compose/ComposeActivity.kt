@@ -347,9 +347,7 @@ class ComposeActivity :
                 .dpToPx(this)
                 .toFloat()
         }
-        binding.messageList.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            anchorListToContent()
-        }
+        binding.messageList.viewTreeObserver.addOnPreDrawListener { !anchorListToContent() }
         binding.messageList.addOnScrollListener(
             object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) =
@@ -1672,17 +1670,19 @@ class ComposeActivity :
             ?.hideSoftInputFromWindow(binding.message.windowToken, 0)
     }
 
-    private fun anchorListToContent() {
+    /** Short threads start under the header, long ones at the newest message; true if it flipped */
+    private fun anchorListToContent(): Boolean {
         val list = binding.messageList
-        val manager = list.layoutManager as? LinearLayoutManager ?: return
+        val manager = list.layoutManager as? LinearLayoutManager ?: return false
         val count = messageAdapter.itemCount
-        if (count == 0) return
+        if (count == 0 || list.isLayoutRequested) return false
 
         val overflows = list.computeVerticalScrollRange() > list.computeVerticalScrollExtent()
-        if (manager.stackFromEnd == overflows) return
+        if (manager.stackFromEnd == overflows) return false
 
         manager.stackFromEnd = overflows
         if (overflows) list.scrollToPosition(count - 1)
+        return true
     }
 
     private fun bindDatePicker(picker: MaterialDatePicker<*>) {
