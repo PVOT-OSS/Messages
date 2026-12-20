@@ -9,10 +9,10 @@ import androidx.annotation.DrawableRes
 import org.prauga.messages.R
 
 data class SwipeActionsState(
-    @DrawableRes val rightIcon: Int = R.drawable.inbox_menu_archived,
+    @DrawableRes val rightIcon: Int = R.drawable.inbox_swipe_ic_archive,
     val rightLabel: String = "",
     val rightDestructive: Boolean = false,
-    @DrawableRes val leftIcon: Int = R.drawable.inbox_menu_archived,
+    @DrawableRes val leftIcon: Int = R.drawable.inbox_swipe_ic_archive,
     val leftLabel: String = "",
     val leftDestructive: Boolean = false,
 )
