@@ -35,7 +35,7 @@ class TextInputDialog(context: Activity, title: String, hint: String, listener: 
 
     init {
         setTitle(title)
-        layout.field.hint = hint
+        placeholder = hint.takeIf { it.isNotBlank() }
 
         setView(layout.root)
         setButton(BUTTON_NEGATIVE, context.getString(R.string.button_cancel)) { _, _ -> }
@@ -51,7 +51,7 @@ class TextInputDialog(context: Activity, title: String, hint: String, listener: 
                     info: AccessibilityNodeInfoCompat,
                 ) {
                     super.onInitializeAccessibilityNodeInfo(host, info)
-                    info.hintText = listOfNotNull(title, placeholder ?: hint).joinToString(", ")
+                    info.hintText = listOfNotNull(title, placeholder).joinToString(", ")
                 }
             },
         )

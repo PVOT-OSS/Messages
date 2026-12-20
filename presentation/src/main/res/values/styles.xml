@@ -151,6 +151,18 @@
         <item name="android:textColor">?attr/colorError</item>
     </style>
 
+    <style name="shared_picker_button" parent="PvotWidget.Button.Dialog">
+        <item name="android:insetBottom">2dp</item>
+        <item name="android:insetTop">2dp</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <style name="shared_picker_button_neutral" parent="PvotWidget.Button.Dialog.Neutral">
+        <item name="android:insetBottom">2dp</item>
+        <item name="android:insetTop">2dp</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
     <style name="ThemeOverlay.Messages.Frost" parent="">
         <item name="elevationOverlayEnabled">false</item>
     </style>
