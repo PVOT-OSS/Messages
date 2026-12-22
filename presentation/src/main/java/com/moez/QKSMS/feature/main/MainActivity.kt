@@ -230,7 +230,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         get() = filtersAvailable && (activeFilter != MessageCategory.ALL || unreadOnly)
 
     private val largeTitle
-        get() = largeTitleView && !editingPins
+        get() = largeTitleView && !editingPins && !(pinsView && pinsAdapter.count > 0)
 
     private val largeTitleAllowed by lazy { resources.getBoolean(R.bool.inbox_large_title) }
 
