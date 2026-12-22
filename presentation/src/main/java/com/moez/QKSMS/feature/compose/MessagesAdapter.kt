@@ -529,7 +529,11 @@ constructor(
             },
         )
 
-        val spanString = SpannableStringBuilder(displayText)
+        val spanString =
+            SpannableStringBuilder(
+                if (subject.isBlank()) ReplyQuote.style(viewContext, displayText, bubbleTextColor)
+                else displayText
+            )
 
         val linkHandling = prefs.messageLinkHandling.get()
         when (linkHandling) {
@@ -762,6 +766,9 @@ constructor(
     }
 
     fun isOutgoing(holder: RecyclerView.ViewHolder) = holder.itemViewType == VIEW_TYPE_MESSAGE_OUT
+
+    fun canReplyAt(position: Int): Boolean =
+        position != RecyclerView.NO_POSITION && getItem(position)?.let(ReplyQuote::canQuote) == true
 
     override fun getItemViewType(position: Int): Int {
         val message = getItem(position) ?: return -1
