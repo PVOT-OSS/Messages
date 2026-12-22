@@ -10,6 +10,8 @@
     <style name="AppTheme" parent="AppBaseTheme" />
 
     <style name="AppBaseTheme" parent="PvotTheme.Dark">
+        <item name="android:fontFamily">@font/google_sans</item>
+        <item name="fontFamily">@font/google_sans</item>
         <item name="android:colorBackground">@color/scheme_surface</item>
         <item name="android:divider">@color/frost_divider</item>
         <item name="android:queryBackground">?attr/colorSurfaceVariant</item>
@@ -60,6 +62,8 @@
     </style>
 
     <style name="AppThemeDialog" parent="PvotTheme.Dark.Dialog">
+        <item name="android:fontFamily">@font/google_sans</item>
+        <item name="fontFamily">@font/google_sans</item>
         <item name="android:windowBackground">@drawable/frost_dialog_background</item>
         <item name="actionOverflowMenuStyle">@style/FrostOverflowMenu</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.Messages.Dialog.Alert</item>

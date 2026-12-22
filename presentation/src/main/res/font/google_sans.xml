@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2025 The Google Sans Project Authors
+     SPDX-License-Identifier: OFL-1.1
+-->
+
+<font-family xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font android:font="@font/google_sans_variable" android:fontStyle="normal" android:fontWeight="400"
+        android:fontVariationSettings="'wght' 400"
+        app:font="@font/google_sans_variable" app:fontStyle="normal" app:fontWeight="400"
+        app:fontVariationSettings="'wght' 400" />
+    <font android:font="@font/google_sans_variable" android:fontStyle="normal" android:fontWeight="500"
+        android:fontVariationSettings="'wght' 500"
+        app:font="@font/google_sans_variable" app:fontStyle="normal" app:fontWeight="500"
+        app:fontVariationSettings="'wght' 500" />
+    <font android:font="@font/google_sans_variable" android:fontStyle="normal" android:fontWeight="600"
+        android:fontVariationSettings="'wght' 600"
+        app:font="@font/google_sans_variable" app:fontStyle="normal" app:fontWeight="600"
+        app:fontVariationSettings="'wght' 600" />
+    <font android:font="@font/google_sans_variable" android:fontStyle="normal" android:fontWeight="700"
+        android:fontVariationSettings="'wght' 700"
+        app:font="@font/google_sans_variable" app:fontStyle="normal" app:fontWeight="700"
+        app:fontVariationSettings="'wght' 700" />
+</font-family>

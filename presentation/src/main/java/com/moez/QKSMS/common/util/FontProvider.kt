@@ -23,7 +23,7 @@ class FontProvider @Inject constructor(context: Context) {
     init {
         ResourcesCompat.getFont(
             context,
-            R.font.sora,
+            R.font.google_sans,
             object : ResourcesCompat.FontCallback() {
                 override fun onFontRetrievalFailed(reason: Int) {
                     Timber.w("Font retrieval failed: $reason")
