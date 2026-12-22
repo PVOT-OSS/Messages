@@ -20,6 +20,11 @@
     <string name="thread_reaction_emphasize">Emphasize</string>
     <string name="thread_reaction_question">Question</string>
     <string name="thread_reaction_chosen">Chosen, tap to remove</string>
+    <string name="thread_reply">Reply</string>
+    <string name="thread_reply_to">Replying to %s</string>
+    <string name="thread_reply_to_self">Replying to yourself</string>
+    <string name="thread_reply_cancel">Cancel reply</string>
+    <string name="thread_reply_attachment">Attachment</string>
 
     <style name="ThreadOverlay.Field" parent="">
         <item name="android:colorControlActivated">@color/bubbleOutgoing</item>

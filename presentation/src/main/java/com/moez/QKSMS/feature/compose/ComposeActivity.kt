@@ -242,6 +242,8 @@ class ComposeActivity :
     override val reactionSelectedIntent: Subject<ReactionSelection> = PublishSubject.create()
     override val messageLongPressIntent by lazy { messageAdapter.messageLongPresses }
     override val messageMenuIntent: Subject<Pair<Int, Long>> = PublishSubject.create()
+    override val replyIntent: Subject<Long> = PublishSubject.create()
+    override val replyCancelIntent by lazy { binding.replyCancel.clicks() }
 
     private val disposables = CompositeDisposable()
 
@@ -351,6 +353,19 @@ class ComposeActivity :
                 .toFloat()
         }
         binding.messageList.viewTreeObserver.addOnPreDrawListener { !anchorListToContent() }
+        BubbleSwipeReply(
+                this,
+                canReply = { holder ->
+                    browsing &&
+                        canReplyHere &&
+                        binding.composeBar.isVisible &&
+                        messageAdapter.canReplyAt(holder.bindingAdapterPosition)
+                },
+                onReply = { holder ->
+                    messageAdapter.getItemId(holder.bindingAdapterPosition).let(replyIntent::onNext)
+                },
+            )
+            .attachToRecyclerView(binding.messageList)
         binding.messageList.addOnScrollListener(
             object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) =
@@ -639,6 +654,14 @@ class ComposeActivity :
         syncTitleBarDivider()
 
         binding.scheduledGroup.isVisible = state.scheduled != 0L
+        val reply = state.replyTo
+        binding.replyPreview.isVisible = reply != null && binding.composeBar.isVisible
+        if (reply != null) {
+            binding.replyTitle.text =
+                reply.name?.let { name -> getString(R.string.thread_reply_to, name) }
+                    ?: getString(R.string.thread_reply_to_self)
+            binding.replyText.text = reply.snippet
+        }
         binding.scheduledTime.text = dateFormatter.getScheduledTimestamp(state.scheduled)
         if ((state.scheduled != 0L) != scheduledHintShown) {
             scheduledHintShown = state.scheduled != 0L
@@ -1380,6 +1403,17 @@ class ComposeActivity :
                     popup.dismiss()
                 }
             }
+
+        sheet.actionReply.apply {
+            isVisible =
+                canReplyHere &&
+                    binding.composeBar.isVisible &&
+                    messageRepo.getMessage(payload.messageId)?.let(ReplyQuote::canQuote) == true
+            setOnClickListener {
+                popup.dismiss()
+                replyIntent.onNext(payload.messageId)
+            }
+        }
 
         sheet.actionCopy.apply {
             isVisible = hasText

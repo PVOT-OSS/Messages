@@ -41,4 +41,8 @@ data class ComposeState(
     val groupMmsAllowed: Boolean = true,
     val audioMsgRecording: Boolean = false,
     val saveDraft: Boolean = true,
+    val replyTo: ReplyTarget? = null,
 )
+
+/** The message a reply answers; [name] is null when it is one of ours. */
+data class ReplyTarget(val messageId: Long, val name: String?, val snippet: String)

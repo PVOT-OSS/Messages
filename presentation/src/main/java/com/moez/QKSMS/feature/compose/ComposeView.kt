@@ -93,6 +93,8 @@ interface ComposeView : QkView<ComposeState> {
     val reactionSelectedIntent: Subject<ReactionSelection>
     val messageLongPressIntent: Observable<MessageLongPress>
     val messageMenuIntent: Observable<Pair<Int, Long>>
+    val replyIntent: Subject<Long>
+    val replyCancelIntent: Observable<*>
 
     fun clearSelection()
 

@@ -672,6 +672,30 @@ constructor(
                 }
             }
 
+        view.replyIntent
+            .mapNotNull { id -> messageRepo.getMessage(id)?.takeIf(ReplyQuote::canQuote) }
+            .withLatestFrom(conversation) { message, conversation ->
+                val name =
+                    if (message.isMe()) null
+                    else
+                        conversation.recipients
+                            .firstOrNull { recipient ->
+                                phoneNumberUtils.compare(recipient.address, message.address)
+                            }
+                            ?.getDisplayName() ?: message.address
+                ReplyTarget(message.id, name, ReplyQuote.snippet(context, message))
+            }
+            .autoDispose(view.scope())
+            .subscribe { target ->
+                newState { copy(replyTo = target) }
+                view.focusMessage()
+                view.showKeyboard()
+            }
+
+        view.replyCancelIntent.autoDispose(view.scope()).subscribe {
+            newState { copy(replyTo = null) }
+        }
+
         view.messageMenuIntent.autoDispose(view.scope()).subscribe { (itemId, messageId) ->
             val selection = Selection(picked = setOf(messageId), count = 1)
             when (itemId) {
@@ -1339,6 +1363,9 @@ constructor(
                         groupMmsAllowed(subId))
 
                 val attachments = state.attachments
+                val text =
+                    state.replyTo?.let { reply -> ReplyQuote.compose(reply.snippet, body.toString()) }
+                        ?: body.toString()
                 val sendCount = if (state.scheduled == 0L && !sendAsGroup) addresses.size else 1
                 val onSendComplete =
                     runAfter(sendCount) { attachments.forEach { it.removeCacheFile(context) } }
@@ -1353,7 +1380,7 @@ constructor(
                                     subId,
                                     addresses,
                                     sendAsGroup,
-                                    body.toString(),
+                                    text,
                                     attachments.map { it.uri.toString() },
                                     conversationId,
                                 ),
@@ -1371,7 +1398,7 @@ constructor(
                                 subId,
                                 0,
                                 addresses,
-                                body.toString(),
+                                text,
                                 attachments,
                                 delay,
                             ),
@@ -1386,7 +1413,7 @@ constructor(
                                     subId,
                                     0,
                                     listOf(it),
-                                    body.toString(),
+                                    text,
                                     attachments,
                                     delay,
                                 ),
@@ -1402,6 +1429,8 @@ constructor(
                         context.makeToast(R.string.compose_scheduled_toast)
                     }
                 }
+
+                if (state.replyTo != null) newState { copy(replyTo = null) }
 
                 // clear the current message ready for new message composition (or finish()
                 // compose activity)

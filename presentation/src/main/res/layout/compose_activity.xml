@@ -206,7 +206,7 @@
         android:paddingBottom="8dp"
         android:textColor="?android:attr/textColorPrimary"
         app:layout_constrainedWidth="true"
-        app:layout_constraintBottom_toTopOf="@id/messageAttachments"
+        app:layout_constraintBottom_toTopOf="@id/replyPreview"
         app:layout_constraintEnd_toStartOf="@id/scheduledCancel"
         app:layout_constraintHorizontal_bias="0"
         app:layout_constraintStart_toStartOf="@id/messageBackground"
@@ -226,6 +226,72 @@
         app:layout_constraintEnd_toEndOf="@id/messageBackground"
         app:layout_constraintTop_toTopOf="@id/scheduledTime"
         app:tint="?android:attr/textColorSecondary" />
+
+    <LinearLayout
+        android:id="@+id/replyPreview"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="6dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/messageAttachments"
+        app:layout_constraintEnd_toEndOf="@id/messageBackground"
+        app:layout_constraintStart_toStartOf="@id/messageBackground"
+        tools:visibility="visible">
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="match_parent"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/thread_reply_bar" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <org.prauga.messages.common.widget.QkTextView
+                android:id="@+id/replyTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAlignment="viewStart"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textStyle="bold"
+                app:textSize="tertiary"
+                tools:text="Replying to Aarav" />
+
+            <org.prauga.messages.common.widget.QkTextView
+                android:id="@+id/replyText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAlignment="viewStart"
+                android:textColor="?android:attr/textColorPrimary"
+                app:textSize="secondary"
+                tools:text="Are you coming tonight?" />
+
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/replyCancel"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/thread_circle_ripple"
+            android:contentDescription="@string/thread_reply_cancel"
+            android:padding="13dp"
+            android:src="@drawable/ic_close_black_24dp"
+            app:tint="?android:attr/textColorSecondary" />
+
+    </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/messageAttachments"

@@ -122,6 +122,40 @@
             android:paddingBottom="8dp">
 
             <LinearLayout
+                android:id="@+id/action_reply"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/thread_row_ripple"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/thread_ic_reply"
+                    app:tint="?android:attr/textColorPrimary" />
+
+                <org.prauga.messages.common.widget.QkTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/thread_reply"
+                    android:textAlignment="viewStart"
+                    android:textColor="?android:attr/textColorPrimary"
+                    app:textSize="primary" />
+
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/action_copy"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
