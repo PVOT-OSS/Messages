@@ -5,8 +5,6 @@
 
 package org.prauga.messages.feature.compose
 
-import android.app.Activity
-import android.graphics.Rect
 import android.view.ActionMode
 import android.view.KeyEvent
 import android.view.Menu
@@ -17,12 +15,8 @@ import android.view.View
 import android.view.Window
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
-import org.prauga.messages.feature.compose.editing.DetailedChipView
 
-class ComposeWindowCallback(
-    private val localCallback: Window.Callback,
-    private val activity: Activity,
-) : Window.Callback {
+class ComposeWindowCallback(private val localCallback: Window.Callback) : Window.Callback {
 
     override fun dispatchKeyEvent(keyEvent: KeyEvent): Boolean {
         return localCallback.dispatchKeyEvent(keyEvent)
@@ -33,18 +27,6 @@ class ComposeWindowCallback(
     }
 
     override fun dispatchTouchEvent(motionEvent: MotionEvent): Boolean {
-        if (motionEvent.action == MotionEvent.ACTION_DOWN) {
-            val v = activity.currentFocus
-            when (v) {
-                is DetailedChipView -> {
-                    val rect = Rect().apply { v.getGlobalVisibleRect(this) }
-                    if (!rect.contains(motionEvent.rawX.toInt(), motionEvent.rawY.toInt())) {
-                        v.hide()
-                        return true
-                    }
-                }
-            }
-        }
         return localCallback.dispatchTouchEvent(motionEvent)
     }
 

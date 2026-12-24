@@ -28,7 +28,6 @@ data class ComposeState(
     val messages: Pair<Conversation, RealmResults<Message>>? = null,
     val selectedMessages: Int = 0,
     val selectedMessagesHaveText: Boolean = false,
-    val selectedMessagesCanReact: Boolean = false,
     val scheduled: Long = 0,
     val attachments: List<Attachment> = listOf(),
     val attaching: Boolean = false,
@@ -38,6 +37,12 @@ data class ComposeState(
     val canSend: Boolean = false,
     val hasScheduledMessages: Boolean = false,
     val validRecipientNumbers: Int = 1,
+    val canCall: Boolean = false,
+    val groupMmsAllowed: Boolean = true,
     val audioMsgRecording: Boolean = false,
     val saveDraft: Boolean = true,
+    val replyTo: ReplyTarget? = null,
 )
+
+/** The message a reply answers; [name] is null when it is one of ours. */
+data class ReplyTarget(val messageId: Long, val name: String?, val snippet: String)

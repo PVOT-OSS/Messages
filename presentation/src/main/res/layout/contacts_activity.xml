@@ -20,95 +20,195 @@
         android:background="?android:attr/windowBackground"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:paddingTop="8dp"
         android:paddingBottom="8dp"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/toolbar"
-        tools:listitem="@layout/contact_list_item"
-        android:textDirection="ltr" />
+        tools:listitem="@layout/contact_list_item" />
+
+    <org.prauga.messages.common.widget.QkTextView
+        android:id="@+id/empty"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="32dp"
+        android:layout_marginTop="32dp"
+        android:layout_marginEnd="32dp"
+        android:gravity="center"
+        android:textColor="?android:attr/textColorSecondary"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbar"
+        app:textSize="primary"
+        tools:text="@string/inbox_search_empty_text"
+        tools:visibility="visible" />
+
+    <org.prauga.messages.common.widget.QkTextView
+        android:id="@+id/allowContacts"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="center"
+        android:minWidth="48dp"
+        android:minHeight="48dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="@string/main_permission_allow"
+        android:textStyle="bold"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/empty"
+        app:textColor="theme"
+        app:textSize="primary"
+        tools:textColor="@color/tools_theme"
+        tools:visibility="visible" />
 
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         style="@style/Toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:paddingStart="0dp"
+        android:paddingEnd="0dp"
+        app:contentInsetEnd="0dp"
+        app:contentInsetStart="0dp"
         app:contentInsetStartWithNavigation="0dp"
         app:layout_constrainedHeight="true"
         app:layout_constraintTop_toTopOf="parent">
 
-        <FrameLayout
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:animateLayoutChanges="true">
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
-            <org.prauga.messages.common.widget.QkEditText
-                android:id="@+id/search"
-                style="@style/ToolbarText"
-                android:layout_marginTop="8dp"
-                android:layout_marginEnd="8dp"
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="16dp"
+                android:minHeight="44dp">
+
+                <org.prauga.messages.common.widget.QkTextView
+                    android:id="@+id/toolbarTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginStart="52dp"
+                    android:layout_marginEnd="52dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    tools:text="@string/shortcut_compose_long_label" />
+
+                <ImageView
+                    android:id="@+id/close"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="end|center_vertical"
+                    android:background="@drawable/newmsg_frost_circle_ripple"
+                    android:contentDescription="@string/thread_close"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_close_black_24dp"
+                    app:tint="?android:attr/textColorPrimary" />
+
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginEnd="16dp"
                 android:layout_marginBottom="8dp"
-                android:minHeight="40dp"
-                android:background="@drawable/rounded_rectangle_24dp"
-                android:backgroundTint="?attr/bubbleColor"
-                android:hint="@string/title_compose"
-                android:inputType="textFilter|textNoSuggestions"
-                android:privateImeOptions="nm"
-                android:maxLines="1"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:textColorHint="?android:attr/textColorTertiary"
-                app:textSize="primary"
-                tools:textSize="16sp" />
+                android:animateLayoutChanges="true"
+                android:background="@drawable/frost_pill"
+                android:gravity="center_vertical"
+                android:minHeight="44dp"
+                android:orientation="horizontal"
+                android:paddingStart="16dp">
 
-<!--            <org.prauga.messages.common.widget.QkEditText-->
-<!--                android:id="@+id/search"-->
-<!--                android:layout_width="match_parent"-->
-<!--                android:layout_height="match_parent"-->
-<!--                android:layout_marginTop="8dp"-->
-<!--                android:layout_marginEnd="8dp"-->
-<!--                android:layout_marginBottom="8dp"-->
-<!--                android:background="@drawable/rounded_rectangle_24dp"-->
-<!--                android:backgroundTint="?attr/bubbleColor"-->
-<!--                android:hint="@string/title_compose"-->
-<!--                android:imeOptions="flagNoExtractUi"-->
-<!--                android:inputType="textFilter|textNoSuggestions"-->
-<!--                android:padding="8dp"-->
-<!--                android:paddingStart="16dp"-->
-<!--                android:paddingEnd="40dp"-->
-<!--                android:privateImeOptions="nm"-->
-<!--                android:textColor="?android:attr/textColorPrimary"-->
-<!--                android:textColorHint="?android:attr/textColorTertiary"-->
-<!--                app:textSize="primary" />-->
+                <org.prauga.messages.common.widget.QkTextView
+                    android:id="@+id/toLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:labelFor="@id/search"
+                    android:maxLines="1"
+                    android:maxWidth="160dp"
+                    android:textColor="?android:attr/textColorSecondary"
+                    app:textSize="primary"
+                    tools:text="To:" />
 
-            <ImageView
-                android:id="@+id/cancel"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_gravity="center_vertical|end"
-                android:layout_marginEnd="8dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:padding="8dp"
-                android:src="@drawable/ic_cancel_black_24dp"
-                android:visibility="gone"
-                app:tint="?android:attr/textColorSecondary" />
+                <org.prauga.messages.common.widget.QkTextView
+                    android:id="@+id/selected"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:ellipsize="end"
+                    android:maxWidth="@dimen/newmsg_selected_max_width"
+                    android:maxLines="1"
+                    android:visibility="gone"
+                    app:textSize="primary"
+                    tools:text="Zoya Khan,"
+                    tools:textColor="@color/tools_theme"
+                    tools:visibility="visible" />
 
-        </FrameLayout>
+                <org.prauga.messages.common.widget.QkEditText
+                    android:id="@+id/search"
+                    style="@style/ToolbarText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:hint="@string/title_compose"
+                    android:imeOptions="flagNoExtractUi|actionDone"
+                    android:inputType="textFilter|textNoSuggestions"
+                    android:maxLines="1"
+                    android:minHeight="44dp"
+                    android:paddingStart="0dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="4dp"
+                    android:paddingBottom="8dp"
+                    android:privateImeOptions="nm"
+                    android:textAlignment="viewStart"
+                    android:textColorHint="?android:attr/textColorTertiary"
+                    android:textDirection="firstStrongLtr"
+                    app:textSize="primary"
+                    tools:textSize="16sp" />
+
+                <ImageView
+                    android:id="@+id/cancel"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/button_clear"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_cancel_black_24dp"
+                    android:visibility="invisible"
+                    app:tint="?android:attr/textColorSecondary" />
+
+            </LinearLayout>
+
+        </LinearLayout>
 
     </androidx.appcompat.widget.Toolbar>
 
     <View
-        android:layout_width="match_parent"
-        android:layout_height="8dp"
-        android:background="@drawable/ab_shadow"
-        app:layout_constraintTop_toBottomOf="@id/toolbar" />
-
-    <View
-        android:layout_width="match_parent"
+        android:id="@+id/divider"
+        android:layout_width="0dp"
         android:layout_height="1dp"
+        android:alpha="0"
         android:background="?android:attr/divider"
-        app:layout_constraintBottom_toBottomOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbar" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

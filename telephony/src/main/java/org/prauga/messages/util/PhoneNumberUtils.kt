@@ -26,6 +26,10 @@ class PhoneNumberUtils @Inject constructor(context: Context) {
      * This method will run successfully stricter checks without compromising much speed
      */
     fun compare(first: String, second: String): Boolean {
+        if (first.any(Char::isLetter) || second.any(Char::isLetter)) {
+            return first.trim().equals(second.trim(), ignoreCase = true)
+        }
+
         val normalizedFirst = normalizeNumber(first)
         val normalizedSecond = normalizeNumber(second)
         if (normalizedFirst.equals(normalizedSecond, true)) {

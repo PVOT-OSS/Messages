@@ -9,37 +9,23 @@
 
     <item
         android:id="@+id/select_all"
-        android:icon="?attr/actionModeSelectAllDrawable"
         android:title="@string/main_menu_select_all"
         android:visible="false"
-        app:showAsAction="ifRoom" />
+        app:actionLayout="@layout/thread_action_select_all"
+        app:showAsAction="always" />
 
     <item
         android:id="@+id/delete"
-        android:icon="@drawable/ic_delete_white_24dp"
         android:title="@string/main_menu_delete"
         android:visible="false"
-        app:showAsAction="ifRoom" />
+        app:actionLayout="@layout/thread_action_delete"
+        app:showAsAction="always" />
 
     <item
-        android:id="@+id/copy"
-        android:icon="@drawable/ic_content_copy_black_24dp"
-        android:title="@string/compose_menu_copy"
+        android:id="@+id/more"
+        android:title="@string/compose_menu_more"
         android:visible="false"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/send_now"
-        android:icon="@drawable/ic_send_black_24dp"
-        android:title="@string/scheduled_menu_send_now"
-        android:visible="false"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/edit_message"
-        android:icon="@drawable/ic_schedule_send_black_24dp"
-        android:title="@string/scheduled_menu_edit_message"
-        android:visible="false"
-        app:showAsAction="never" />
+        app:actionLayout="@layout/thread_action_more"
+        app:showAsAction="always" />
 
 </menu>

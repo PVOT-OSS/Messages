@@ -31,16 +31,23 @@ data class Inbox(
     val addContact: Boolean = false,
     val markPinned: Boolean = true,
     val markRead: Boolean = false,
+    val markUnread: Boolean = false,
     val data: RealmResults<Conversation>? = null,
     val selected: Int = 0,
+    val pins: RealmResults<Conversation>? = null,
 ) : MainPage()
 
-data class Searching(val loading: Boolean = false, val data: List<SearchItem>? = null) : MainPage()
+data class Searching(
+    val loading: Boolean = false,
+    val data: List<SearchItem>? = null,
+    val query: String = "",
+) : MainPage()
 
 data class Archived(
     val addContact: Boolean = false,
     val markPinned: Boolean = true,
     val markRead: Boolean = false,
+    val markUnread: Boolean = false,
     val data: RealmResults<Conversation>? = null,
     val selected: Int = 0,
 ) : MainPage()
@@ -52,6 +59,6 @@ enum class ConversationFilterType {
 
 enum class MessageCategory {
     ALL,
-    UNREAD,
+    UNKNOWN,
     ARCHIVED,
 }

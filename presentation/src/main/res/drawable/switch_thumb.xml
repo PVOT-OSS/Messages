@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:bottom="2dp"
+        android:end="2dp"
+        android:start="2dp"
+        android:top="2dp">
+
+        <shape android:shape="oval">
+
+            <solid android:color="@android:color/white" />
+
+            <size
+                android:width="27dp"
+                android:height="27dp" />
+
+        </shape>
+
+    </item>
+
+</layer-list>

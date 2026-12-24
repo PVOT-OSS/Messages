@@ -228,8 +228,7 @@ constructor(
 
         val existingReaction =
             targetMessage.emojiReactions.find { candidate ->
-                candidate.senderAddress == reactionMessage.address &&
-                    candidate.emoji == reaction.emoji
+                sameSender(candidate, reactionMessage, realm) && candidate.emoji == reaction.emoji
             }
 
         if (existingReaction != null) {
@@ -244,6 +243,24 @@ constructor(
         reactionMessage.isEmojiReaction = true
         realm.insertOrUpdate(reactionMessage)
     }
+
+    override fun myReactionEmoji(message: Message): String? =
+        Realm.getDefaultInstance().use { realm ->
+            message.emojiReactions.firstOrNull { isFromMe(it, realm) }?.emoji
+        }
+
+    // An outgoing SMS stores the recipient's number as its address, so the address alone cannot
+    // tell our reaction apart from theirs: the direction of the reaction message decides it.
+    private fun isFromMe(reaction: EmojiReaction, realm: Realm): Boolean =
+        realm
+            .where(Message::class.java)
+            .equalTo("id", reaction.reactionMessageId)
+            .findFirst()
+            ?.isMe() == true
+
+    private fun sameSender(reaction: EmojiReaction, reactionMessage: Message, realm: Realm) =
+        if (reactionMessage.isMe()) isFromMe(reaction, realm)
+        else reaction.senderAddress == reactionMessage.address && !isFromMe(reaction, realm)
 
     override fun saveEmojiReaction(
         reactionMessage: Message,
@@ -273,7 +290,7 @@ constructor(
 
             // Overwrite any previous reaction from this sender for this target
             val priorFromSender =
-                targetMessage.emojiReactions.filter { it.senderAddress == reaction.senderAddress }
+                targetMessage.emojiReactions.filter { sameSender(it, reactionMessage, realm) }
             priorFromSender.forEach { it.deleteFromRealm() }
 
             targetMessage.emojiReactions.add(reaction)

@@ -7,28 +7,33 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="48dp"
+    android:layout_height="wrap_content"
+    android:minHeight="52dp"
+    android:gravity="center_vertical"
     android:orientation="horizontal">
 
     <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/number"
         style="@style/TextPrimary"
         android:layout_width="0dp"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:layout_weight="1"
         android:gravity="center_vertical"
-        android:paddingStart="24dp"
-        tools:text="(123) 456-7890"
-        android:textDirection="ltr" />
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:textAlignment="viewStart"
+        android:textDirection="ltr"
+        tools:text="(123) 456-7890" />
 
     <ImageView
         android:id="@+id/unblock"
-        android:contentDescription="@string/blocking_unblock_title"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_marginStart="8dp"
-        android:layout_marginEnd="8dp"
-        android:background="?android:attr/selectableItemBackground"
+        android:layout_marginEnd="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/info_unblock"
         android:padding="12dp"
         android:src="@drawable/ic_close_black_24dp"
         android:tint="?android:attr/textColorSecondary" />

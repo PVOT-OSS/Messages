@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<resources>
+
+    <dimen name="bubble_radius">18dp</dimen>
+    <dimen name="bubble_min_width">40dp</dimen>
+    <dimen name="bubble_min_height">36dp</dimen>
+    <dimen name="bubble_max_width">360dp</dimen>
+    <dimen name="bubble_padding_horizontal">14dp</dimen>
+    <dimen name="bubble_padding_vertical">9dp</dimen>
+    <dimen name="bubble_padding_bottom_tail">15dp</dimen>
+    <dimen name="bubble_tail_height">6dp</dimen>
+    <dimen name="bubble_tail_size">24dp</dimen>
+
+    <dimen name="bubble_gap">4dp</dimen>
+    <dimen name="bubble_gutter">16dp</dimen>
+
+    <dimen name="bubble_avatar_size">28dp</dimen>
+    <dimen name="bubble_avatar_gap">8dp</dimen>
+    <dimen name="bubble_avatar_slot">36dp</dimen>
+
+    <dimen name="bubble_media_width">240dp</dimen>
+    <dimen name="bubble_media_min_height">120dp</dimen>
+    <dimen name="bubble_media_max_height">320dp</dimen>
+    <dimen name="bubble_media_badge_size">44dp</dimen>
+    <dimen name="bubble_audio_height">120dp</dimen>
+    <dimen name="bubble_card_text_max_width">176dp</dimen>
+
+    <dimen name="bubble_control_size">44dp</dimen>
+    <dimen name="bubble_control_inset">4dp</dimen>
+    <dimen name="bubble_error_padding">11dp</dimen>
+
+    <dimen name="bubble_reaction_overhang">16dp</dimen>
+    <dimen name="bubble_reaction_overhang_offset">-16dp</dimen>
+    <dimen name="bubble_reaction_inset">10dp</dimen>
+    <dimen name="bubble_reaction_inset_offset">-10dp</dimen>
+
+    <color name="bubble_incoming_fill">@color/bubbleIncomingLight</color>
+    <color name="bubble_media_scrim">#66000000</color>
+    <color name="bubble_row_activated">#1F000000</color>
+    <color name="bubble_row_ripple">@color/rippleLight</color>
+
+    <string name="bubble_sender_message">%1$s: %2$s</string>
+
+</resources>

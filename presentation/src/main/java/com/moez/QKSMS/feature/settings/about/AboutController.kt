@@ -7,6 +7,7 @@
 package org.prauga.messages.feature.settings.about
 
 import android.view.View
+import androidx.core.view.descendants
 import com.jakewharton.rxbinding2.view.clicks
 import io.reactivex.Observable
 import javax.inject.Inject
@@ -15,11 +16,14 @@ import org.prauga.messages.R
 import org.prauga.messages.common.base.QkController
 import org.prauga.messages.common.widget.PreferenceView
 import org.prauga.messages.databinding.AboutControllerBinding
+import org.prauga.messages.feature.settings.bindToolbarDivider
 import org.prauga.messages.injection.appComponent
 
 class AboutController : QkController<AboutView, Unit, AboutPresenter>(), AboutView {
 
     @Inject override lateinit var presenter: AboutPresenter
+
+    private val staticRows = setOf(R.id.version, R.id.copyright)
 
     private var _binding: AboutControllerBinding? = null
     private val binding
@@ -37,6 +41,7 @@ class AboutController : QkController<AboutView, Unit, AboutPresenter>(), AboutVi
         presenter.bindIntents(this)
         setTitle(R.string.about_title)
         showBackButton(true)
+        bindToolbarDivider(binding.root)
     }
 
     override fun onDetach(view: View) {
@@ -45,10 +50,11 @@ class AboutController : QkController<AboutView, Unit, AboutPresenter>(), AboutVi
     }
 
     override fun preferenceClicks(): Observable<PreferenceView> =
-        (0 until binding.preferences.childCount)
-            .map { index -> binding.preferences.getChildAt(index) }
-            .mapNotNull { view -> view as? PreferenceView }
+        binding.preferences.descendants
+            .filterIsInstance<PreferenceView>()
+            .filter { preference -> preference.id !in staticRows }
             .map { preference -> preference.clicks().map { preference } }
+            .toList()
             .let { preferences -> Observable.merge(preferences) }
 
     override fun render(state: Unit) {

@@ -55,12 +55,14 @@ abstract class QkActivity<Vb : ViewBinding>(inflate: (LayoutInflater) -> Vb) :
     override fun setContentView(layoutResID: Int) {
         super.setContentView(layoutResID)
         setSupportActionBar(findToolbar())
+        if (findToolbarTitle() != null) supportActionBar?.setDisplayShowTitleEnabled(false)
         title = title // The title may have been set before layout inflation
     }
 
     override fun setContentView(view: View?) {
         super.setContentView(view)
         setSupportActionBar(findToolbar())
+        if (findToolbarTitle() != null) supportActionBar?.setDisplayShowTitleEnabled(false)
         title = title // The title may have been set before layout inflation
     }
 
@@ -78,6 +80,12 @@ abstract class QkActivity<Vb : ViewBinding>(inflate: (LayoutInflater) -> Vb) :
         if (menu != null) {
             this.menu.onNext(menu)
         }
+        return result
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        val result = super.onPrepareOptionsMenu(menu)
+        this.menu.onNext(menu)
         return result
     }
 

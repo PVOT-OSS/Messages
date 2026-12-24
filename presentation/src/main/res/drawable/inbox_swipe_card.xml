@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetTop="2dp"
+    android:insetBottom="2dp">
+
+    <shape android:shape="rectangle">
+
+        <corners android:radius="@dimen/inbox_swipe_card_radius" />
+
+        <solid android:color="@color/inbox_swipe_card" />
+
+    </shape>
+
+</inset>

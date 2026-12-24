@@ -4,70 +4,64 @@
      SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="48dp"
-    android:layout_marginTop="4dp"
-    android:layout_marginEnd="16dp"
-    android:layout_marginBottom="4dp"
-    android:foreground="?attr/selectableItemBackground"
-    app:cardCornerRadius="8dp"
-    app:cardElevation="0dp"
-    app:cardBackgroundColor="?android:attr/colorBackground"
-    app:strokeColor="?android:attr/divider"
-    app:strokeWidth="1dp">
+    android:background="?attr/selectableItemBackground"
+    android:paddingStart="83dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="16dp">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="match_parent"
+    <org.prauga.messages.common.widget.QkTextView
+        android:id="@+id/messageDate"
+        style="@style/TextSecondary"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:padding="12dp">
+        android:layout_marginEnd="8dp"
+        android:textAlignment="viewStart"
+        app:layout_constraintEnd_toStartOf="@id/messageOpen"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:textSize="tertiary"
+        tools:text="Oct 11, 2:30 PM" />
 
-        <org.prauga.messages.common.widget.QkTextView
-            android:id="@+id/messageBody"
-            style="@style/TextSecondary"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="2"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/messageDateTimeContainer"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="This is a sample message body that might be quite long and needs to be truncated" />
+    <ImageView
+        android:id="@+id/messageOpen"
+        android:layout_width="10dp"
+        android:layout_height="24dp"
+        android:importantForAccessibility="no"
+        android:scaleType="center"
+        android:src="@drawable/ic_arrow_right"
+        app:layout_constraintBottom_toBottomOf="@id/messageDate"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/messageDate"
+        app:tint="?android:attr/textColorTertiary" />
 
-        <LinearLayout
-            android:id="@+id/messageDateTimeContainer"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:gravity="end"
-            android:orientation="vertical"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
+    <org.prauga.messages.common.widget.QkTextView
+        android:id="@+id/messageBody"
+        style="@style/TextSecondary"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textAlignment="viewStart"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/messageDate"
+        tools:text="@tools:sample/lorem/random" />
 
-            <org.prauga.messages.common.widget.QkTextView
-                android:id="@+id/messageDate"
-                style="@style/TextTertiary"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textSize="11sp"
-                tools:text="Oct 11" />
+    <View
+        android:id="@+id/messageDivider"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_marginTop="10dp"
+        android:background="?android:attr/listDivider"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/messageBody" />
 
-            <org.prauga.messages.common.widget.QkTextView
-                android:id="@+id/messageTime"
-                style="@style/TextTertiary"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:textSize="10sp"
-                tools:text="2:30 PM" />
-
-        </LinearLayout>
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-</androidx.cardview.widget.CardView>
+</androidx.constraintlayout.widget.ConstraintLayout>

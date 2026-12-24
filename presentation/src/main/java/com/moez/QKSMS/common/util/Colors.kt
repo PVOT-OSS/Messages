@@ -7,7 +7,10 @@
 package org.prauga.messages.common.util
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
+import android.view.ContextThemeWrapper
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.res.getColorOrThrow
 import androidx.core.graphics.ColorUtils
 import io.reactivex.Observable
@@ -16,6 +19,7 @@ import javax.inject.Singleton
 import kotlin.math.absoluteValue
 import org.prauga.messages.R
 import org.prauga.messages.common.util.extensions.getColorCompat
+import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.model.Recipient
 import org.prauga.messages.util.PhoneNumberUtils
 import org.prauga.messages.util.Preferences
@@ -66,15 +70,12 @@ constructor(
             (0 until typedArray.length()).map(typedArray::getColorOrThrow)
         }
 
-    private val minimumContrastRatio = 2
+    private val minimumContrastRatio = 3.0
+    private val lightText = context.getColorCompat(R.color.textPrimaryDark)
+    private val darkText = context.getColorCompat(R.color.textPrimary)
 
-    // Cache these values so they don't need to be recalculated
-    private val primaryTextLuminance =
-        measureLuminance(context.getColorCompat(R.color.textPrimaryDark))
-    private val secondaryTextLuminance =
-        measureLuminance(context.getColorCompat(R.color.textSecondaryDark))
-    private val tertiaryTextLuminance =
-        measureLuminance(context.getColorCompat(R.color.textTertiaryDark))
+    private val lightAccent by lazy { accentFor(Configuration.UI_MODE_NIGHT_NO) }
+    private val darkAccent by lazy { accentFor(Configuration.UI_MODE_NIGHT_YES) }
 
     fun theme(recipient: Recipient? = null): Theme {
         val pref = prefs.theme(recipient?.id ?: 0)
@@ -82,7 +83,7 @@ constructor(
             when {
                 pref.isSet -> pref.get()
                 recipient != null -> generateColor(recipient)
-                else -> pref.get()
+                else -> defaultAccent()
             }
         return Theme(color, this)
     }
@@ -93,7 +94,30 @@ constructor(
                 null -> prefs.theme()
                 else -> prefs.theme(recipient.id, generateColor(recipient))
             }
-        return pref.asObservable().map { color -> Theme(color, this) }
+        return pref.asObservable().map { color ->
+            Theme(if (recipient == null && !pref.isSet) defaultAccent() else color, this)
+        }
+    }
+
+    private fun defaultAccent(): Int {
+        val night =
+            when (AppCompatDelegate.getDefaultNightMode()) {
+                AppCompatDelegate.MODE_NIGHT_YES -> true
+                AppCompatDelegate.MODE_NIGHT_NO -> false
+                else -> {
+                    val uiMode = context.resources.configuration.uiMode
+                    (uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+                }
+            }
+        return if (night) darkAccent else lightAccent
+    }
+
+    private fun accentFor(night: Int): Int {
+        val config = Configuration(context.resources.configuration)
+        config.uiMode = night or (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv())
+        val base = context.createConfigurationContext(config)
+        return ContextThemeWrapper(base, R.style.AppTheme)
+            .resolveThemeColor(R.attr.colorPrimary, prefs.theme().get())
     }
 
     fun highlightColorForTheme(theme: Int): Int {
@@ -102,46 +126,20 @@ constructor(
     }
 
     fun textPrimaryOnThemeForColor(color: Int): Int =
-        color
-            .let { theme -> measureLuminance(theme) }
-            .let { themeLuminance -> primaryTextLuminance / themeLuminance }
-            .let { contrastRatio -> contrastRatio < minimumContrastRatio }
-            .let { contrastRatio ->
-                if (contrastRatio) R.color.textPrimary else R.color.textPrimaryDark
-            }
-            .let { res -> context.getColorCompat(res) }
+        textOnThemeForColor(color, R.color.textPrimary, R.color.textPrimaryDark)
 
     fun textSecondaryOnThemeForColor(color: Int): Int =
-        color
-            .let { theme -> measureLuminance(theme) }
-            .let { themeLuminance -> secondaryTextLuminance / themeLuminance }
-            .let { contrastRatio -> contrastRatio < minimumContrastRatio }
-            .let { contrastRatio ->
-                if (contrastRatio) R.color.textSecondary else R.color.textSecondaryDark
-            }
-            .let { res -> context.getColorCompat(res) }
+        textOnThemeForColor(color, R.color.textSecondary, R.color.textSecondaryDark)
 
     fun textTertiaryOnThemeForColor(color: Int): Int =
-        color
-            .let { theme -> measureLuminance(theme) }
-            .let { themeLuminance -> tertiaryTextLuminance / themeLuminance }
-            .let { contrastRatio -> contrastRatio < minimumContrastRatio }
-            .let { contrastRatio ->
-                if (contrastRatio) R.color.textTertiary else R.color.textTertiaryDark
-            }
-            .let { res -> context.getColorCompat(res) }
+        textOnThemeForColor(color, R.color.textTertiary, R.color.textTertiaryDark)
 
-    /**
-     * Measures the luminance value of a color to be able to measure the contrast ratio between two
-     * materialColors Based on https://stackoverflow.com/a/9733420
-     */
-    private fun measureLuminance(color: Int): Double {
-        val array =
-            intArrayOf(Color.red(color), Color.green(color), Color.blue(color)).map {
-                if (it < 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4)
-            }
-
-        return 0.2126 * array[0] + 0.7152 * array[1] + 0.0722 * array[2] + 0.05
+    private fun textOnThemeForColor(color: Int, onLight: Int, onDark: Int): Int {
+        val background = ColorUtils.setAlphaComponent(color, 0xFF)
+        val lightContrast = ColorUtils.calculateContrast(lightText, background)
+        val darkContrast = ColorUtils.calculateContrast(darkText, background)
+        val useLight = lightContrast >= minimumContrastRatio || lightContrast >= darkContrast
+        return context.getColorCompat(if (useLight) onDark else onLight)
     }
 
     private fun generateColor(recipient: Recipient): Int {

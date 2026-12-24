@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<resources>
+    <string name="thread_attach_camera">Camera</string>
+    <string name="thread_attach_photos">Photos</string>
+    <string name="thread_attach_audio">Audio</string>
+    <string name="thread_attach_file">File</string>
+    <string name="thread_attach_contact">Contact</string>
+    <string name="thread_attach_later">Send later</string>
+    <string name="thread_close">Close</string>
+    <string name="thread_no_reply_sender">You can\'t reply to this sender</string>
+    <string name="thread_reaction_love">Love</string>
+    <string name="thread_reaction_like">Like</string>
+    <string name="thread_reaction_dislike">Dislike</string>
+    <string name="thread_reaction_laugh">Laugh</string>
+    <string name="thread_reaction_emphasize">Emphasize</string>
+    <string name="thread_reaction_question">Question</string>
+    <string name="thread_reaction_chosen">Chosen, tap to remove</string>
+    <string name="thread_reply">Reply</string>
+    <string name="thread_reply_to">Replying to %s</string>
+    <string name="thread_reply_to_self">Replying to yourself</string>
+    <string name="thread_reply_cancel">Cancel reply</string>
+    <string name="thread_reply_attachment">Attachment</string>
+
+    <style name="ThreadOverlay.Field" parent="">
+        <item name="android:colorControlActivated">@color/bubbleOutgoing</item>
+        <item name="colorControlActivated">@color/bubbleOutgoing</item>
+    </style>
+</resources>

@@ -8,15 +8,14 @@ package org.prauga.messages.feature.compose
 
 import android.animation.ObjectAnimator
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Typeface
 import android.net.Uri
-import android.os.Build
+import android.os.SystemClock
 import android.text.Layout
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
-import android.text.method.LinkMovementMethod
+import android.text.Spanned
 import android.text.style.ClickableSpan
 import android.text.style.StyleSpan
 import android.text.style.URLSpan
@@ -25,7 +24,13 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.TextView
 import androidx.core.net.toUri
+import androidx.core.view.isVisible
+import androidx.core.view.marginEnd
+import androidx.core.view.marginStart
+import androidx.core.view.updateLayoutParams
+import androidx.recyclerview.widget.RecyclerView
 import com.jakewharton.rxbinding2.view.clicks
 import com.moez.QKSMS.common.QkMediaPlayer
 import io.reactivex.disposables.Disposable
@@ -42,13 +47,15 @@ import org.prauga.messages.common.base.QkViewHolder
 import org.prauga.messages.common.base.Selection
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.DateFormatter
+import org.prauga.messages.common.util.Motion
 import org.prauga.messages.common.util.TextViewStyler
 import org.prauga.messages.common.util.extensions.dpToPx
+import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.setBackgroundTint
 import org.prauga.messages.common.util.extensions.setPadding
-import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.common.util.extensions.setVisible
 import org.prauga.messages.common.util.extensions.withAlpha
+import org.prauga.messages.common.util.pressOnHold
 import org.prauga.messages.compat.SubscriptionManagerCompat
 import org.prauga.messages.databinding.MessageListItemInBinding
 import org.prauga.messages.databinding.MessageListItemOutBinding
@@ -60,7 +67,7 @@ import org.prauga.messages.extensions.truncateWithEllipses
 import org.prauga.messages.feature.compose.BubbleUtils.canGroup
 import org.prauga.messages.feature.compose.BubbleUtils.getBubble
 import org.prauga.messages.feature.compose.part.PartsAdapter
-import org.prauga.messages.feature.extensions.isEmojiOnly
+import org.prauga.messages.feature.extensions.emojiOnlyCount
 import org.prauga.messages.model.Conversation
 import org.prauga.messages.model.Message
 import org.prauga.messages.model.Recipient
@@ -104,6 +111,8 @@ constructor(
         override val reactions = binding.reactions
         override val reactionText = binding.reactionText
         val avatar = binding.avatar
+        val bubbleSender = binding.bubbleSender
+        val bubbleAvatarSpace = binding.bubbleAvatarSpace
     }
 
     // Wrapper for MessageListItemOutBinding
@@ -135,6 +144,13 @@ constructor(
         private const val VIEW_TYPE_MESSAGE_OUT = 1
 
         private const val MAX_MESSAGE_DISPLAY_LENGTH = 5000
+
+        private const val JUMBO_EMOJI_MAX = 3
+        private const val JUMBO_EMOJI_MAX_LENGTH = 64
+
+        private const val DOWNLOAD_FEEDBACK_MILLIS = 60_000L
+
+        private val NEIGHBOUR_CHANGED = Any()
     }
 
     // click events passed back to compose view model
@@ -164,13 +180,40 @@ constructor(
     private val contactCache = ContactCache()
     private val expanded = HashMap<Long, Boolean>()
     private val expandedSelections = mutableListOf<Selection>()
+    private val downloading = HashMap<Long, Long>()
+
+    var menuTarget = -1L
+    private var revealing = -1L
+        private set
 
     override val selectAllByRange = true
     private val subs = subscriptionManager.activeSubscriptionInfoList
 
     var theme: Colors.Theme = colors.theme()
+        set(value) {
+            if (field == value) return
+
+            field = value
+            notifyDataSetChanged()
+        }
 
     private val audioState = AudioState()
+
+    init {
+        registerAdapterDataObserver(
+            object : RecyclerView.AdapterDataObserver() {
+                override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
+                    val after = positionStart + itemCount
+                    if (after < getItemCount()) notifyItemChanged(after, NEIGHBOUR_CHANGED)
+                }
+
+                override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
+                    if (positionStart > 0) notifyItemChanged(positionStart - 1, NEIGHBOUR_CHANGED)
+                    notifyItemChanged(positionStart, NEIGHBOUR_CHANGED)
+                }
+            }
+        )
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): QkViewHolder {
         // Use the parent's context to inflate the layout, otherwise link clicks will crash the app
@@ -178,38 +221,39 @@ constructor(
 
         return if (viewType == VIEW_TYPE_MESSAGE_OUT) {
             val binding = MessageListItemOutBinding.inflate(inflater, parent, false)
-            binding.cancelIcon.setTint(theme.theme)
-            binding.cancel.setTint(theme.theme)
-            binding.sendNowIcon.setTint(theme.theme)
-            binding.resendIcon.setTint(theme.theme)
             binding.body.hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
 
             // register recycler view with compose activity for context menus
             partContextMenuRegistrar.onNext(binding.parts)
 
             QkViewHolder(binding.root).apply {
-                containerView.setOnClickListener {
-                    getItem(adapterPosition)?.let {
-                        val statusBinding = MessageListItemOutBinding.bind(containerView)
-                        when (toggleSelection(it.id, false)) {
-                            true -> containerView.isActivated = isSelected(it.id)
-                            false -> {
-                                expanded[it.id] = statusBinding.status.visibility != View.VISIBLE
-                                notifyItemChanged(adapterPosition)
+                val onClick =
+                    View.OnClickListener { _ ->
+                        getItem(adapterPosition)?.let {
+                            when (toggleSelection(it.id, false)) {
+                                true -> containerView.isActivated = isSelected(it.id)
+                                false ->
+                                    if (it.isFailedMessage()) {
+                                        binding.resendIcon.visibility = View.GONE
+                                        resendClicks.onNext(it.id)
+                                    } else {
+                                        expanded[it.id] = binding.status.visibility != View.VISIBLE
+                                        revealing = it.id
+                                        notifyItemChanged(adapterPosition)
+                                    }
                             }
                         }
                     }
-                }
-                containerView.setOnLongClickListener {
-                    getItem(adapterPosition)?.let {
-                        toggleSelection(it.id)
-                        containerView.isActivated = isSelected(it.id)
-                        messageLongPresses.onNext(
-                            MessageLongPress(it.id, it.getText(false), containerView)
-                        )
+                val onLongClick =
+                    View.OnLongClickListener { _ ->
+                        onMessageLongPress(binding.body, binding.parts)
                     }
-                    true
-                }
+                containerView.setOnClickListener(onClick)
+                containerView.setOnLongClickListener(onLongClick)
+                forwardBodyTouches(binding.body, onClick, onLongClick)
+                val bubble = { if (binding.body.isVisible) binding.body else binding.parts }
+                containerView.pressOnHold(target = bubble)
+                binding.body.pressOnHold(target = bubble)
             }
         } else {
             val binding = MessageListItemInBinding.inflate(inflater, parent, false)
@@ -219,34 +263,98 @@ constructor(
             partContextMenuRegistrar.onNext(binding.parts)
 
             QkViewHolder(binding.root).apply {
-                containerView.setOnClickListener {
-                    getItem(adapterPosition)?.let {
-                        val statusBinding = MessageListItemInBinding.bind(containerView)
-                        when (toggleSelection(it.id, false)) {
-                            true -> containerView.isActivated = isSelected(it.id)
-                            false ->
-                                if (it.isPendingMmsDownload() && !it.isExpiredMmsDownload()) {
-                                    downloadClicks.onNext(it.id)
-                                } else {
-                                    expanded[it.id] =
-                                        statusBinding.status.visibility != View.VISIBLE
-                                    notifyItemChanged(adapterPosition)
-                                }
+                val onClick =
+                    View.OnClickListener { _ ->
+                        getItem(adapterPosition)?.let {
+                            when (toggleSelection(it.id, false)) {
+                                true -> containerView.isActivated = isSelected(it.id)
+                                false ->
+                                    if (it.isPendingMmsDownload() && !it.isExpiredMmsDownload()) {
+                                        if (!isDownloading(it)) {
+                                            val id = it.id
+                                            downloading[id] = SystemClock.elapsedRealtime()
+                                            downloadClicks.onNext(id)
+                                            notifyItemChanged(adapterPosition)
+                                            containerView.postDelayed(
+                                                { notifyMessageChanged(id) },
+                                                DOWNLOAD_FEEDBACK_MILLIS,
+                                            )
+                                        }
+                                    } else {
+                                        expanded[it.id] = binding.status.visibility != View.VISIBLE
+                                        revealing = it.id
+                                        notifyItemChanged(adapterPosition)
+                                    }
+                            }
                         }
                     }
-                }
-                containerView.setOnLongClickListener {
-                    getItem(adapterPosition)?.let {
-                        toggleSelection(it.id)
-                        containerView.isActivated = isSelected(it.id)
-                        messageLongPresses.onNext(
-                            MessageLongPress(it.id, it.getText(false), containerView)
-                        )
+                val onLongClick =
+                    View.OnLongClickListener { _ ->
+                        onMessageLongPress(binding.body, binding.parts)
                     }
-                    true
-                }
+                containerView.setOnClickListener(onClick)
+                containerView.setOnLongClickListener(onLongClick)
+                forwardBodyTouches(binding.body, onClick, onLongClick)
+                val bubble = { if (binding.body.isVisible) binding.body else binding.parts }
+                containerView.pressOnHold(target = bubble)
+                binding.body.pressOnHold(target = bubble)
             }
         }
+    }
+
+    private fun forwardBodyTouches(
+        body: TextView,
+        onClick: View.OnClickListener,
+        onLongClick: View.OnLongClickListener,
+    ) {
+        body.setOnClickListener { view ->
+            if (body.hasSelection()) BubbleLinkMovementMethod.clearLink(body)
+            else onClick.onClick(view)
+        }
+        body.setOnLongClickListener(onLongClick)
+    }
+
+    private fun QkViewHolder.onMessageLongPress(body: TextView, parts: View): Boolean {
+        BubbleLinkMovementMethod.clearLink(body)
+        getItem(adapterPosition)?.let {
+            if (toggleSelection(it.id, false)) {
+                containerView.isActivated = isSelected(it.id)
+                return true
+            }
+            if (!messageLongPresses.hasObservers()) return true
+            clearMenuTarget()
+            menuTarget = it.id
+            messageLongPresses.onNext(
+                MessageLongPress(
+                    it.id,
+                    it.getText(false),
+                    if (body.isVisible) body else parts,
+                    canReact = !it.isMe() && !it.isEmojiReaction && it.hasNonWhitespaceText(),
+                )
+            )
+        }
+        return true
+    }
+
+    fun clearMenuTarget() {
+        val id = menuTarget
+        if (id == -1L) return
+
+        menuTarget = -1L
+        notifyMessageChanged(id)
+    }
+
+    private fun notifyMessageChanged(id: Long) {
+        val messages = data?.second?.takeIf { it.isValid } ?: return
+        val position = messages.indexOfFirst { it.id == id }
+        if (position >= 0) notifyItemChanged(position)
+    }
+
+    private fun isDownloading(message: Message): Boolean {
+        val started = downloading[message.id] ?: return false
+        return message.isPendingMmsDownload() &&
+            !message.isExpiredMmsDownload() &&
+            SystemClock.elapsedRealtime() - started < DOWNLOAD_FEEDBACK_MILLIS
     }
 
     override fun onBindViewHolder(holder: QkViewHolder, position: Int) {
@@ -254,11 +362,7 @@ constructor(
         val previous = if (position == 0) null else getItem(position - 1)
         val next = if (position == itemCount - 1) null else getItem(position + 1)
 
-        val theme =
-            when (message.isOutgoingMessage()) {
-                true -> colors.theme()
-                false -> colors.theme(contactCache[message.address])
-            }
+        if (!isDownloading(message)) downloading -= message.id
 
         // Create binding wrapper based on view type
         val binding: MessageBinding =
@@ -307,6 +411,24 @@ constructor(
                     wrapper.resendIcon.visibility = View.GONE
                 }
 
+                val resources = holder.containerView.resources
+                outBinding.body.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    marginStart =
+                        if (isCancellable) {
+                            wrapper.cancelFrame.layoutParams.width + wrapper.cancelFrame.marginEnd
+                        } else {
+                            0
+                        }
+                }
+
+                val endControl =
+                    listOf(wrapper.sendNowIcon, wrapper.resendIcon).firstOrNull { it.isVisible }
+                outBinding.status.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    marginEnd =
+                        resources.getDimensionPixelSize(R.dimen.bubble_padding_horizontal) +
+                            (endControl?.let { it.layoutParams.width + it.marginStart } ?: 0)
+                }
+
                 wrapper
             } else {
                 val inBinding = MessageListItemInBinding.bind(holder.containerView)
@@ -347,84 +469,58 @@ constructor(
 
         // Bind the timestamp
         val subscription = subs.find { it.subscriptionId == message.subId }
+        val simChanged = subs.size > 1 && subscription != null && message.subId != previous?.subId
 
         binding.timestamp.apply {
-            text = dateFormatter.getMessageTimestamp(message.date)
+            text = dateFormatter.getThreadTimestamp(message.date)
             setVisible(
                 ((message.date - (previous?.date ?: 0)).millisecondsToMinutes() >=
-                    BubbleUtils.TIMESTAMP_THRESHOLD) ||
-                    (message.subId != previous?.subId) && (subscription != null)
+                    BubbleUtils.TIMESTAMP_THRESHOLD) || simChanged
             )
         }
 
         binding.simIndex.text = subscription?.simSlotIndex?.plus(1)?.toString()
-
-        ((message.subId != previous?.subId) && (subscription != null) && (subs.size > 1)).also {
-            binding.sim.setVisible(it)
-            binding.simIndex.setVisible(it)
-        }
+        binding.sim.setVisible(simChanged)
+        binding.simIndex.setVisible(simChanged)
 
         // Bind the grouping
         holder.containerView.setPadding(
-            bottom = if (canGroup(message, next)) 0 else 16.dpToPx(context)
+            bottom = if (canGroup(message, next)) 0 else 4.dpToPx(context)
         )
 
-        val isDarkMode =
-            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
-
         if (!message.isMe()) {
-            (binding as InBindingWrapper).avatar.apply {
-                val isGroupChat = (conversation?.recipients?.size ?: 0) > 1
+            val incoming = binding as InBindingWrapper
+            val isGroupChat = (conversation?.recipients?.size ?: 0) > 1
+            val sender = if (isGroupChat) contactCache[message.address] else null
+
+            incoming.avatar.apply {
                 if (isGroupChat) {
-                    setRecipient(contactCache[message.address])
+                    setRecipient(sender)
                     setVisible(!canGroup(message, next), View.INVISIBLE)
                 } else {
                     visibility = View.GONE
                 }
             }
-
-            val incomingBubbleColor =
-                if (isDarkMode) {
-                    context.getColor(R.color.bubbleIncomingDark)
-                } else {
-                    context.getColor(R.color.bubbleIncomingLight)
-                }
-            val incomingTextColor =
-                if (isDarkMode) {
-                    context.getColor(R.color.white)
-                } else {
-                    context.getColor(R.color.black)
-                }
-
-            binding.body.apply {
-                setTextColor(incomingTextColor)
-                setBackgroundTint(incomingBubbleColor)
-                highlightColor = incomingTextColor.withAlpha(0x55)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    textSelectHandle?.setTint(incomingTextColor.withAlpha(0x7d))
-                    textSelectHandleLeft?.setTint(incomingTextColor.withAlpha(0x7d))
-                    textSelectHandleRight?.setTint(incomingTextColor.withAlpha(0x7d))
-                }
-            }
-        } else {
-            val outgoingBubbleColor = context.getColor(R.color.bubbleOutgoing)
-            val outgoingTextColor = context.getColor(R.color.bubbleOutgoingText)
-
-            binding.body.apply {
-                setTextColor(outgoingTextColor)
-                setBackgroundTint(outgoingBubbleColor)
-                highlightColor = outgoingTextColor.withAlpha(0x55)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    textSelectHandle?.setTint(outgoingTextColor.withAlpha(0xad))
-                    textSelectHandleLeft?.setTint(outgoingTextColor.withAlpha(0xad))
-                    textSelectHandleRight?.setTint(outgoingTextColor.withAlpha(0xad))
-                }
+            incoming.bubbleAvatarSpace.setVisible(isGroupChat)
+            incoming.bubbleSender.apply {
+                val name = if (isGroupChat) senderName(message) else null
+                text = name
+                setVisible(name != null && !canGroup(message, previous))
             }
         }
 
+        val viewContext = holder.containerView.context
+        val bubbleTextColor = BubbleUtils.bubbleTextColor(viewContext, message.isMe())
+        binding.body.apply {
+            setTextColor(bubbleTextColor)
+            setBackgroundTint(BubbleUtils.bubbleColor(viewContext, message.isMe()))
+            highlightColor = bubbleTextColor.withAlpha(0x55)
+        }
+
         // Bind the body text
-        val emojiOnly = displayText.isEmojiOnly()
+        val emojiOnly = isJumboEmoji(displayText)
+        val emojiUnderReaction = emojiOnly && message.emojiReactions.isNotEmpty()
+        binding.body.includeFontPadding = !emojiOnly || emojiUnderReaction
         textViewStyler.setTextSize(
             binding.body,
             when (emojiOnly) {
@@ -433,16 +529,19 @@ constructor(
             },
         )
 
-        val spanString = SpannableStringBuilder(displayText)
+        val spanString =
+            SpannableStringBuilder(
+                if (subject.isBlank()) ReplyQuote.style(viewContext, displayText, bubbleTextColor)
+                else displayText
+            )
 
-        when (prefs.messageLinkHandling.get()) {
+        val linkHandling = prefs.messageLinkHandling.get()
+        when (linkHandling) {
             Preferences.MESSAGE_LINK_HANDLING_BLOCK -> binding.body.autoLinkMask = 0
             Preferences.MESSAGE_LINK_HANDLING_ASK -> {
                 //  manually handle link clicks if user has set to ask before opening links
                 binding.body.apply {
-                    isClickable = false
                     linksClickable = false
-                    movementMethod = LinkMovementMethod.getInstance()
 
                     Linkify.addLinks(spanString, autoLinkMask)
                 }
@@ -466,12 +565,13 @@ constructor(
                     }
                 }
             }
-
-            else -> binding.body.movementMethod = LinkMovementMethod.getInstance()
         }
 
         binding.body.apply {
             text = spanString
+            if (linkHandling != Preferences.MESSAGE_LINK_HANDLING_BLOCK) {
+                movementMethod = BubbleLinkMovementMethod
+            }
             setVisible(message.isSms() || spanString.isNotBlank())
 
             setBackgroundResource(
@@ -480,23 +580,70 @@ constructor(
                     canGroupWithPrevious =
                         canGroup(message, previous) ||
                             message.parts.any { !it.isSmil() && !it.isText() },
-                    canGroupWithNext = canGroup(message, next),
+                    canGroupWithNext =
+                        next != null && canGroup(message, next) && !isJumboEmoji(next),
                     isMe = message.isMe(),
                 )
             )
+            if (emojiUnderReaction) {
+                setPadding(top = resources.getDimensionPixelSize(R.dimen.bubble_padding_vertical))
+            }
+
+            val links = (text as? Spanned)?.getSpans(0, text.length, ClickableSpan::class.java)
+            importantForAccessibility =
+                if (links.isNullOrEmpty()) View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                else View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
 
         // Bind the parts
         binding.parts.adapter =
             partsAdapterProvider.get().apply {
-                this.theme = theme
+                this.theme = this@MessagesAdapter.theme
                 setData(message, previous, next, holder, audioState)
                 contextMenuValue = message.id
                 clicks.subscribe(partClicks) // part clicks gets passed back to compose view model
             }
 
         showEmojiReactions(binding, message)
+
+        bindDescription(holder, binding, message, displayText)
     }
+
+    private fun bindDescription(
+        holder: QkViewHolder,
+        binding: MessageBinding,
+        message: Message,
+        displayText: CharSequence,
+    ) {
+        val viewContext = holder.containerView.context
+        val text = displayText.takeIf { it.isNotBlank() } ?: message.getSummary()
+        val line =
+            if (message.isMe()) {
+                viewContext.getString(R.string.main_sender_you, text)
+            } else {
+                val name = senderName(message) ?: conversation?.getTitle().orEmpty()
+                viewContext.getString(R.string.bubble_sender_message, name, text)
+            }
+
+        holder.containerView.contentDescription =
+            listOfNotNull(
+                    line,
+                    dateFormatter.getMessageTimestamp(message.date),
+                    binding.status.text?.takeIf { binding.status.isVisible },
+                )
+                .joinToString(", ")
+    }
+
+    private fun senderName(message: Message): String? =
+        contactCache[message.address]?.getDisplayName()
+            ?: message.address.takeIf { it.isNotBlank() }
+
+    private fun isJumboEmoji(text: CharSequence): Boolean =
+        text.length <= JUMBO_EMOJI_MAX_LENGTH && text.emojiOnlyCount() in 1..JUMBO_EMOJI_MAX
+
+    private fun isJumboEmoji(message: Message): Boolean =
+        !message.isPendingMmsDownload() &&
+            isJumboEmoji(message.getCleansedSubject().joinTo(message.getText(false), "\n"))
 
     private fun showEmojiReactions(binding: MessageBinding, message: Message) {
         val reactions = message.emojiReactions
@@ -513,22 +660,25 @@ constructor(
                     .joinToString("")
 
             binding.reactionText.text = uniqueEmojis
-            binding.reactions.setVisible(true)
-            makeRoomForEmojis(binding.reactions)
-        } else {
-            binding.reactions.setVisible(false)
         }
+
+        binding.reactions.setVisible(hasReactions)
+        makeRoomForEmojis(binding.reactions, hasReactions)
     }
 
-    private fun makeRoomForEmojis(reactionsContainer: View) {
-        val paddingBottom = context.resources.getDimensionPixelSize(R.dimen.padding_reactions)
+    private fun makeRoomForEmojis(reactionsContainer: View, hasReactions: Boolean) {
+        val paddingTop =
+            when (hasReactions) {
+                true -> context.resources.getDimensionPixelSize(R.dimen.bubble_reaction_overhang)
+                false -> 0
+            }
 
-        (reactionsContainer.parent?.parent as? ViewGroup)?.let { parent ->
-            parent.setPadding(
-                parent.paddingLeft,
-                parent.paddingTop,
-                parent.paddingRight,
-                paddingBottom,
+        (reactionsContainer.parent as? ViewGroup)?.let { parent ->
+            parent.setPaddingRelative(
+                parent.paddingStart,
+                paddingTop,
+                parent.paddingEnd,
+                parent.paddingBottom,
             )
         }
     }
@@ -543,6 +693,7 @@ constructor(
         binding.status.apply {
             text =
                 when {
+                    isDownloading(message) -> context.getString(R.string.compose_mms_downloading)
                     message.isSending() -> context.getString(R.string.message_status_sending)
                     message.isDelivered() ->
                         context.getString(
@@ -555,17 +706,27 @@ constructor(
                         context.getString(R.string.message_body_too_long_to_display)
                     (!message.isMe() && (conversation?.recipients?.size ?: 0) > 1) ->
                         // incoming group message
-                        "${contactCache[message.address]?.getDisplayName()} • ${
-                        dateFormatter.getTimestamp(message.date)
-                    }"
+                        dateFormatter.getTimestamp(message.date).let { time ->
+                            senderName(message)?.let { name -> "$name • $time" } ?: time
+                        }
 
                     else -> dateFormatter.getTimestamp(message.date)
                 }
+
+            val themedContext = holder.containerView.context
+            val statusColor = themedContext.resolveThemeColor(android.R.attr.textColorSecondary)
+            setTextColor(
+                when (message.isFailedMessage()) {
+                    true -> themedContext.resolveThemeColor(R.attr.colorError, statusColor)
+                    false -> statusColor
+                }
+            )
 
             val age = TimeUnit.MILLISECONDS.toMinutes(System.currentTimeMillis() - message.date)
 
             setVisible(
                 when {
+                    isDownloading(message) -> true
                     expanded[message.id] == true -> true
                     expanded[message.id] == null && expandedSelections.any { message.id in it } ->
                         true
@@ -573,10 +734,6 @@ constructor(
                     message.isFailedMessage() -> true
                     bodyTextTruncated -> true
                     expanded[message.id] == false -> false
-                    ((conversation?.recipients?.size ?: 0) > 1) &&
-                        !message.isMe() &&
-                        next?.compareSender(message) != true -> true
-
                     (message.isDelivered() &&
                         (next?.isDelivered() != true) &&
                         (age <= BubbleUtils.TIMESTAMP_THRESHOLD)) -> true
@@ -584,12 +741,34 @@ constructor(
                     else -> false
                 }
             )
+
+            animate().cancel()
+            alpha = 1f
+            translationY = 0f
+            if (message.id == revealing) {
+                revealing = -1L
+                if (isVisible && Motion.enabled()) {
+                    alpha = 0f
+                    translationY = -resources.displayMetrics.density * 4f
+                    animate()
+                        .alpha(1f)
+                        .translationY(0f)
+                        .setDuration(Motion.CHANGE)
+                        .setInterpolator(Motion.emphasizedDecelerate)
+                        .start()
+                }
+            }
         }
     }
 
     override fun getItemId(position: Int): Long {
         return getItem(position)?.id ?: -1
     }
+
+    fun isOutgoing(holder: RecyclerView.ViewHolder) = holder.itemViewType == VIEW_TYPE_MESSAGE_OUT
+
+    fun canReplyAt(position: Int): Boolean =
+        position != RecyclerView.NO_POSITION && getItem(position)?.let(ReplyQuote::canQuote) == true
 
     override fun getItemViewType(position: Int): Int {
         val message = getItem(position) ?: return -1

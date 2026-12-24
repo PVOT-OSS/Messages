@@ -7,16 +7,15 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
 
-    <corners
-        android:bottomLeftRadius="4dp"
-        android:bottomRightRadius="18dp"
-        android:topLeftRadius="18dp"
-        android:topRightRadius="18dp" />
+    <size
+        android:width="@dimen/bubble_min_width"
+        android:height="@dimen/bubble_min_height" />
+    <corners android:radius="@dimen/bubble_radius" />
     <solid android:color="@android:color/white" />
     <padding
-        android:bottom="8dp"
-        android:left="12dp"
-        android:right="12dp"
-        android:top="8dp" />
+        android:bottom="@dimen/bubble_padding_vertical"
+        android:left="@dimen/bubble_padding_horizontal"
+        android:right="@dimen/bubble_padding_horizontal"
+        android:top="@dimen/bubble_padding_vertical" />
 
 </shape>

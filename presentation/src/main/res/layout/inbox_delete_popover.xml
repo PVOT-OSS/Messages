@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/frost_card"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <org.prauga.messages.common.widget.QkTextView
+        android:id="@+id/inboxDeleteMessage"
+        style="@style/TextPrimary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:textAlignment="viewStart"
+        tools:text="@string/dialog_delete_title" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/inboxDeleteConfirm"
+        style="@style/DialogButtonDestructive"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="0dp"
+        android:layout_marginTop="8dp"
+        android:text="@string/button_delete" />
+
+</LinearLayout>

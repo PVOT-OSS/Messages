@@ -7,50 +7,98 @@
 package org.prauga.messages.feature.main
 
 import android.content.Context
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.BackgroundColorSpan
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
+import java.text.BreakIterator
 import javax.inject.Inject
-import kotlin.math.abs
-import kotlin.math.min
+import org.prauga.messages.R
 import org.prauga.messages.common.base.QkAdapter
-import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.DateFormatter
+import org.prauga.messages.common.util.SearchHighlighter
 import org.prauga.messages.databinding.SearchItemHeaderBinding
 import org.prauga.messages.databinding.SearchItemMessageBinding
-import org.prauga.messages.extensions.removeAccents
+import org.prauga.messages.databinding.SearchItemMoreBinding
+import org.prauga.messages.model.Conversation
+import org.prauga.messages.model.Recipient
 import org.prauga.messages.model.SearchItem
 import org.prauga.messages.repository.ConversationRepository
+import org.prauga.messages.util.PhoneNumberUtils
 
 class SearchAdapter
 @Inject
 constructor(
-    colors: Colors,
     private val context: Context,
     private val dateFormatter: DateFormatter,
     private val conversationRepo: ConversationRepository,
-) : QkAdapter<SearchItem, RecyclerView.ViewHolder>() {
+    private val phoneNumberUtils: PhoneNumberUtils,
+    private val highlighter: SearchHighlighter,
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     companion object {
         private const val VIEW_TYPE_HEADER = 0
         private const val VIEW_TYPE_MESSAGE = 1
+        private const val VIEW_TYPE_MORE = 2
+        private const val PAYLOAD_QUERY = "query"
+        private const val COLLAPSED_MESSAGES = 3
+        private const val MIN_HIDDEN_MESSAGES = 2
+        private const val EXCERPT_MATCH_LIMIT = 40
+        private const val EXCERPT_LEAD_MIN = 20
+        private const val EXCERPT_LEAD_MAX = 30
+        private const val ELLIPSIS = "…"
+        private val WHITESPACE = Regex("\\s+")
     }
 
-    private val highlightColor: Int by lazy { colors.theme().highlight }
-    private var query: String = ""
+    private sealed class Row {
+        data class Item(val item: SearchItem) : Row()
+
+        data class More(val conversationId: Long, val hidden: Int) : Row()
+    }
+
+    var data: List<SearchItem> = listOf()
+        set(value) {
+            if (field === value) return
+            field = value
+            conversations.clear()
+            updateRows()
+            emptyView?.isVisible = value.isEmpty()
+        }
+
+    var emptyView: View? = null
+        set(value) {
+            field = value
+            field?.isVisible = data.isEmpty()
+        }
+
+    var onHeaderClickListener: ((conversationId: Long) -> Unit)? = null
     var onMessageClickListener: ((conversationId: Long, messageId: Long) -> Unit)? = null
 
+    private var rows: List<Row> = listOf()
+    private var query: String = ""
+    private val expanded = mutableSetOf<Long>()
+    private val conversations = HashMap<Long, Conversation?>()
+
     fun setQuery(query: String) {
-        this.query = query
+        val trimmed = query.trim()
+        if (trimmed == this.query) return
+        this.query = trimmed
+        expanded.clear()
+        updateRows()
     }
 
+    override fun getItemCount(): Int = rows.size
+
     override fun getItemViewType(position: Int): Int {
-        return when (getItem(position)) {
-            is SearchItem.Header -> VIEW_TYPE_HEADER
-            is SearchItem.Message -> VIEW_TYPE_MESSAGE
+        return when (val row = rows[position]) {
+            is Row.More -> VIEW_TYPE_MORE
+            is Row.Item ->
+                when (row.item) {
+                    is SearchItem.Header -> VIEW_TYPE_HEADER
+                    is SearchItem.Message -> VIEW_TYPE_MESSAGE
+                }
         }
     }
 
@@ -65,155 +113,233 @@ constructor(
                 val binding = SearchItemMessageBinding.inflate(inflater, parent, false)
                 MessageViewHolder(binding)
             }
+            VIEW_TYPE_MORE -> {
+                val binding = SearchItemMoreBinding.inflate(inflater, parent, false)
+                MoreViewHolder(binding)
+            }
             else -> throw IllegalArgumentException("Unknown view type: $viewType")
         }
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-        when (val item = getItem(position)) {
-            is SearchItem.Header -> (holder as HeaderViewHolder).bind(item)
-            is SearchItem.Message -> (holder as MessageViewHolder).bind(item)
+        when (val row = rows[position]) {
+            is Row.More -> (holder as MoreViewHolder).bind(row.hidden)
+            is Row.Item ->
+                when (val item = row.item) {
+                    is SearchItem.Header -> (holder as HeaderViewHolder).bind(item, position)
+                    is SearchItem.Message -> (holder as MessageViewHolder).bind(item)
+                }
         }
     }
 
-    override fun areItemsTheSame(old: SearchItem, new: SearchItem): Boolean {
-        return when {
-            old is SearchItem.Header && new is SearchItem.Header ->
-                old.conversationId == new.conversationId
-            old is SearchItem.Message && new is SearchItem.Message -> old.messageId == new.messageId
-            else -> false
+    override fun onBindViewHolder(
+        holder: RecyclerView.ViewHolder,
+        position: Int,
+        payloads: MutableList<Any>,
+    ) {
+        if (payloads.isEmpty() || payloads.any { payload -> payload != PAYLOAD_QUERY }) {
+            super.onBindViewHolder(holder, position, payloads)
+            return
+        }
+        when (val item = itemAt(position)) {
+            is SearchItem.Header -> (holder as HeaderViewHolder).highlight(item, position)
+            else -> onBindViewHolder(holder, position)
         }
     }
 
-    override fun areContentsTheSame(old: SearchItem, new: SearchItem): Boolean {
-        return when {
-            old is SearchItem.Header && new is SearchItem.Header -> old.title == new.title
-            old is SearchItem.Message && new is SearchItem.Message ->
-                old.body == new.body && old.timestamp == new.timestamp
-            else -> false
+    private fun itemAt(position: Int): SearchItem? = (rows.getOrNull(position) as? Row.Item)?.item
+
+    private fun updateRows() {
+        val old = rows
+        val new = buildRows(data)
+        if (old.size.toLong() + new.size > QkAdapter.MAX_DIFF_ITEMS) {
+            rows = new
+            notifyDataSetChanged()
+        } else {
+            val diff =
+                DiffUtil.calculateDiff(
+                    object : DiffUtil.Callback() {
+                        override fun getOldListSize() = old.size
+
+                        override fun getNewListSize() = new.size
+
+                        override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int) =
+                            isSameRow(old[oldItemPosition], new[newItemPosition])
+
+                        override fun areContentsTheSame(
+                            oldItemPosition: Int,
+                            newItemPosition: Int,
+                        ) = old[oldItemPosition] == new[newItemPosition]
+                    }
+                )
+            rows = new
+            diff.dispatchUpdatesTo(this)
         }
+        notifyItemRangeChanged(0, itemCount, PAYLOAD_QUERY)
     }
 
-    inner class HeaderViewHolder(private val binding: SearchItemHeaderBinding) :
-        RecyclerView.ViewHolder(binding.root) {
-
-        fun bind(header: SearchItem.Header) {
-            binding.headerTitle.text = highlightText(header.title, query)
-
-            // Get conversation to access recipients for avatar and phone number
-            val conversation = conversationRepo.getConversation(header.conversationId)
-            conversation?.let {
-                binding.headerAvatar.recipients = it.recipients
-
-                // Show phone number(s) as subtitle
-                val phoneNumbers =
-                    it.recipients.joinToString(", ") { recipient -> recipient.address }
-                binding.headerSubtitle.text = phoneNumbers
+    private fun buildRows(items: List<SearchItem>): List<Row> {
+        val result = ArrayList<Row>(items.size)
+        var start = 0
+        while (start < items.size) {
+            var end = start + 1
+            while (end < items.size && items[end] !is SearchItem.Header) end++
+            val section = items.subList(start, end)
+            val id = (section.first() as? SearchItem.Header)?.conversationId
+            val hidden = section.size - 1 - COLLAPSED_MESSAGES
+            if (id == null || id in expanded || hidden < MIN_HIDDEN_MESSAGES) {
+                section.mapTo(result) { item -> Row.Item(item) }
+            } else {
+                section.take(COLLAPSED_MESSAGES + 1).mapTo(result) { item -> Row.Item(item) }
+                result.add(Row.More(id, hidden))
             }
+            start = end
+        }
+        return result
+    }
+
+    private fun isSameRow(old: Row, new: Row): Boolean {
+        val oldItem = (old as? Row.Item)?.item
+        val newItem = (new as? Row.Item)?.item
+        return when {
+            old is Row.More && new is Row.More -> old.conversationId == new.conversationId
+            oldItem is SearchItem.Header && newItem is SearchItem.Header ->
+                oldItem.conversationId == newItem.conversationId
+            oldItem is SearchItem.Message && newItem is SearchItem.Message ->
+                oldItem.messageId == newItem.messageId
+            else -> false
         }
     }
 
-    inner class MessageViewHolder(private val binding: SearchItemMessageBinding) :
+    private fun conversation(id: Long): Conversation? =
+        conversations[id]?.takeIf { conversation -> conversation.isValid }
+            ?: conversationRepo.getConversation(id).also { conversation ->
+                conversations[id] = conversation
+            }
+
+    private fun subtitle(header: SearchItem.Header): String {
+        val conversation = conversation(header.conversationId) ?: return ""
+        val recipients = conversation.recipients
+        recipients.singleOrNull()?.let { recipient ->
+            val named =
+                recipient.contact?.name.orEmpty().isNotBlank() || conversation.name.isNotBlank()
+            return phoneNumberUtils
+                .formatNumber(recipient.address)
+                .takeIf { number -> named && number != header.title }
+                .orEmpty()
+        }
+        if (highlighter.findMatches(header.title, query).isNotEmpty()) return ""
+        return recipients
+            .asSequence()
+            .map { recipient -> memberLabel(recipient) }
+            .firstOrNull { label -> highlighter.findMatches(label, query).isNotEmpty() }
+            .orEmpty()
+    }
+
+    private fun memberLabel(recipient: Recipient): String {
+        val number = phoneNumberUtils.formatNumber(recipient.address)
+        val name = recipient.contact?.name?.trim().orEmpty()
+        return if (name.isEmpty()) number
+        else context.getString(R.string.search_member_number, name, number)
+    }
+
+    private inner class HeaderViewHolder(private val binding: SearchItemHeaderBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
         init {
             binding.root.setOnClickListener {
-                val position = bindingAdapterPosition
-                if (position != RecyclerView.NO_POSITION) {
-                    val item = getItem(position)
-                    if (item is SearchItem.Message) {
-                        onMessageClickListener?.invoke(item.conversationId, item.messageId)
-                    }
+                val header = itemAt(bindingAdapterPosition) as? SearchItem.Header
+                if (header != null) {
+                    onHeaderClickListener?.invoke(header.conversationId)
+                }
+            }
+        }
+
+        fun bind(header: SearchItem.Header, position: Int) {
+            binding.headerAvatar.recipients =
+                conversation(header.conversationId)?.recipients ?: emptyList()
+            highlight(header, position)
+        }
+
+        fun highlight(header: SearchItem.Header, position: Int) {
+            val subtitle = subtitle(header)
+            binding.headerTitle.text = highlighter.highlight(header.title, query)
+            binding.headerSubtitle.text = highlighter.highlight(subtitle, query)
+            binding.headerSubtitle.isVisible = subtitle.isNotEmpty()
+
+            val next = rows.getOrNull(position + 1)
+            val alone = next == null || (next as? Row.Item)?.item is SearchItem.Header
+            binding.headerOpen.isVisible = alone
+            binding.headerGap.isVisible = alone
+            binding.headerDivider.isVisible = alone
+        }
+    }
+
+    private inner class MessageViewHolder(private val binding: SearchItemMessageBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
+        init {
+            binding.root.setOnClickListener {
+                val message = itemAt(bindingAdapterPosition) as? SearchItem.Message
+                if (message != null) {
+                    onMessageClickListener?.invoke(message.conversationId, message.messageId)
                 }
             }
         }
 
         fun bind(message: SearchItem.Message) {
-            binding.messageBody.text = highlightText(message.body, query)
-            // Use getConversationTimestamp for date (no time included)
-            binding.messageDate.text = dateFormatter.getConversationTimestamp(message.timestamp)
-            // Use getTimestamp for time only
-            binding.messageTime.text = dateFormatter.getTimestamp(message.timestamp)
+            val excerpt = excerptAroundMatch(message.body.replace(WHITESPACE, " ").trim())
+            val sender = message.sender?.takeIf { it.isNotBlank() }
+            val text =
+                when {
+                    message.isMe -> context.getString(R.string.main_sender_you, excerpt)
+                    sender != null ->
+                        context.getString(R.string.search_sender_message, sender, excerpt)
+                    else -> excerpt
+                }
+            val start =
+                if (text.endsWith(excerpt)) text.length - excerpt.length
+                else text.indexOf(excerpt).coerceAtLeast(0)
+            val end = (start + excerpt.length).coerceAtMost(text.length)
+            binding.messageBody.text = highlighter.highlight(text, query, start, end)
+            binding.messageDate.text =
+                dateFormatter.getThreadTimestamp(message.timestamp).toString()
         }
     }
 
-    private fun highlightText(text: CharSequence, query: CharSequence): SpannableString {
-        if (query.isEmpty()) return SpannableString(text)
+    private inner class MoreViewHolder(private val binding: SearchItemMoreBinding) :
+        RecyclerView.ViewHolder(binding.root) {
 
-        val original = text.toString()
-        val normalizedText = original.removeAccents()
-        val normalizedQuery = query.toString()
-        val lowerText = normalizedText.lowercase()
-        val lowerQuery = normalizedQuery.lowercase()
-        val spannable = SpannableString(original)
-
-        fun applySpan(start: Int, end: Int) {
-            if (start < 0 || end > spannable.length || start >= end) return
-            spannable.setSpan(
-                BackgroundColorSpan(highlightColor),
-                start,
-                end,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-            )
-        }
-
-        var index = lowerText.indexOf(lowerQuery)
-        if (index >= 0) {
-            while (index >= 0) {
-                applySpan(index, index + lowerQuery.length)
-                index = lowerText.indexOf(lowerQuery, index + lowerQuery.length)
-            }
-            return spannable
-        }
-
-        // Fuzzy fallback: find the closest window of text roughly query-length.
-        val window = lowerQuery.length
-        var bestIndex = -1
-        var bestDistance = window + 1
-        for (i in 0..(lowerText.length - window).coerceAtLeast(0)) {
-            val candidate = lowerText.substring(i, min(lowerText.length, i + window))
-            val distance = levenshtein(candidate, lowerQuery, maxDistance = 2)
-            if (distance < bestDistance) {
-                bestDistance = distance
-                bestIndex = i
-                if (bestDistance == 0) break
+        init {
+            binding.root.setOnClickListener {
+                val more = rows.getOrNull(bindingAdapterPosition) as? Row.More
+                if (more != null) {
+                    expanded.add(more.conversationId)
+                    updateRows()
+                }
             }
         }
 
-        if (bestIndex >= 0 && bestDistance <= 2) {
-            applySpan(bestIndex, bestIndex + window)
+        fun bind(hidden: Int) {
+            binding.moreLabel.text =
+                context.resources.getQuantityString(R.plurals.search_show_more, hidden, hidden)
         }
-
-        return spannable
     }
 
-    private fun levenshtein(lhs: String, rhs: String, maxDistance: Int): Int {
-        if (lhs == rhs) return 0
-        if (abs(lhs.length - rhs.length) > maxDistance) return maxDistance + 1
-        if (lhs.isEmpty() || rhs.isEmpty()) return maxDistance + 1
+    private fun excerptAroundMatch(body: String): String {
+        val index = highlighter.findMatches(body, query).firstOrNull()?.first ?: return body
+        if (index <= EXCERPT_MATCH_LIMIT) return body
 
-        val prev = IntArray(rhs.length + 1) { it }
-        val curr = IntArray(rhs.length + 1)
+        val space = body.lastIndexOf(' ', index - EXCERPT_LEAD_MIN)
+        val start =
+            if (space >= index - EXCERPT_LEAD_MAX) space + 1
+            else graphemeStart(body, index - EXCERPT_LEAD_MIN)
+        return ELLIPSIS + body.substring(start)
+    }
 
-        lhs.forEachIndexed { i, lChar ->
-            curr[0] = i + 1
-            var bestInRow = curr[0]
-            rhs.forEachIndexed { j, rChar ->
-                val cost = if (lChar == rChar) 0 else 1
-                curr[j + 1] =
-                    min(
-                        prev[j + 1] + 1, // deletion
-                        min(
-                            curr[j] + 1, // insertion
-                            prev[j] + cost, // substitution
-                        ),
-                    )
-                bestInRow = min(bestInRow, curr[j + 1])
-            }
-            if (bestInRow > maxDistance) return maxDistance + 1
-            System.arraycopy(curr, 0, prev, 0, curr.size)
-        }
-
-        return prev[rhs.length]
+    private fun graphemeStart(text: String, offset: Int): Int {
+        val breaks = BreakIterator.getCharacterInstance()
+        breaks.setText(text)
+        return if (breaks.isBoundary(offset)) offset else breaks.preceding(offset).coerceAtLeast(0)
     }
 }

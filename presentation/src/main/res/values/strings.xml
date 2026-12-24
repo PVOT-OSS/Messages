@@ -14,7 +14,7 @@
     <string name="title_settings">Settings</string>
     <string name="title_notification_prefs">Notifications</string>
     <string name="title_theme">Theme</string>
-    <string name="title_conversations">Search inbox</string>
+    <string name="title_conversations">Search</string>
     <string name="title_compose">Type a name or number</string>
     <string name="title_qksms_plus" translatable="false">If you see this, send in an issue please!</string>
 
@@ -55,10 +55,10 @@
     <string name="main_sender_draft">Draft: %s</string>
     <string name="main_message_results_title">Results in messages</string>
     <string name="main_message_results">%d messages</string>
-    <string name="inbox_empty_text">Your conversations will appear here</string>
+    <string name="inbox_empty_text">Your conversations will appear here.</string>
     <string name="inbox_unread_empty_text">No unread conversations</string>
     <string name="inbox_search_empty_text">No results</string>
-    <string name="archived_empty_text">Your archived conversations will appear here</string>
+    <string name="archived_empty_text">Your archived conversations will appear here.</string>
     <string name="main_fab_cd">Start new conversation</string>
     <string name="main_default_sms_title">Love texting again</string>
     <string name="main_default_sms_message">Make Messages your default SMS app</string>
@@ -199,7 +199,7 @@
     <string name="message_mms_not_downloaded">Multimedia message not downloaded yet. Tap to download</string>
     <string name="message_mms_expired">Multimedia message expired or not available</string>
     <string name="compose_mms_downloading">Downloading multimedia message…</string>
-    <string name="message_body_too_long_to_display">⚠ Message is long. Copy or Save for the full text</string>
+    <string name="message_body_too_long_to_display">Message is long. Copy or share it for the full text</string>
 
     <string name="info_title">Details</string>
     <string name="info_copied_address">Address copied</string>
@@ -239,20 +239,20 @@
     <string name="backup_restore_dialog_title">Backups</string>
     <string name="backup_restore_dialog_summary" translatable="false">/QUIK/Backups</string>
     <string name="backup_restore_dialog_empty">No backups found</string>
-    <string name="backup_disclaimer">Currently, only SMS is supported by Backup and Restore. MMS support and scheduled backups will be coming soon!</string>
-    <string name="backup_now">Backup now</string>
+    <string name="backup_disclaimer">Backups include SMS messages only, not MMS</string>
+    <string name="backup_now">Back up now</string>
     <string name="backup_progress_parsing">Parsing backup…</string>
     <string name="backup_progress_running">%d/%d messages</string>
     <string name="backup_progress_saving">Saving backup…</string>
     <string name="backup_progress_syncing">Syncing messages…</string>
-    <string name="backup_progress_finished">Finished!</string>
+    <string name="backup_progress_finished">Done</string>
     <string name="backup_notification_channel_name">Backup and restore</string>
 
     <string name="clipboard_too_large_to_copy">Data size exceeds clipboard limit</string>
     <string name="clipboard_unable_to_copy_to">Unable to copy to the clipboard</string>
 
     <string name="scheduled_title">Scheduled</string>
-    <string name="scheduled_empty_description">Automatically send a message, at the exact moment you\'d like</string>
+    <string name="scheduled_empty_description">Automatically send a message at the exact moment you\'d like</string>
     <string name="scheduled_empty_message_1">Hey! When was your birthday again?</string>
     <string name="scheduled_empty_message_2">It\'s on December 23rd</string>
     <string name="scheduled_empty_message_3">Happy birthday! Look at what a great friend I am, remembering your birthday</string>
@@ -345,8 +345,8 @@
     <string name="settings_mms_roaming_auto_download_title">Auto-download MMS when roaming</string>
     <string name="settings_mms_roaming_auto_download_summary">Downloading while roaming can be expensive</string>
     <string name="settings_mms_weblink_title">Link handling in messages</string>
-    <string name="settings_disable_screenshots_title">Disable Screenshots</string>
-    <string name="settings_diable_screenshots_summary">Prevent your OS and other apps from taking screenshots of the app.</string>
+    <string name="settings_disable_screenshots_title">Disable screenshots</string>
+    <string name="settings_diable_screenshots_summary">Prevent your OS and other apps from taking screenshots of the app</string>
     <string name="settings_sync_title">Sync messages</string>
     <string name="settings_sync_summary">Re-sync your messages with the native Android SMS database</string>
     <string name="settings_about_title">About Messages</string>
@@ -361,7 +361,7 @@
     <string name="blocking_drop_summary">Drop incoming messages from blocked senders instead of hiding them</string>
     <string name="blocking_conversations">Blocked conversations</string>
 
-    <string name="blocking_manager_title">Blocking Manager</string>
+    <string name="blocking_manager_title">Blocking manager</string>
     <string name="blocking_manager_qksms_summary">Built-in blocking functionality in Messages</string>
     <string name="blocking_manager_call_blocker_title" translatable="false">Call Blocker - Incoming/Outgoing</string>
     <string name="blocking_manager_call_blocker_summary">Block spam messages, numbers &amp; unknown calls with blacklist &amp; Schedule</string>

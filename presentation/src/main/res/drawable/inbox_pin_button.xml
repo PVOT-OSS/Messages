@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:width="32dp"
+        android:height="32dp"
+        android:gravity="center">
+
+        <shape android:shape="oval">
+
+            <solid android:color="@color/inbox_pin_button" />
+
+        </shape>
+
+    </item>
+
+</layer-list>

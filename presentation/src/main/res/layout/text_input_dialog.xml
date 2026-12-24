@@ -4,15 +4,44 @@
      SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-<org.prauga.messages.common.widget.QkEditText xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/field"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@null"
-    android:lines="1"
-    android:maxLength="64"
-    android:padding="24dp"
-    android:singleLine="true"
-    android:textStyle="bold"
-    app:textSize="dialog" />
+    android:paddingStart="24dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="8dp">
+
+    <org.prauga.messages.common.widget.QkEditText
+        android:id="@+id/field"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/shared_dialog_field"
+        android:gravity="center_vertical|start"
+        android:imeOptions="actionDone|flagNoExtractUi"
+        android:importantForAutofill="no"
+        android:inputType="textCapSentences"
+        android:maxLength="64"
+        android:maxLines="1"
+        android:minHeight="44dp"
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="44dp"
+        android:paddingBottom="10dp"
+        app:textSize="primary" />
+
+    <ImageButton
+        android:id="@+id/clear"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="end|center_vertical"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/button_clear"
+        android:padding="12dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_cancel_black_24dp"
+        android:visibility="gone"
+        app:tint="?android:attr/textColorSecondary" />
+
+</FrameLayout>

@@ -7,7 +7,6 @@
 package org.prauga.messages.feature.main
 
 import androidx.lifecycle.viewModelScope
-import androidx.recyclerview.widget.ItemTouchHelper
 import com.uber.autodispose.android.lifecycle.scope
 import com.uber.autodispose.autoDispose
 import io.reactivex.Completable
@@ -86,25 +85,51 @@ constructor(
             page =
                 Inbox(
                     data =
-                        conversationRepo.getConversations(
-                            prefs.unreadAtTop.get(),
-                            onlyUnread = false,
-                        )
+                        conversationRepo.getConversations(prefs.unreadAtTop.get(), pinned = false),
+                    pins = conversationRepo.getConversations(prefs.unreadAtTop.get(), pinned = true),
                 ),
             currentFilter = ALL,
             activeChip = MessageCategory.ALL,
         )
     ) {
     private var lastArchivedThreadIds = listOf<Long>(0)
+    private var lastUnarchived = false
 
-    private fun inboxData(filter: ConversationFilterType) =
-        conversationRepo.getConversations(prefs.unreadAtTop.get(), onlyUnread = filter == UNREAD)
+    private fun pinsShown(category: MessageCategory, filter: ConversationFilterType) =
+        category == MessageCategory.ALL && filter == ALL
 
-    private fun archivedData(filter: ConversationFilterType) =
+    private fun savableNumber(address: String): Boolean =
+        address.any(Char::isDigit) && address.none(Char::isLetter) && '@' !in address
+
+    private fun conversationData(category: MessageCategory, filter: ConversationFilterType) =
         conversationRepo.getConversations(
             prefs.unreadAtTop.get(),
-            archived = true,
+            archived = category == MessageCategory.ARCHIVED,
             onlyUnread = filter == UNREAD,
+            onlyUnknownSenders = category == MessageCategory.UNKNOWN,
+            pinned = false.takeIf { pinsShown(category, filter) },
+        )
+
+    private fun pinnedData(category: MessageCategory, filter: ConversationFilterType) =
+        if (pinsShown(category, filter)) {
+            conversationRepo.getConversations(prefs.unreadAtTop.get(), pinned = true)
+        } else {
+            null
+        }
+
+    private fun MainState.showing(category: MessageCategory, filter: ConversationFilterType) =
+        copy(
+            activeChip = category,
+            currentFilter = filter,
+            page =
+                when (category) {
+                    MessageCategory.ARCHIVED -> Archived(data = conversationData(category, filter))
+                    else ->
+                        Inbox(
+                            data = conversationData(category, filter),
+                            pins = pinnedData(category, filter),
+                        )
+                },
         )
 
     init {
@@ -192,10 +217,8 @@ constructor(
             .debounce(400, TimeUnit.MILLISECONDS)
             .observeOn(AndroidSchedulers.mainThread())
             .withLatestFrom(state) { _, state ->
-                if (state.page is Inbox)
-                    newState { copy(page = Inbox(data = inboxData(currentFilter))) }
-                else if (state.page is Archived)
-                    newState { copy(page = Archived(data = archivedData(currentFilter))) }
+                if (state.page is Inbox || state.page is Archived)
+                    newState { showing(activeChip, currentFilter) }
             }
             .autoDispose(view.scope())
             .subscribe()
@@ -300,59 +323,38 @@ constructor(
             .switchMap { (query, currentState) ->
                 if (query.isEmpty()) {
                     if (currentState.page is Searching) {
-                        newState {
-                            when (activeChip) {
-                                MessageCategory.ARCHIVED ->
-                                    copy(page = Archived(data = archivedData(currentFilter)))
-
-                                else -> copy(page = Inbox(data = inboxData(currentFilter)))
-                            }
-                        }
+                        newState { showing(activeChip, currentFilter) }
                     }
-                    Observable.empty<List<SearchItem>>()
+                    Observable.empty<Pair<String, List<SearchItem>>>()
                 } else {
                     newState {
                         val page = (page as? Searching) ?: Searching()
                         copy(page = page.copy(loading = true))
                     }
-                    Observable.fromCallable { conversationRepo.searchConversationsGrouped(query) }
+                    Observable.fromCallable {
+                            Pair(
+                                query.toString(),
+                                conversationRepo.searchConversationsGrouped(query),
+                            )
+                        }
                         .subscribeOn(Schedulers.io())
                 }
             }
             .observeOn(AndroidSchedulers.mainThread())
             .autoDispose(view.scope())
-            .subscribe { data -> newState { copy(page = Searching(loading = false, data = data)) } }
-
-        view.filterSelectedIntent.distinctUntilChanged().autoDispose(view.scope()).subscribe { chip
-            ->
-            when (chip) {
-                MessageCategory.ALL ->
-                    newState {
-                        copy(
-                            activeChip = chip,
-                            currentFilter = ALL,
-                            page = Inbox(data = inboxData(ALL)),
-                        )
-                    }
-
-                MessageCategory.UNREAD ->
-                    newState {
-                        copy(
-                            activeChip = chip,
-                            currentFilter = UNREAD,
-                            page = Inbox(data = inboxData(UNREAD)),
-                        )
-                    }
-
-                MessageCategory.ARCHIVED ->
-                    newState {
-                        copy(
-                            activeChip = chip,
-                            currentFilter = ALL,
-                            page = Archived(data = archivedData(ALL)),
-                        )
-                    }
+            .subscribe { (query, data) ->
+                newState { copy(page = Searching(loading = false, data = data, query = query)) }
             }
+
+        view.filterSelectedIntent
+            .withLatestFrom(state) { chip, state -> Pair(chip, state.activeChip) }
+            .filter { (chip, activeChip) -> chip != activeChip }
+            .map { (chip, _) -> chip }
+            .autoDispose(view.scope())
+            .subscribe { chip -> newState { showing(chip, currentFilter) } }
+
+        view.unreadToggledIntent.autoDispose(view.scope()).subscribe {
+            newState { showing(activeChip, if (currentFilter == UNREAD) ALL else UNREAD) }
         }
 
         view.activityResumedIntent
@@ -377,7 +379,7 @@ constructor(
                     state.page is Inbox && state.page.selected > 0 -> view.clearSelection()
                     state.page is Archived && state.page.selected > 0 -> view.clearSelection()
 
-                    else -> newState { copy(drawerOpen = true) }
+                    else -> Unit
                 }
             }
             .autoDispose(view.scope())
@@ -402,16 +404,10 @@ constructor(
                             state.page is Inbox && state.page.selected > 0 -> view.clearSelection()
                             state.page is Archived && state.page.selected > 0 ->
                                 view.clearSelection()
-                            state.page !is Inbox -> {
-                                newState {
-                                    copy(
-                                        page = Inbox(data = inboxData(currentFilter)),
-                                        activeChip =
-                                            if (currentFilter == UNREAD) MessageCategory.UNREAD
-                                            else MessageCategory.ALL,
-                                    )
-                                }
-                            }
+                            state.page !is Inbox ||
+                                state.activeChip != MessageCategory.ALL ||
+                                state.currentFilter == UNREAD ->
+                                newState { showing(MessageCategory.ALL, ALL) }
 
                             else -> Unit
                         }
@@ -431,24 +427,10 @@ constructor(
             .distinctUntilChanged()
             .doOnNext { drawerItem ->
                 when (drawerItem) {
-                    NavItem.INBOX ->
-                        newState {
-                            copy(
-                                page = Inbox(data = inboxData(currentFilter)),
-                                activeChip =
-                                    if (currentFilter == UNREAD) MessageCategory.UNREAD
-                                    else MessageCategory.ALL,
-                            )
-                        }
+                    NavItem.INBOX -> newState { showing(MessageCategory.ALL, currentFilter) }
 
                     NavItem.ARCHIVED ->
-                        newState {
-                            copy(
-                                page = Archived(data = archivedData(ALL)),
-                                currentFilter = ALL,
-                                activeChip = MessageCategory.ARCHIVED,
-                            )
-                        }
+                        newState { showing(MessageCategory.ARCHIVED, currentFilter) }
 
                     else -> Unit
                 }
@@ -464,10 +446,11 @@ constructor(
         view.optionsItemIntent
             .filter { itemId -> itemId == R.id.archive }
             .withLatestFrom(view.conversationsSelectedIntent) { _, conversations ->
-                markArchived.execute(conversations)
                 lastArchivedThreadIds = conversations.toList()
-                view.showArchivedSnackbar(lastArchivedThreadIds.count(), true)
+                lastUnarchived = false
+                markArchived.execute(lastArchivedThreadIds)
                 view.clearSelection()
+                view.showArchivedSnackbar(lastArchivedThreadIds.count(), true)
             }
             .autoDispose(view.scope())
             .subscribe()
@@ -475,9 +458,12 @@ constructor(
         view.optionsItemIntent
             .filter { itemId -> itemId == R.id.unarchive }
             .withLatestFrom(view.conversationsSelectedIntent) { _, conversations ->
-                markUnarchived.execute(conversations.toList())
-                view.showArchivedSnackbar(conversations.count(), false)
+                val count = conversations.count()
+                lastArchivedThreadIds = conversations.toList()
+                lastUnarchived = true
+                markUnarchived.execute(lastArchivedThreadIds)
                 view.clearSelection()
+                view.showArchivedSnackbar(count, false)
             }
             .autoDispose(view.scope())
             .subscribe()
@@ -576,7 +562,9 @@ constructor(
 
         view.conversationsSelectedIntent
             .withLatestFrom(state) { selection, state ->
-                val conversations = selection.mapNotNull(conversationRepo::getConversation)
+                val conversations =
+                    if (selection.isEmpty()) emptyList()
+                    else conversationRepo.getConversations(*selection.toLongArray()).toList()
                 val add =
                     conversations
                         .firstOrNull()
@@ -584,14 +572,11 @@ constructor(
                         ?.takeIf { conversation -> conversation.recipients.size == 1 }
                         ?.recipients
                         ?.first()
-                        ?.takeIf { recipient -> recipient.contact == null } != null
+                        ?.takeIf { recipient -> recipient.contact == null }
+                        ?.takeIf { recipient -> savableNumber(recipient.address) } != null
                 val pin = conversations.sumBy { if (it.pinned) -1 else 1 } >= 0
-                val read =
-                    when (conversations.size) {
-                        0 -> false
-                        1 -> conversations[0].unread
-                        else -> true
-                    }
+                val read = conversations.any { conversation -> conversation.unread }
+                val unread = conversations.any { conversation -> !conversation.unread }
                 val selected = selection.size
 
                 when (state.page) {
@@ -601,6 +586,7 @@ constructor(
                                 addContact = add,
                                 markPinned = pin,
                                 markRead = read,
+                                markUnread = unread,
                                 selected = selected,
                             )
                         newState { copy(page = page) }
@@ -612,6 +598,7 @@ constructor(
                                 addContact = add,
                                 markPinned = pin,
                                 markRead = read,
+                                markUnread = unread,
                                 selected = selected,
                             )
                         newState { copy(page = page) }
@@ -650,22 +637,29 @@ constructor(
             .autoDispose(view.scope())
             .subscribe()
 
-        view.swipeConversationIntent.autoDispose(view.scope()).subscribe { (threadId, direction) ->
-            val action =
-                if (direction == ItemTouchHelper.RIGHT) prefs.swipeRight.get()
-                else prefs.swipeLeft.get()
+        view.swipeConversationIntent.autoDispose(view.scope()).subscribe { (threadId, action) ->
             when (action) {
-                Preferences.SWIPE_ACTION_ARCHIVE ->
+                RowAction.ARCHIVE ->
                     markArchived.execute(listOf(threadId)) {
                         lastArchivedThreadIds = listOf(threadId)
+                        lastUnarchived = false
                         view.showArchivedSnackbar(1, true)
                     }
 
-                Preferences.SWIPE_ACTION_DELETE -> view.showDeleteDialog(listOf(threadId))
+                RowAction.UNARCHIVE -> {
+                    lastArchivedThreadIds = listOf(threadId)
+                    lastUnarchived = true
+                    markUnarchived.execute(lastArchivedThreadIds)
+                    view.showArchivedSnackbar(1, false)
+                }
 
-                Preferences.SWIPE_ACTION_BLOCK -> view.showBlockingDialog(listOf(threadId), true)
+                RowAction.DELETE ->
+                    if (permissionManager.isDefaultSms()) view.showDeleteDialog(listOf(threadId))
+                    else view.requestDefaultSms()
 
-                Preferences.SWIPE_ACTION_CALL -> {
+                RowAction.BLOCK -> view.showBlockingDialog(listOf(threadId), true)
+
+                RowAction.CALL -> {
                     (messageRepo
                             .getMessagesSync(threadId)
                             .lastOrNull { !it.isMe() }
@@ -679,14 +673,20 @@ constructor(
                         ?.let(navigator::makePhoneCall)
                 }
 
-                Preferences.SWIPE_ACTION_READ -> markRead.execute(listOf(threadId))
-                Preferences.SWIPE_ACTION_UNREAD -> markUnread.execute(listOf(threadId))
-                Preferences.SWIPE_ACTION_SPEAK -> speakThreads.execute(listOf(threadId))
+                RowAction.READ -> markRead.execute(listOf(threadId))
+                RowAction.UNREAD -> markUnread.execute(listOf(threadId))
+                RowAction.SPEAK -> speakThreads.execute(listOf(threadId))
+                RowAction.MUTE -> prefs.notifications(threadId).set(false)
+                RowAction.UNMUTE -> prefs.notifications(threadId).set(true)
+                RowAction.PIN -> markPinned.execute(listOf(threadId))
+                RowAction.UNPIN -> markUnpinned.execute(listOf(threadId))
             }
         }
 
         view.undoArchiveIntent.autoDispose(view.scope()).subscribe {
-            markUnarchived.execute(lastArchivedThreadIds.toList())
+            val threadIds = lastArchivedThreadIds.toList()
+            if (lastUnarchived) markArchived.execute(threadIds)
+            else markUnarchived.execute(threadIds)
             lastArchivedThreadIds = listOf()
         }
 
