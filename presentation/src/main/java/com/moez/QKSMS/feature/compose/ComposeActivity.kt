@@ -664,7 +664,7 @@ class ComposeActivity :
 
         binding.scheduledGroup.isVisible = state.scheduled != 0L
         val reply = state.replyTo
-        binding.replyPreview.isVisible = reply != null && binding.composeBar.isVisible
+        binding.replyPreview.fadeVisible(reply != null && binding.composeBar.isVisible)
         if (reply != null) {
             binding.replyTitle.text =
                 reply.name?.let { name -> getString(R.string.thread_reply_to, name) }
@@ -695,17 +695,9 @@ class ComposeActivity :
 
         binding.shadeBackground.apply {
             when {
-                state.attaching -> {
-                    visibility = View.VISIBLE
-                    elevation = 4.dpToPx(context).toFloat() // below attach menu
-                }
-
-                state.audioMsgRecording -> {
-                    visibility = View.VISIBLE
+                state.attaching -> elevation = 4.dpToPx(context).toFloat() // below attach menu
+                state.audioMsgRecording ->
                     elevation = 5.dpToPx(context).toFloat() // above attach menu
-                }
-
-                else -> visibility = View.GONE
             }
         }
         val shade = state.attaching || state.audioMsgRecording
@@ -1220,13 +1212,12 @@ class ComposeActivity :
         binding.messageList.importantForAccessibility = hidden
         binding.toolbar.importantForAccessibility = hidden
 
-        val transition = binding.contentView.layoutTransition
-        val type = if (show) LayoutTransition.APPEARING else LayoutTransition.DISAPPEARING
+        binding.shadeBackground.fadeVisible(show)
         barScrimAnimator?.cancel()
         barScrimAnimator =
             ValueAnimator.ofInt(barScrimLevel, if (show) 255 else 0).apply {
-                duration = transition?.getDuration(type) ?: 0L
-                startDelay = transition?.getStartDelay(type) ?: 0L
+                duration = if (!Motion.enabled()) 0L else if (show) Motion.CHANGE else Motion.FADE_OUT
+                interpolator = if (show) Motion.emphasizedDecelerate else Motion.emphasizedAccelerate
                 addUpdateListener { animator ->
                     barScrimLevel = animator.animatedValue as Int
                     barScrim.alpha = barScrimLevel
@@ -1821,8 +1812,14 @@ class ComposeActivity :
         firstFrameHeld = false
         window.decorView.invalidate()
         binding.root.post {
+            // Only move siblings out of the way: the views that come and go run their own fade
+            // or pop, and the transition's delayed fade would fight them
             binding.contentView.layoutTransition =
-                LayoutTransition().apply { disableTransitionType(LayoutTransition.CHANGING) }
+                LayoutTransition().apply {
+                    disableTransitionType(LayoutTransition.CHANGING)
+                    disableTransitionType(LayoutTransition.APPEARING)
+                    disableTransitionType(LayoutTransition.DISAPPEARING)
+                }
         }
     }
 
