@@ -37,6 +37,7 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewTreeObserver
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
@@ -150,6 +151,7 @@ private const val RISE_OUTGOING_DP = 28
 private const val RISE_INCOMING_DP = 14
 private const val TITLE_MIN_CENTRED_DP = 96
 private const val DIVIDER_FADE_MILLIS = 150L
+private const val FIRST_FRAME_TIMEOUT_MS = 300L
 
 class ComposeActivity :
     QkThemedActivity<ComposeActivityBinding>(ComposeActivityBinding::inflate), ComposeView {
@@ -303,6 +305,8 @@ class ComposeActivity :
     private var titleBarDividerShown = false
     private var scheduleTime = 0L
     private var scheduleDay = 0L
+    private var firstFrameHeld = true
+    private var holdsThread = false
 
     private fun getSeekBarUpdater(): ObservableSubscribeProxy<Long> {
         return Observable.interval(500, TimeUnit.MILLISECONDS)
@@ -327,10 +331,8 @@ class ComposeActivity :
         skipNextShowContacts = savedInstanceState?.getBoolean(CONTACTS_PENDING_KEY) == true
         isSelection = savedInstanceState?.getBoolean(IS_SELECTION_KEY) == true
         chipsAdapter.cardAnchor = binding.recipients
+        holdFirstFrame()
         viewModel.bindView(this)
-
-        binding.contentView.layoutTransition =
-            LayoutTransition().apply { disableTransitionType(LayoutTransition.CHANGING) }
 
         findViewById<View>(android.R.id.content).background = barScrim
         binding.shadeBackground.setBackgroundColor(scrimColor)
@@ -535,6 +537,9 @@ class ComposeActivity :
         if (state.hasError) {
             finish()
             return
+        }
+        if (firstFrameHeld && (state.messages != null || state.threadId == 0L && !holdsThread)) {
+            binding.root.post(::releaseFirstFrame)
         }
         threadId.onNext(state.threadId)
 
@@ -1740,6 +1745,37 @@ class ComposeActivity :
     }
 
     /** Short threads start under the header, long ones at the newest message; true if it flipped */
+    /**
+     * The thread's state reaches [render] a few main-thread hops after the first layout, so the
+     * first frame would show the bare layout and then swap in the real composer, title and list
+     * while the screen slides in. Keep drawing off until the thread has rendered (or a short timeout
+     * passes), and only then let layout changes animate.
+     */
+    private fun holdFirstFrame() {
+        holdsThread = intent.getLongExtra("threadId", 0L) != 0L
+        val root = window.decorView
+        root.viewTreeObserver.addOnPreDrawListener(
+            object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (firstFrameHeld) return false
+                    root.viewTreeObserver.removeOnPreDrawListener(this)
+                    return true
+                }
+            }
+        )
+        root.postDelayed(::releaseFirstFrame, FIRST_FRAME_TIMEOUT_MS)
+    }
+
+    private fun releaseFirstFrame() {
+        if (!firstFrameHeld) return
+        firstFrameHeld = false
+        window.decorView.invalidate()
+        binding.root.post {
+            binding.contentView.layoutTransition =
+                LayoutTransition().apply { disableTransitionType(LayoutTransition.CHANGING) }
+        }
+    }
+
     private fun anchorListToContent(): Boolean {
         val list = binding.messageList
         val manager = list.layoutManager as? LinearLayoutManager ?: return false
