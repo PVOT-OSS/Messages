@@ -43,6 +43,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.children
@@ -221,6 +222,8 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
     private var barDeleteAnchor: View? = null
     private var permissionHint: PermissionHint? = null
     private var imeVisible = false
+    private var imeAnimating = false
+    private var navInset = 0
     private var topBarTitleEnabled = false
     private var topBarTitleShown = false
     private var topBarDividerShown = false
@@ -838,13 +841,51 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                 )
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             view.updatePadding(left = bars.left, top = bars.top, right = bars.right, bottom = 0)
-            binding.inboxContent.updatePadding(bottom = ime.bottom)
-            binding.navSpacer.updateLayoutParams {
-                height = (bars.bottom - ime.bottom).coerceAtLeast(0)
-            }
+            navInset = bars.bottom
+            if (!imeAnimating) placeBottomBar(ime.bottom)
             imeVisible = ime.bottom > 0
             syncImeBackdrop()
             insets
+        }
+        // Move the bottom bar with the keyboard frame by frame instead of jumping to its end
+        ViewCompat.setWindowInsetsAnimationCallback(
+            binding.root,
+            object :
+                WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                override fun onPrepare(animation: WindowInsetsAnimationCompat) {
+                    if (animation.isIme()) imeAnimating = true
+                }
+
+                override fun onProgress(
+                    insets: WindowInsetsCompat,
+                    running: List<WindowInsetsAnimationCompat>,
+                ): WindowInsetsCompat {
+                    if (running.any { it.isIme() }) {
+                        placeBottomBar(insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
+                    }
+                    return insets
+                }
+
+                override fun onEnd(animation: WindowInsetsAnimationCompat) {
+                    if (!animation.isIme()) return
+                    imeAnimating = false
+                    val ime =
+                        ViewCompat.getRootWindowInsets(content)
+                            ?.getInsets(WindowInsetsCompat.Type.ime())
+                            ?.bottom ?: 0
+                    placeBottomBar(ime)
+                }
+            },
+        )
+    }
+
+    private fun WindowInsetsAnimationCompat.isIme(): Boolean =
+        typeMask and WindowInsetsCompat.Type.ime() != 0
+
+    private fun placeBottomBar(ime: Int) {
+        val height = maxOf(ime, navInset)
+        if (binding.navSpacer.layoutParams.height != height) {
+            binding.navSpacer.updateLayoutParams { this.height = height }
         }
     }
 
@@ -1130,7 +1171,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
         val gap = resources.getDimensionPixelSize(R.dimen.inbox_bottom_bar_gap)
         val bottomSpace = (list.bottom - binding.inboxSnackbarAnchor.top).coerceAtLeast(0) + gap
-        if (list.paddingBottom != bottomSpace) {
+        if (!imeAnimating && list.paddingBottom != bottomSpace) {
             list.updatePadding(bottom = bottomSpace)
             return false
         }
