@@ -55,12 +55,15 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.children
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.forEach
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.core.view.updatePaddingRelative
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.lifecycle.ViewModelProvider
@@ -335,6 +338,7 @@ class ComposeActivity :
         viewModel.bindView(this)
 
         findViewById<View>(android.R.id.content).background = barScrim
+        followKeyboard()
         binding.shadeBackground.setBackgroundColor(scrimColor)
 
         binding.toLabel.text = getString(R.string.compose_details_to, "").trim()
@@ -1745,6 +1749,52 @@ class ComposeActivity :
     }
 
     /** Short threads start under the header, long ones at the newest message; true if it flipped */
+    /**
+     * Resize the screen with the keyboard frame by frame, so the message bar and the newest
+     * messages ride on top of it instead of jumping to where it will end up.
+     */
+    private fun followKeyboard() {
+        val content = findViewById<View>(android.R.id.content)
+        val bars = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+        val ime = WindowInsetsCompat.Type.ime()
+        var animating = false
+        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+            val edges = insets.getInsets(bars or ime)
+            view.updatePadding(
+                left = edges.left,
+                top = edges.top,
+                right = edges.right,
+                bottom = if (animating) view.paddingBottom else edges.bottom,
+            )
+            insets
+        }
+        ViewCompat.setWindowInsetsAnimationCallback(
+            content,
+            object :
+                WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                override fun onPrepare(animation: WindowInsetsAnimationCompat) {
+                    if (animation.typeMask and ime != 0) animating = true
+                }
+
+                override fun onProgress(
+                    insets: WindowInsetsCompat,
+                    running: List<WindowInsetsAnimationCompat>,
+                ): WindowInsetsCompat {
+                    if (running.any { it.typeMask and ime != 0 }) {
+                        content.updatePadding(bottom = insets.getInsets(bars or ime).bottom)
+                    }
+                    return insets
+                }
+
+                override fun onEnd(animation: WindowInsetsAnimationCompat) {
+                    if (animation.typeMask and ime == 0) return
+                    animating = false
+                    ViewCompat.requestApplyInsets(content)
+                }
+            },
+        )
+    }
+
     /**
      * The thread's state reaches [render] a few main-thread hops after the first layout, so the
      * first frame would show the bare layout and then swap in the real composer, title and list
