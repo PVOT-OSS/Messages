@@ -16,7 +16,6 @@
         android:id="@+id/inboxContent"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:animateLayoutChanges="true"
         android:paddingTop="4dp">
 
         <androidx.appcompat.widget.Toolbar
