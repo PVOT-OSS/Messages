@@ -54,6 +54,7 @@ class BubbleSwipeReply(
 
     private var recyclerView: RecyclerView? = null
     private var candidate: RecyclerView.ViewHolder? = null
+    private var activePointerId = MotionEvent.INVALID_POINTER_ID
     private var dragging = false
     private var armed = false
     private var downX = 0f
@@ -68,6 +69,7 @@ class BubbleSwipeReply(
     override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                activePointerId = e.getPointerId(0)
                 downX = e.x
                 downY = e.y
                 dragging = false
@@ -80,14 +82,22 @@ class BubbleSwipeReply(
 
             MotionEvent.ACTION_MOVE -> {
                 val holder = candidate ?: return false
-                val dx = (e.x - downX) * direction(rv)
-                val dy = e.y - downY
+                val index = e.findPointerIndex(activePointerId)
+                if (index < 0) {
+                    candidate = null
+                    activePointerId = MotionEvent.INVALID_POINTER_ID
+                    return false
+                }
+                val x = e.getX(index)
+                val y = e.getY(index)
+                val dx = (x - downX) * direction(rv)
+                val dy = y - downY
                 when {
                     abs(dy) > touchSlop && abs(dy) >= abs(dx) -> candidate = null
                     dx < -touchSlop -> candidate = null
                     dx > touchSlop && dx > abs(dy) * 1.5f -> {
                         dragging = true
-                        downX = e.x
+                        downX = x
                         holder.itemView.cancelSpring(DynamicAnimation.TRANSLATION_X)
                         rv.parent?.requestDisallowInterceptTouchEvent(true)
                         return true
@@ -95,8 +105,19 @@ class BubbleSwipeReply(
                 }
             }
 
+            MotionEvent.ACTION_POINTER_UP -> {
+                val actionIndex = e.actionIndex
+                if (e.getPointerId(actionIndex) == activePointerId) {
+                    candidate = null
+                    activePointerId = MotionEvent.INVALID_POINTER_ID
+                }
+            }
+
             MotionEvent.ACTION_UP,
-            MotionEvent.ACTION_CANCEL -> candidate = null
+            MotionEvent.ACTION_CANCEL -> {
+                candidate = null
+                activePointerId = MotionEvent.INVALID_POINTER_ID
+            }
         }
         return false
     }
@@ -105,7 +126,12 @@ class BubbleSwipeReply(
         val holder = candidate ?: return
         when (e.actionMasked) {
             MotionEvent.ACTION_MOVE -> {
-                val offset = resist(((e.x - downX) * direction(rv)).coerceAtLeast(0f))
+                val index = e.findPointerIndex(activePointerId)
+                if (index < 0) {
+                    finish(rv, holder)
+                    return
+                }
+                val offset = resist(((e.getX(index) - downX) * direction(rv)).coerceAtLeast(0f))
                 holder.itemView.translationX = offset * direction(rv)
                 val past = offset >= trigger
                 if (past != armed) {
@@ -113,6 +139,16 @@ class BubbleSwipeReply(
                     if (past) rv.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                 }
                 rv.invalidate()
+            }
+
+            MotionEvent.ACTION_POINTER_UP -> {
+                val actionIndex = e.actionIndex
+                if (e.getPointerId(actionIndex) == activePointerId) {
+                    val newIndex = if (actionIndex == 0) 1 else 0
+                    val currentOffset = holder.itemView.translationX * direction(rv)
+                    activePointerId = e.getPointerId(newIndex)
+                    downX = e.getX(newIndex) - currentOffset * direction(rv)
+                }
             }
 
             MotionEvent.ACTION_UP -> {
@@ -164,6 +200,7 @@ class BubbleSwipeReply(
 
     private fun finish(rv: RecyclerView, holder: RecyclerView.ViewHolder) {
         candidate = null
+        activePointerId = MotionEvent.INVALID_POINTER_ID
         dragging = false
         armed = false
         holder.itemView.spring(

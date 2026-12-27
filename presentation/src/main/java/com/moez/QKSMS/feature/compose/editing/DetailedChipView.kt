@@ -42,7 +42,7 @@ class DetailedChipView(context: Context, private val phoneNumberUtils: PhoneNumb
         object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) = Unit
 
-            override fun onViewDetachedFromWindow(view: View) = hide()
+            override fun onViewDetachedFromWindow(view: View) = hideImmediately()
         }
 
     private var anchor: View? = null
@@ -66,16 +66,19 @@ class DetailedChipView(context: Context, private val phoneNumberUtils: PhoneNumb
 
     fun show(chip: View, pill: View) {
         val root = chip.rootView
+        if (root.width <= 0 || root.height <= 0) return
         val bars =
             ViewCompat.getRootWindowInsets(chip)
                 ?.getInsets(
-                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                    WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout() or
+                        WindowInsetsCompat.Type.ime()
                 )
         val gap = resources.getDimensionPixelSize(R.dimen.newmsg_chip_card_gap)
         val side =
             maxOf(bars?.left ?: 0, bars?.right ?: 0) +
                 resources.getDimensionPixelSize(R.dimen.newmsg_chip_card_margin)
-        val cardWidth = root.width - 2 * side
+        val cardWidth = (root.width - 2 * side).coerceAtLeast(1)
 
         layoutDirection = chip.layoutDirection
         measure(
@@ -104,6 +107,10 @@ class DetailedChipView(context: Context, private val phoneNumberUtils: PhoneNumb
 
     fun hide() {
         popup.dismiss()
+    }
+
+    fun hideImmediately() {
+        popup.dismissImmediately()
     }
 
     fun setOnDeleteListener(listener: (View) -> Unit) {

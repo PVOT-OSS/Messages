@@ -103,7 +103,8 @@ constructor(private val colors: Colors, private val phoneNumberUtils: PhoneNumbe
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         super.onDetachedFromRecyclerView(recyclerView)
         if (this.recyclerView === recyclerView) this.recyclerView = null
-        hideDetailedChip()
+        detailedChip?.hideImmediately()
+        detailedChip = null
     }
 
     private fun tintChip(binding: ContactChipBinding) {
