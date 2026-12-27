@@ -265,15 +265,6 @@
                     android:layout_marginEnd="16dp"
                     android:background="?android:attr/listDivider" />
 
-                <ViewStub
-                    android:id="@+id/syncing"
-                    android:layout_width="match_parent"
-                    android:layout_height="2dp"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginTop="-2dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout="@layout/main_syncing" />
-
             </LinearLayout>
 
         </FrameLayout>
@@ -293,6 +284,15 @@
             android:layout_height="1dp"
             android:alpha="0"
             android:background="?android:attr/listDivider"
+            app:layout_constraintBottom_toBottomOf="@id/inboxTopBar"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
+
+        <ViewStub
+            android:id="@+id/syncing"
+            android:layout_width="0dp"
+            android:layout_height="2dp"
+            android:layout="@layout/main_syncing"
             app:layout_constraintBottom_toBottomOf="@id/inboxTopBar"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent" />

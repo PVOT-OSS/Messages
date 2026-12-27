@@ -86,7 +86,7 @@ constructor(
         if (data === results) return
         if (attached) data?.takeIf { it.isValid }?.removeChangeListener(listener)
         data = results
-        if (attached) results?.addChangeListener(listener)
+        if (attached) results?.takeIf { it.isValid }?.addChangeListener(listener)
         refresh()
     }
 
@@ -110,7 +110,8 @@ constructor(
         pins.forEachIndexed { index, conversation ->
             val row = grid.getChildAt(index / columns) as? ViewGroup ?: return@forEachIndexed
             val cell = row.getChildAt(index % columns) ?: return@forEachIndexed
-            bindCell(InboxPinItemBinding.bind(cell), conversation)
+            val binding = (cell.tag as? InboxPinItemBinding) ?: InboxPinItemBinding.bind(cell)
+            bindCell(binding, conversation)
         }
     }
 
@@ -192,10 +193,14 @@ constructor(
                 }
             cells.forEach {
                 val cell = InboxPinItemBinding.inflate(inflater, row, false)
+                cell.root.tag = cell
                 cell.inboxPinName.setTag(R.id.inbox_pin_typeface, cell.inboxPinName.typeface)
                 cell.inboxPinAvatar.updateLayoutParams<ViewGroup.LayoutParams> {
                     width = size
                     height = size
+                }
+                cell.root.pressOnHold(PIN_PRESSED_SCALE) {
+                    cell.inboxPinAvatar.takeIf { !editing && !selecting }
                 }
                 row.addView(
                     cell.root,
@@ -272,7 +277,6 @@ constructor(
         }
         cell.root.isClickable = active
         cell.root.isLongClickable = active
-        cell.root.pressOnHold(PIN_PRESSED_SCALE) { cell.inboxPinAvatar.takeIf { active } }
         cell.root.alpha = if (selecting) DISABLED_ALPHA else 1f
     }
 

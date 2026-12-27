@@ -166,7 +166,9 @@ constructor(
 
         binding.root.setOnClickListener {
             if (editingPins) return@setOnClickListener
-            val conversation = getItem(holder.bindingAdapterPosition) ?: return@setOnClickListener
+            val conversation =
+                getItem(holder.bindingAdapterPosition)?.takeIf { it.isValid }
+                    ?: return@setOnClickListener
             when (toggleSelection(conversation.id, selecting)) {
                 true -> binding.root.isActivated = isSelected(conversation.id)
                 false -> navigator.showConversation(conversation.id)
@@ -175,7 +177,8 @@ constructor(
         binding.root.setOnLongClickListener {
             if (editingPins) return@setOnLongClickListener true
             val conversation =
-                getItem(holder.bindingAdapterPosition) ?: return@setOnLongClickListener true
+                getItem(holder.bindingAdapterPosition)?.takeIf { it.isValid }
+                    ?: return@setOnLongClickListener true
             toggleSelection(conversation.id)
             binding.root.isActivated = isSelected(conversation.id)
             true
@@ -195,7 +198,8 @@ constructor(
             .forEach { button ->
                 button.setOnClickListener {
                     val conversation =
-                        getItem(holder.bindingAdapterPosition) ?: return@setOnClickListener
+                        getItem(holder.bindingAdapterPosition)?.takeIf { it.isValid }
+                            ?: return@setOnClickListener
                     val action =
                         button.getTag(R.id.inbox_row_action) as? RowAction
                             ?: return@setOnClickListener
@@ -210,7 +214,7 @@ constructor(
         holder: QkBindingViewHolder<ConversationListItemBinding>,
         position: Int,
     ) {
-        val conversation = getItem(position) ?: return
+        val conversation = getItem(position)?.takeIf { it.isValid } ?: return
         val binding = holder.binding
         val lastMessage = conversation.lastMessage
 
@@ -273,11 +277,11 @@ constructor(
     }
 
     override fun getItemId(position: Int): Long {
-        return getItem(position)?.id ?: -1
+        return getItem(position)?.takeIf { it.isValid }?.id ?: -1
     }
 
     override fun getItemViewType(position: Int): Int {
-        return if (getItem(position)?.unread == false) 0 else 1
+        return if (getItem(position)?.takeIf { it.isValid }?.unread == false) 0 else 1
     }
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {

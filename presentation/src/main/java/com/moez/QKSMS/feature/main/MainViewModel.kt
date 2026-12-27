@@ -137,8 +137,13 @@ constructor(
         disposables += downloadPendingMms
         disposables += markAllSeen
         disposables += markArchived
+        disposables += markPinned
+        disposables += markRead
         disposables += markUnarchived
+        disposables += markUnpinned
+        disposables += markUnread
         disposables += migratePreferences
+        disposables += speakThreads
         disposables += syncContacts
         disposables += syncMessages
 
@@ -231,6 +236,7 @@ constructor(
             .skip(1) // Skip initial state
             .filter { it } // Only when becoming default (true)
             .observeOn(AndroidSchedulers.mainThread())
+            .autoDispose(view.scope())
             .subscribe { view.restartActivity() }
 
         // Update state on every resume
@@ -239,6 +245,7 @@ constructor(
             .observeOn(Schedulers.io())
             .map { permissionManager.isDefaultSms() }
             .observeOn(AndroidSchedulers.mainThread())
+            .autoDispose(view.scope())
             .subscribe { defaultSms -> newState { copy(defaultSms = defaultSms) } }
 
         // If the SMS Permission state changes, reflect it in the State
@@ -316,7 +323,10 @@ constructor(
         view.changelogMoreIntent.autoDispose(view.scope()).subscribe { navigator.showChangelog() }
 
         view.queryChangedIntent
-            .debounce(200, TimeUnit.MILLISECONDS)
+            .debounce { query ->
+                if (query.isBlank()) Observable.empty()
+                else Observable.timer(200, TimeUnit.MILLISECONDS)
+            }
             .map { query -> query.trim() }
             .observeOn(AndroidSchedulers.mainThread())
             .withLatestFrom(state) { query, state -> Pair(query, state) }
@@ -336,6 +346,10 @@ constructor(
                                 query.toString(),
                                 conversationRepo.searchConversationsGrouped(query),
                             )
+                        }
+                        .onErrorReturn { error ->
+                            Timber.w(error)
+                            Pair(query.toString(), emptyList())
                         }
                         .subscribeOn(Schedulers.io())
                 }
@@ -540,8 +554,9 @@ constructor(
         view.optionsItemIntent
             .filter { itemId -> itemId == R.id.rename }
             .withLatestFrom(view.conversationsSelectedIntent) { _, conversationIds ->
-                conversationIds.first()
+                conversationIds.firstOrNull() ?: -1L
             }
+            .filter { it != -1L }
             .mapNotNull { conversationId -> conversationRepo.getConversation(conversationId) }
             .autoDispose(view.scope())
             .subscribe { conversation -> view.showRenameDialog(conversation.name) }
@@ -621,8 +636,9 @@ constructor(
             .withLatestFrom(view.conversationsSelectedIntent) {
                 newConversationName,
                 selectedConversationIds ->
-                Pair(newConversationName, selectedConversationIds.first())
+                Pair(newConversationName, selectedConversationIds.firstOrNull() ?: -1L)
             }
+            .filter { (_, id) -> id != -1L }
             .doOnNext { view.clearSelection() }
             .map { newNameAndConversationId ->
                 conversationRepo

@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
+import io.realm.Realm
 import java.text.BreakIterator
 import javax.inject.Inject
 import org.prauga.messages.R
@@ -58,10 +59,13 @@ constructor(
         data class More(val conversationId: Long, val hidden: Int) : Row()
     }
 
-    var data: List<SearchItem> = listOf()
+    private var items: List<SearchItem> = listOf()
+
+    var data: List<SearchItem>
+        get() = items
         set(value) {
-            if (field === value) return
-            field = value
+            if (items === value) return
+            items = value
             conversations.clear()
             updateRows()
             emptyView?.isVisible = value.isEmpty()
@@ -70,7 +74,7 @@ constructor(
     var emptyView: View? = null
         set(value) {
             field = value
-            field?.isVisible = data.isEmpty()
+            field?.isVisible = items.isEmpty()
         }
 
     var onHeaderClickListener: ((conversationId: Long) -> Unit)? = null
@@ -80,13 +84,45 @@ constructor(
     private var query: String = ""
     private val expanded = mutableSetOf<Long>()
     private val conversations = HashMap<Long, Conversation?>()
+    private var realm: Realm? = null
+
+    fun submit(query: String, newItems: List<SearchItem>) {
+        val trimmed = query.trim()
+        val queryChanged = trimmed != this.query
+        val dataChanged = newItems !== items
+        if (!queryChanged && !dataChanged) return
+        if (queryChanged) {
+            this.query = trimmed
+            expanded.clear()
+        }
+        if (dataChanged) {
+            items = newItems
+            conversations.clear()
+        }
+        updateRows(queryChanged)
+        emptyView?.isVisible = items.isEmpty()
+    }
 
     fun setQuery(query: String) {
         val trimmed = query.trim()
         if (trimmed == this.query) return
         this.query = trimmed
         expanded.clear()
-        updateRows()
+        updateRows(notifyQuery = true)
+    }
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        if (realm == null || realm?.isClosed == true) {
+            realm = Realm.getDefaultInstance()
+        }
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView)
+        conversations.clear()
+        realm?.takeIf { !it.isClosed }?.close()
+        realm = null
     }
 
     override fun getItemCount(): Int = rows.size
@@ -149,7 +185,7 @@ constructor(
 
     private fun itemAt(position: Int): SearchItem? = (rows.getOrNull(position) as? Row.Item)?.item
 
-    private fun updateRows() {
+    private fun updateRows(notifyQuery: Boolean = false) {
         val old = rows
         val new = buildRows(data)
         if (old.size.toLong() + new.size > QkAdapter.MAX_DIFF_ITEMS) {
@@ -175,7 +211,7 @@ constructor(
             rows = new
             diff.dispatchUpdatesTo(this)
         }
-        notifyItemRangeChanged(0, itemCount, PAYLOAD_QUERY)
+        if (notifyQuery && itemCount > 0) notifyItemRangeChanged(0, itemCount, PAYLOAD_QUERY)
     }
 
     private fun buildRows(items: List<SearchItem>): List<Row> {
@@ -211,11 +247,15 @@ constructor(
         }
     }
 
-    private fun conversation(id: Long): Conversation? =
-        conversations[id]?.takeIf { conversation -> conversation.isValid }
-            ?: conversationRepo.getConversation(id).also { conversation ->
-                conversations[id] = conversation
-            }
+    private fun conversation(id: Long): Conversation? {
+        conversations[id]?.takeIf { it.isValid }?.let { return it }
+        val activeRealm = realm?.takeIf { !it.isClosed }
+        val found =
+            activeRealm?.where(Conversation::class.java)?.equalTo("id", id)?.findFirst()
+                ?: conversationRepo.getConversation(id)
+        conversations[id] = found
+        return found
+    }
 
     private fun subtitle(header: SearchItem.Header): String {
         val conversation = conversation(header.conversationId) ?: return ""

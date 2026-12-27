@@ -17,7 +17,8 @@ class SearchHighlighter @Inject constructor(private val colors: Colors) {
         private const val MIN_QUERY_DIGITS = 3
     }
 
-    private val highlightColor: Int by lazy { colors.theme().highlight }
+    private val highlightColor: Int
+        get() = colors.theme().highlight
 
     fun highlight(
         text: String,
