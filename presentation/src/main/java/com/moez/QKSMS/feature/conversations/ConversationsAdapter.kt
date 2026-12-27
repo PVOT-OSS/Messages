@@ -332,7 +332,7 @@ constructor(
     }
 
     fun restoreSelection(ids: LongArray) {
-        ids.filterNot(::isSelected).forEach { id -> toggleSelection(id) }
+        setSelection(ids.toList())
         notifyDataSetChanged()
     }
 

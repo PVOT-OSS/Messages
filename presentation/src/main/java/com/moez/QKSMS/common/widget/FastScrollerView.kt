@@ -33,6 +33,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private var recyclerView: RecyclerView? = null
     private var thumb: View
     private var popup: TextView
+    var onDragStart: (() -> Unit)? = null
 
     private var isDragging = false
     private var isPending = false
@@ -167,6 +168,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                     thumb.isPressed = true
                     removeCallbacks(hidePopupRunnable)
                     parent?.requestDisallowInterceptTouchEvent(true)
+                    onDragStart?.invoke()
 
                     // Pre-calculate expensive math once when dragging starts
                     prepareScrollMath(rv)

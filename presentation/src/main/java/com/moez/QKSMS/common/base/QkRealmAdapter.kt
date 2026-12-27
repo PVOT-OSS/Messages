@@ -106,6 +106,16 @@ abstract class QkRealmAdapter<T : RealmModel, VH : QkViewHolder> :
         return if (upToId > 0L && id <= upToId) id !in selected else id in selected
     }
 
+    protected fun setSelection(ids: Collection<Long>) {
+        upToId = 0
+        selection.clear()
+        selected.clear()
+        ids.forEach { id ->
+            if (selected.add(id)) selection += id
+        }
+        emitSelection()
+    }
+
     fun clearSelection() {
         upToId = 0
         selection.clear()
