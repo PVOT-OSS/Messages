@@ -113,5 +113,10 @@ Except where otherwise noted, in particular:
   licensed under the Apache License 2.0.
 - The GIF encoder (`gif-encoder`) is by Kevin Weiner, FM Software and Anthony Dekker, under the terms
   in [LICENSES/LicenseRef-Glide-gif-encoder.txt](LICENSES/LicenseRef-Glide-gif-encoder.txt).
+- The Tabler icons and Microsoft Fluent UI System Icons in `presentation/src/main/res/drawable/` are
+  licensed under the MIT License ([LICENSES/MIT.txt](LICENSES/MIT.txt)).
+- The bundled Google Sans font (`presentation/src/main/res/font/google_sans_variable.ttf`) is
+  Copyright (c) 2025 The Google Sans Project Authors, licensed under the SIL Open Font License 1.1
+  ([LICENSES/OFL-1.1.txt](LICENSES/OFL-1.1.txt)).
 
 Google Play and the Google Play logo are trademarks of Google Inc.
