@@ -54,6 +54,7 @@ class BubbleSwipeReply(
 
     private var recyclerView: RecyclerView? = null
     private var candidate: RecyclerView.ViewHolder? = null
+    private var draggedBubble: View? = null
     private var activePointerId = MotionEvent.INVALID_POINTER_ID
     private var dragging = false
     private var armed = false
@@ -97,6 +98,7 @@ class BubbleSwipeReply(
                     dx < -touchSlop -> candidate = null
                     dx > touchSlop && dx > abs(dy) * 1.5f -> {
                         dragging = true
+                        draggedBubble = bubbleOf(holder.itemView)
                         downX = x
                         holder.itemView.cancelSpring(DynamicAnimation.TRANSLATION_X)
                         rv.parent?.requestDisallowInterceptTouchEvent(true)
@@ -174,7 +176,10 @@ class BubbleSwipeReply(
             val offset = child.translationX * sign
             if (offset <= 0f) continue
             val progress = min(1f, offset / trigger)
-            val bubble = bubbleOf(child) ?: child
+            val bubble =
+                (if (candidate?.itemView === child) draggedBubble else null)
+                    ?: bubbleOf(child)
+                    ?: child
             bounds.set(0, 0, bubble.width, bubble.height)
             parent.offsetDescendantRectToMyCoords(bubble, bounds)
             val cy = bounds.exactCenterY()
@@ -200,6 +205,7 @@ class BubbleSwipeReply(
 
     private fun finish(rv: RecyclerView, holder: RecyclerView.ViewHolder) {
         candidate = null
+        draggedBubble = null
         activePointerId = MotionEvent.INVALID_POINTER_ID
         dragging = false
         armed = false

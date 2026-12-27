@@ -117,7 +117,7 @@ constructor(
     }
 
     // Wrapper for MessageListItemOutBinding
-    private class OutBindingWrapper(private val binding: MessageListItemOutBinding) :
+    private class OutBindingWrapper(val binding: MessageListItemOutBinding) :
         MessageBinding {
         override val timestamp = binding.timestamp
         override val sim = binding.sim
@@ -285,7 +285,11 @@ constructor(
                                             downloadClicks.onNext(id)
                                             notifyItemChanged(adapterPosition)
                                             containerView.postDelayed(
-                                                { notifyMessageChanged(id) },
+                                                {
+                                                    if (containerView.isAttachedToWindow) {
+                                                        notifyMessageChanged(id)
+                                                    }
+                                                },
                                                 DOWNLOAD_FEEDBACK_MILLIS,
                                             )
                                         }
@@ -363,6 +367,7 @@ constructor(
         holder.containerView.scaleX = 1f
         holder.containerView.scaleY = 1f
         holder.containerView.translationX = 0f
+        (holder.containerView.findViewById<View>(R.id.cancel)?.tag as? ObjectAnimator)?.cancel()
     }
 
     override fun onBindViewHolder(holder: QkViewHolder, position: Int) {
@@ -381,13 +386,18 @@ constructor(
         // Create binding wrapper based on view type
         val binding: MessageBinding =
             if (message.isMe()) {
-                val outBinding = MessageListItemOutBinding.bind(holder.containerView)
-                val wrapper = OutBindingWrapper(outBinding)
+                val wrapper =
+                    (holder.containerView.tag as? OutBindingWrapper)
+                        ?: OutBindingWrapper(MessageListItemOutBinding.bind(holder.containerView))
+                            .also { holder.containerView.tag = it }
+                val outBinding = wrapper.binding
 
                 // Bind outgoing-specific views
                 val isCancellable = message.isSending() && message.date > System.currentTimeMillis()
                 wrapper.cancelFrame.visibility = if (isCancellable) View.VISIBLE else View.GONE
-                wrapper.cancelFrame.clicks().subscribe { cancelSendingClicks.onNext(message.id) }
+                wrapper.cancelFrame.setOnClickListener { cancelSendingClicks.onNext(message.id) }
+                (wrapper.cancel.tag as? ObjectAnimator)?.cancel()
+                wrapper.cancel.tag = null
                 wrapper.cancel.progress = 2
 
                 if (isCancellable) {
@@ -401,28 +411,31 @@ constructor(
                     val progress =
                         (1 - (message.date - System.currentTimeMillis()) / delay.toFloat()) * 100
 
-                    ObjectAnimator.ofInt(wrapper.cancel, "progress", progress.toInt(), 100)
-                        .setDuration(message.date - System.currentTimeMillis())
-                        .start()
+                    wrapper.cancel.tag =
+                        ObjectAnimator.ofInt(wrapper.cancel, "progress", progress.toInt(), 100)
+                            .setDuration((message.date - System.currentTimeMillis()).coerceAtLeast(0L))
+                            .apply { start() }
                 }
 
                 // bind the send now icon view
                 if (message.isSending() && message.date > System.currentTimeMillis()) {
                     wrapper.sendNowIcon.visibility = View.VISIBLE
-                    wrapper.sendNowIcon.clicks().subscribe { sendNowClicks.onNext(message.id) }
+                    wrapper.sendNowIcon.setOnClickListener { sendNowClicks.onNext(message.id) }
                 } else {
                     wrapper.sendNowIcon.visibility = View.GONE
+                    wrapper.sendNowIcon.setOnClickListener(null)
                 }
 
                 // bind the resend icon view
                 if (message.isFailedMessage()) {
                     wrapper.resendIcon.visibility = View.VISIBLE
-                    wrapper.resendIcon.clicks().subscribe {
+                    wrapper.resendIcon.setOnClickListener {
                         resendClicks.onNext(message.id)
                         wrapper.resendIcon.visibility = View.GONE
                     }
                 } else {
                     wrapper.resendIcon.visibility = View.GONE
+                    wrapper.resendIcon.setOnClickListener(null)
                 }
 
                 val resources = holder.containerView.resources
@@ -445,8 +458,10 @@ constructor(
 
                 wrapper
             } else {
-                val inBinding = MessageListItemInBinding.bind(holder.containerView)
-                InBindingWrapper(inBinding)
+                (holder.containerView.tag as? InBindingWrapper)
+                    ?: InBindingWrapper(MessageListItemInBinding.bind(holder.containerView)).also {
+                        holder.containerView.tag = it
+                    }
             }
 
         // Update the selected state
@@ -621,14 +636,21 @@ constructor(
                 else View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
 
-        // Bind the parts
-        binding.parts.adapter =
-            partsAdapterProvider.get().apply {
-                this.theme = this@MessagesAdapter.theme
-                setData(message, previous, next, holder, audioState)
-                contextMenuValue = message.id
-                clicks.subscribe(partClicks) // part clicks gets passed back to compose view model
-            }
+        val hasMediaParts = message.isMms() && message.parts.any { !it.isSmil() && !it.isText() }
+        binding.parts.isVisible = hasMediaParts
+        if (hasMediaParts) {
+            val partsAdapter =
+                (binding.parts.adapter as? PartsAdapter)
+                    ?: partsAdapterProvider.get().also { adapter ->
+                        adapter.clicks.subscribe(partClicks)
+                        binding.parts.adapter = adapter
+                    }
+            partsAdapter.theme = this@MessagesAdapter.theme
+            partsAdapter.setData(message, previous, next, holder, audioState)
+            partsAdapter.contextMenuValue = message.id
+        } else {
+            (binding.parts.adapter as? PartsAdapter)?.data = emptyList()
+        }
 
         showEmojiReactions(binding, message)
 
@@ -650,10 +672,18 @@ constructor(
                 val name = senderName(message) ?: conversation?.getTitle().orEmpty()
                 viewContext.getString(R.string.bubble_sender_message, name, text)
             }
+        val reactionSummary =
+            message.emojiReactions
+                .takeIf { it.isNotEmpty() }
+                ?.groupingBy { it.emoji }
+                ?.eachCount()
+                ?.entries
+                ?.joinToString(" ") { (emoji, count) -> if (count > 1) "$emoji $count" else emoji }
 
         holder.containerView.contentDescription =
             listOfNotNull(
                     line,
+                    reactionSummary,
                     dateFormatter.getMessageTimestamp(message.date),
                     binding.status.text?.takeIf { binding.status.isVisible },
                 )

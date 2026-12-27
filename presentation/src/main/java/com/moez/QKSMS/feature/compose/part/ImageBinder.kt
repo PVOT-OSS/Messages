@@ -65,7 +65,13 @@ class ImageBinder @Inject constructor(colors: Colors, private val context: Conte
         binding.thumbnail.layoutParams.height = width + tailHeight
         binding.thumbnail.requestLayout()
 
-        GlideApp.with(context)
+        val requests =
+            try {
+                GlideApp.with(binding.thumbnail)
+            } catch (_: IllegalArgumentException) {
+                return
+            }
+        requests
             .load(part.getUri())
             .override(width, maxHeight * DECODE_HEIGHT_FACTOR)
             .downsample(DownsampleStrategy.CENTER_INSIDE)
