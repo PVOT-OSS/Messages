@@ -222,7 +222,7 @@ constructor(
         }
 
         if (errorCount > 0) {
-            Timber.w(Exception("Failed to backup $errorCount/$messageCount messages"))
+            Timber.w(Exception("Failed to restore $errorCount/$messageCount messages"))
         }
 
         val failed = readCount == null || (messageCount > 0 && errorCount >= messageCount)
@@ -285,7 +285,8 @@ constructor(
             values.put(Telephony.Sms.SUBSCRIPTION_ID, message.subId)
         }
 
-        context.contentResolver.insert(Telephony.Sms.CONTENT_URI, values)
+        val inserted = context.contentResolver.insert(Telephony.Sms.CONTENT_URI, values)
+        requireNotNull(inserted) { "ContentResolver.insert returned null" }
     }
 
     override fun getRestoreProgress(): Observable<BackupRepository.Progress> = restoreProgress

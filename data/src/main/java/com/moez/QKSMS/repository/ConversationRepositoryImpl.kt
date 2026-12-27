@@ -189,9 +189,22 @@ constructor(
                     number,
                 )
 
+            val blockedThreadIds =
+                realm
+                    .where(Conversation::class.java)
+                    .equalTo("blocked", true)
+                    .findAll()
+                    .map { conversation -> conversation.id }
+                    .toLongArray()
+
             val hits =
                 realm
                     .where(Message::class.java)
+                    .apply {
+                        if (blockedThreadIds.isNotEmpty()) {
+                            not().anyOf("threadId", blockedThreadIds)
+                        }
+                    }
                     .beginGroup()
                     .contains("body", raw, Case.INSENSITIVE)
                     .or()

@@ -5,8 +5,12 @@
 
 package org.prauga.messages.repository
 
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.net.Uri
+import android.provider.Telephony
 import androidx.test.core.app.ApplicationProvider
 import com.f2prateek.rx.preferences2.Preference
 import com.google.common.truth.Truth.assertThat
@@ -65,7 +69,7 @@ class BackupRepositoryImplTest {
 
         assertThat(progress).isInstanceOf(BackupRepository.Progress.Failed::class.java)
         assertThat((progress as BackupRepository.Progress.Failed).restore).isTrue()
-        assertThat(progress.running).isTrue()
+        assertThat(progress.running).isFalse()
         verify(syncRepo, never()).syncMessages()
     }
 
@@ -97,12 +101,57 @@ class BackupRepositoryImplTest {
     fun givenStopWasTappedWhileIdle_whenRestoring_thenTheRestoreStillRuns() {
         `when`(canUseSubId.get()).thenReturn(false)
         `when`(prefs.canUseSubId).thenReturn(canUseSubId)
+        org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(
+            Telephony.Sms.CONTENT_URI.authority!!,
+            SmsTestProvider(accept = true),
+        )
         repository.stopRestore()
 
         val progress = restore(backupFile("""{"messageCount":1,"messages":[$MESSAGE]}"""))
 
         assertThat(progress).isInstanceOf(BackupRepository.Progress.Finished::class.java)
         verify(syncRepo).syncMessages()
+    }
+
+    @Test
+    fun givenContentProviderRejectsInsert_whenRestoring_thenItFailsWithoutSyncing() {
+        `when`(canUseSubId.get()).thenReturn(false)
+        `when`(prefs.canUseSubId).thenReturn(canUseSubId)
+        org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(
+            Telephony.Sms.CONTENT_URI.authority!!,
+            SmsTestProvider(accept = false),
+        )
+
+        val progress = restore(backupFile("""{"messageCount":1,"messages":[$MESSAGE]}"""))
+
+        assertThat(progress).isInstanceOf(BackupRepository.Progress.Failed::class.java)
+        verify(syncRepo, never()).syncMessages()
+    }
+
+    private class SmsTestProvider(private val accept: Boolean) : ContentProvider() {
+        override fun onCreate() = true
+
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?,
+        ): Cursor? = null
+
+        override fun getType(uri: Uri): String? = null
+
+        override fun insert(uri: Uri, values: ContentValues?): Uri? =
+            if (accept) Uri.withAppendedPath(uri, "1") else null
+
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
+
+        override fun update(
+            uri: Uri,
+            values: ContentValues?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+        ) = 0
     }
 
     @Test

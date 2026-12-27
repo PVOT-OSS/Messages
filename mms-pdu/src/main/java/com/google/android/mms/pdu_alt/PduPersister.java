@@ -1376,7 +1376,7 @@ public class PduPersister {
             switch (msgType) {
                 case PduHeaders.MESSAGE_TYPE_NOTIFICATION_IND:
                 case PduHeaders.MESSAGE_TYPE_RETRIEVE_CONF:
-                    loadRecipients(PduHeaders.FROM, recipients, addressMap, false);
+                    loadRecipients(PduHeaders.FROM, recipients, addressMap, null);
 
                     // For received messages when group MMS is enabled, we want to associate this
                     // message with the thread composed of all the recipients -- all but our own
@@ -1385,16 +1385,17 @@ public class PduPersister {
                     // was addressed to or the TO field. Our own number is in that TO field and
                     // we have to ignore it in loadRecipients.
                     if (groupMmsEnabled) {
-                        loadRecipients(PduHeaders.TO, recipients, addressMap, true);
+                        Set<String> myNumbers = getMyNumbers();
+                        loadRecipients(PduHeaders.TO, recipients, addressMap, myNumbers);
 
                         // Also load any numbers in the CC field to address group messaging
                         // compatibility issues with devices that place numbers in this field
                         // for group messages.
-                        loadRecipients(PduHeaders.CC, recipients, addressMap, true);
+                        loadRecipients(PduHeaders.CC, recipients, addressMap, myNumbers);
                     }
                     break;
                 case PduHeaders.MESSAGE_TYPE_SEND_REQ:
-                    loadRecipients(PduHeaders.TO, recipients, addressMap, false);
+                    loadRecipients(PduHeaders.TO, recipients, addressMap, null);
                     break;
             }
             if (recipients.isEmpty() && msgType != PduHeaders.MESSAGE_TYPE_SEND_REQ) {
@@ -1482,7 +1483,7 @@ public class PduPersister {
      * @param excludeMyNumber if true, the number of this phone will be excluded from recipients
      */
     private void loadRecipients(int addressType, HashSet<String> recipients,
-                                HashMap<Integer, EncodedStringValue[]> addressMap, boolean excludeMyNumber) {
+                                HashMap<Integer, EncodedStringValue[]> addressMap, Set<String> myNumbers) {
         EncodedStringValue[] array = addressMap.get(addressType);
         if (array == null) {
             return;
@@ -1491,10 +1492,9 @@ public class PduPersister {
         // we're excluding our own number because we know that address is our own.
         // NOTE: this is not true for project fi users. To fix it, we'll add the final check for the
         //       TO type. project fi will use the cc field instead.
-        if (excludeMyNumber && array.length == 1 && addressType == PduHeaders.TO) {
+        if (myNumbers != null && array.length == 1 && addressType == PduHeaders.TO) {
             return;
         }
-        Set<String> myNumbers = excludeMyNumber ? getMyNumbers() : null;
         for (EncodedStringValue v : array) {
             if (v != null) {
                 String number = v.getString();
@@ -1511,7 +1511,13 @@ public class PduPersister {
 
     private Set<String> getMyNumbers() {
         HashSet<String> numbers = new HashSet<String>();
-        addMyNumber(numbers, mTelephonyManager.getLine1Number());
+        if (mTelephonyManager != null) {
+            try {
+                addMyNumber(numbers, mTelephonyManager.getLine1Number());
+            } catch (RuntimeException e) {
+                Timber.w(e, "Could not read default line number");
+            }
+        }
 
         List<SubscriptionInfo> subscriptions = null;
         SubscriptionManager subscriptionManager = null;
@@ -1535,12 +1541,22 @@ public class PduPersister {
                 } catch (RuntimeException e) {
                     Timber.w(e, "Could not read the number of subscription %d", subId);
                 }
+            } else {
+                try {
+                    @SuppressWarnings("deprecation")
+                    String subNumber = subscription.getNumber();
+                    addMyNumber(numbers, subNumber);
+                } catch (RuntimeException e) {
+                    Timber.w(e, "Could not read subscription number %d", subId);
+                }
             }
-            try {
-                addMyNumber(numbers,
-                        mTelephonyManager.createForSubscriptionId(subId).getLine1Number());
-            } catch (RuntimeException e) {
-                Timber.w(e, "Could not read the line number of subscription %d", subId);
+            if (mTelephonyManager != null) {
+                try {
+                    addMyNumber(numbers,
+                            mTelephonyManager.createForSubscriptionId(subId).getLine1Number());
+                } catch (RuntimeException e) {
+                    Timber.w(e, "Could not read the line number of subscription %d", subId);
+                }
             }
         }
         return numbers;

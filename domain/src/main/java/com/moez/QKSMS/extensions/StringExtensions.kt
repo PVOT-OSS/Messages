@@ -12,13 +12,36 @@ import java.text.Normalizer
 fun CharSequence.removeAccents(): String =
     Normalizer.normalize(this, Normalizer.Form.NFKD).replace(Regex("\\p{M}"), "")
 
-private val COMBINING_DIACRITICS = Regex("\\p{InCombiningDiacriticalMarks}")
+fun CharSequence.foldLatinAccents(): String {
+    var ascii = true
+    for (i in 0 until length) {
+        if (this[i].code >= 0x80) {
+            ascii = false
+            break
+        }
+    }
+    if (ascii) return toString()
 
-fun CharSequence.foldLatinAccents(): String =
-    Normalizer.normalize(
-        Normalizer.normalize(this, Normalizer.Form.NFD).replace(COMBINING_DIACRITICS, ""),
-        Normalizer.Form.NFC,
-    )
+    val decomposed = Normalizer.normalize(this, Normalizer.Form.NFD)
+    val out = StringBuilder(decomposed.length)
+    var inLatin = false
+    var i = 0
+    while (i < decomposed.length) {
+        val cp = Character.codePointAt(decomposed, i)
+        val count = Character.charCount(cp)
+        val isCombiningDiacritic = cp in 0x0300..0x036F
+        if (isCombiningDiacritic && inLatin) {
+            i += count
+            continue
+        }
+        if (Character.getType(cp) != Character.NON_SPACING_MARK.toInt()) {
+            inLatin = Character.UnicodeScript.of(cp) == Character.UnicodeScript.LATIN
+        }
+        out.appendCodePoint(cp)
+        i += count
+    }
+    return Normalizer.normalize(out, Normalizer.Form.NFC)
+}
 
 fun String.joinTo(rhs: String, separator: String) =
     when {

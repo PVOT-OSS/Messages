@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dagger.android.AndroidInjection
 import io.reactivex.Observable
+import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.schedulers.Schedulers
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -46,8 +47,14 @@ class RestoreBackupService : Service() {
     @Inject lateinit var notificationManager: NotificationManager
 
     private val notification by lazy { notificationManager.getNotificationForBackup() }
+    private val disposables = CompositeDisposable()
 
     override fun onCreate() = AndroidInjection.inject(this)
+
+    override fun onDestroy() {
+        disposables.clear()
+        super.onDestroy()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -67,34 +74,38 @@ class RestoreBackupService : Service() {
 
         startForeground(NOTIFICATION_ID, notification.build())
 
-        backupRepo
-            .getRestoreProgress()
-            .sample(200, TimeUnit.MILLISECONDS, true)
-            .subscribeOn(Schedulers.io())
-            .subscribe { progress ->
-                when (progress) {
-                    is BackupRepository.Progress.Idle -> stop()
+        disposables.add(
+            backupRepo
+                .getRestoreProgress()
+                .sample(200, TimeUnit.MILLISECONDS, true)
+                .subscribeOn(Schedulers.io())
+                .subscribe { progress ->
+                    when (progress) {
+                        is BackupRepository.Progress.Idle -> stop()
 
-                    is BackupRepository.Progress.Running ->
-                        notification
-                            .setProgress(progress.max, progress.count, progress.indeterminate)
-                            .setContentText(progress.getLabel(this))
-                            .let { notificationManager.notify(NOTIFICATION_ID, it.build()) }
+                        is BackupRepository.Progress.Running ->
+                            notification
+                                .setProgress(progress.max, progress.count, progress.indeterminate)
+                                .setContentText(progress.getLabel(this))
+                                .let { notificationManager.notify(NOTIFICATION_ID, it.build()) }
 
-                    else ->
-                        notification
-                            .setProgress(0, 0, progress.indeterminate)
-                            .setContentText(progress.getLabel(this))
-                            .let { notificationManager.notify(NOTIFICATION_ID, it.build()) }
+                        else ->
+                            notification
+                                .setProgress(0, 0, progress.indeterminate)
+                                .setContentText(progress.getLabel(this))
+                                .let { notificationManager.notify(NOTIFICATION_ID, it.build()) }
+                    }
                 }
-            }
+        )
 
         // Start the restore
-        Observable.just(intent)
-            .map { Uri.parse(it.getStringExtra(EXTRA_FILE_URI)) }
-            .map(backupRepo::performRestore)
-            .subscribeOn(Schedulers.io())
-            .subscribe({}, Timber::w)
+        disposables.add(
+            Observable.just(intent)
+                .map { Uri.parse(it.getStringExtra(EXTRA_FILE_URI)) }
+                .map(backupRepo::performRestore)
+                .subscribeOn(Schedulers.io())
+                .subscribe({}, Timber::w)
+        )
     }
 
     private fun stop() {

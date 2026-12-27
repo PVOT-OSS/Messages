@@ -32,6 +32,9 @@ class PhoneNumberUtils @Inject constructor(context: Context) {
 
         val normalizedFirst = normalizeNumber(first)
         val normalizedSecond = normalizeNumber(second)
+        if (normalizedFirst.isEmpty() || normalizedSecond.isEmpty()) {
+            return false
+        }
         if (normalizedFirst.equals(normalizedSecond, true)) {
             return true
         }
