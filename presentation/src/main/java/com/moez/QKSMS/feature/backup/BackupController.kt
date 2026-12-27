@@ -157,36 +157,41 @@ class BackupController : QkController<BackupView, BackupState, BackupPresenter>(
 
     override fun render(state: BackupState) {
         when {
-            state.backupProgress.running -> {
+            state.backupProgress !is BackupRepository.Progress.Idle -> {
+                val failed = state.backupProgress is BackupRepository.Progress.Failed
                 progressTitle.setText(R.string.backup_backing_up)
+                progressTitle.isVisible = !failed
                 progressSummary.text = state.backupProgress.getLabel(activity!!)
                 progressSummary.isVisible = progressSummary.text.isNotEmpty()
                 tintSummary(state.backupProgress)
                 progressCancel.isVisible = false
                 val running = (state.backupProgress as? BackupRepository.Progress.Running)
-                progressBar.isVisible = state.backupProgress.indeterminate || running?.max ?: 0 > 0
+                progressBar.isVisible =
+                    !failed && (state.backupProgress.indeterminate || running?.max ?: 0 > 0)
                 progressBar.isIndeterminate = state.backupProgress.indeterminate
                 progressBar.max = running?.max ?: 0
                 progressBar.progress = running?.count ?: 0
                 progress.isVisible = true
-                fab.isVisible = false
+                fab.isVisible = failed
             }
 
-            state.restoreProgress.running -> {
+            state.restoreProgress !is BackupRepository.Progress.Idle -> {
+                val failed = state.restoreProgress is BackupRepository.Progress.Failed
                 progressTitle.setText(R.string.backup_restoring)
+                progressTitle.isVisible = !failed
                 progressSummary.text = state.restoreProgress.getLabel(activity!!)
                 progressSummary.isVisible = progressSummary.text.isNotEmpty()
                 tintSummary(state.restoreProgress)
                 progressCancel.isVisible =
-                    state.restoreProgress !is BackupRepository.Progress.Finished &&
-                        state.restoreProgress !is BackupRepository.Progress.Failed
+                    state.restoreProgress !is BackupRepository.Progress.Finished && !failed
                 val running = (state.restoreProgress as? BackupRepository.Progress.Running)
-                progressBar.isVisible = state.restoreProgress.indeterminate || running?.max ?: 0 > 0
+                progressBar.isVisible =
+                    !failed && (state.restoreProgress.indeterminate || running?.max ?: 0 > 0)
                 progressBar.isIndeterminate = state.restoreProgress.indeterminate
                 progressBar.max = running?.max ?: 0
                 progressBar.progress = running?.count ?: 0
                 progress.isVisible = true
-                fab.isVisible = false
+                fab.isVisible = failed
             }
 
             else -> {

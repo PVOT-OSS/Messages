@@ -32,4 +32,11 @@ class StringExtensionsTest {
             assertEquals(text, text.foldLatinAccents())
         }
     }
+
+    @Test
+    fun givenCyrillicText_whenFolded_thenLettersArePreserved() {
+        listOf("мой", "май", "ёжик", "їжак").forEach { text ->
+            assertEquals(text, text.foldLatinAccents())
+        }
+    }
 }

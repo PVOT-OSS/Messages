@@ -25,7 +25,7 @@ interface BackupRepository {
 
         class Finished : Progress(true, false)
 
-        class Failed(val restore: Boolean) : Progress(true, false)
+        class Failed(val restore: Boolean) : Progress(false, false)
     }
 
     fun getDefaultBackupPath(): String

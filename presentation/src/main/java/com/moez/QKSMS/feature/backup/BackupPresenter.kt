@@ -59,7 +59,7 @@ constructor(
             prefs.backupDirectory
                 .asObservable()
                 .observeOn(Schedulers.io())
-                .map { backupRepo.getBackupDocumentTree()?.name.orEmpty() }
+                .map { runCatching { backupRepo.getBackupDocumentTree()?.name.orEmpty() }.getOrDefault("") }
                 .subscribe { folder -> newState { copy(backupFolder = folder) } }
     }
 
