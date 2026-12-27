@@ -7,12 +7,16 @@ package org.prauga.messages.common.util
 
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.content.Context
+import android.os.Build
+import android.provider.Settings
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.animation.Interpolator
 import android.view.animation.PathInterpolator
+import androidx.core.view.OneShotPreDrawListener
 import androidx.core.view.children
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
@@ -35,7 +39,16 @@ object Motion {
     val emphasizedAccelerate: Interpolator = PathInterpolator(0.3f, 0f, 0.8f, 0.15f)
     val standard: Interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
 
-    fun enabled(): Boolean = ValueAnimator.areAnimatorsEnabled()
+    fun enabled(context: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            ValueAnimator.areAnimatorsEnabled()
+        } else {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) != 0f
+        }
 }
 
 data class Spring(val stiffness: Float, val damping: Float) {
@@ -78,7 +91,7 @@ fun View.spring(
     onEnd: (() -> Unit)? = null,
 ) {
     val springs = springs()
-    if (!Motion.enabled()) {
+    if (!Motion.enabled(context)) {
         springs[property]?.cancel()
         property.setValue(this, target)
         onUpdate?.invoke(target)
@@ -126,6 +139,14 @@ fun View.cancelSpring(property: DynamicAnimation.ViewProperty) {
     springs[property]?.cancel()
 }
 
+private fun View.cancelPending() {
+    when (val pending = getTag(R.id.motion_pending)) {
+        is OneShotPreDrawListener -> pending.removeListener()
+        is Runnable -> removeCallbacks(pending)
+    }
+    setTag(R.id.motion_pending, null)
+}
+
 fun View.popIn(
     pivotX: Float = width / 2f,
     pivotY: Float = height / 2f,
@@ -133,9 +154,10 @@ fun View.popIn(
     spec: Spring = Spring.Pop,
     delay: Long = 0L,
 ) {
+    cancelPending()
     cancelSprings()
     animate().cancel()
-    if (!Motion.enabled()) {
+    if (!Motion.enabled(context)) {
         alpha = 1f
         scaleX = 1f
         scaleY = 1f
@@ -146,7 +168,8 @@ fun View.popIn(
     alpha = 0f
     scaleX = from
     scaleY = from
-    val start = {
+    val start = Runnable {
+        setTag(R.id.motion_pending, null)
         animate()
             .alpha(1f)
             .setDuration(Motion.FADE_IN)
@@ -155,13 +178,19 @@ fun View.popIn(
             .start()
         springScale(1f, spec)
     }
-    if (delay > 0) postDelayed(start, delay) else start()
+    if (delay > 0) {
+        setTag(R.id.motion_pending, start)
+        postDelayed(start, delay)
+    } else {
+        start.run()
+    }
 }
 
 fun View.popOut(to: Float = 0.92f, onEnd: () -> Unit) {
+    cancelPending()
     cancelSprings()
     animate().cancel()
-    if (!Motion.enabled() || !isAttachedToWindow) {
+    if (!Motion.enabled(context) || !isAttachedToWindow) {
         onEnd()
         return
     }
@@ -178,7 +207,7 @@ fun View.popOut(to: Float = 0.92f, onEnd: () -> Unit) {
 
 /** Fades the visible children in one after another, each rising [rise] px into place */
 fun ViewGroup.stagger(rise: Float, step: Long = Motion.STAGGER, delay: Long = 0L) {
-    if (!Motion.enabled()) return
+    if (!Motion.enabled(context)) return
     children
         .filter { it.isVisible }
         .forEachIndexed { index, child ->
@@ -205,7 +234,7 @@ fun View.fadeVisible(visible: Boolean, slide: Float = 0f, hidden: Int = View.GON
         return
     }
     animate().cancel()
-    val ready = Motion.enabled() && isAttachedToWindow && (parent as? View)?.isLaidOut == true
+    val ready = Motion.enabled(context) && isAttachedToWindow && (parent as? View)?.isLaidOut == true
     if (!ready) {
         setTag(R.id.motion_hiding, null)
         alpha = 1f
@@ -260,8 +289,9 @@ fun View.popVisible(
         if (!visible && !hiding && visibility != hidden) visibility = hidden
         return
     }
-    val ready = Motion.enabled() && isAttachedToWindow && (parent as? View)?.isLaidOut == true
+    val ready = Motion.enabled(context) && isAttachedToWindow && (parent as? View)?.isLaidOut == true
     if (!ready) {
+        cancelPending()
         cancelSprings()
         animate().cancel()
         setTag(R.id.motion_hiding, null)
@@ -272,14 +302,23 @@ fun View.popVisible(
         return
     }
     if (visible) {
+        cancelPending()
+        cancelSprings()
+        animate().cancel()
         setTag(R.id.motion_hiding, null)
         val wasHidden = !isVisible
         visibility = View.VISIBLE
-        if (wasHidden || alpha < 1f) {
+        if (wasHidden || alpha < 1f || scaleX < 1f || scaleY < 1f) {
             alpha = 0f
-            doOnPreDraw { popIn(pivotX(), pivotY(), from, spec) }
+            val listener = doOnPreDraw {
+                setTag(R.id.motion_pending, null)
+                if (getTag(R.id.motion_hiding) == true || !isVisible) return@doOnPreDraw
+                popIn(pivotX(), pivotY(), from, spec)
+            }
+            setTag(R.id.motion_pending, listener)
         }
     } else {
+        cancelPending()
         setTag(R.id.motion_hiding, true)
         this.pivotX = pivotX()
         this.pivotY = pivotY()
@@ -295,7 +334,7 @@ fun View.popVisible(
 
 /** Lets new content arrive with a short fade and rise, like switching between two screens */
 fun View.arrive(rise: Float) {
-    if (!Motion.enabled() || !isLaidOut) return
+    if (!Motion.enabled(context) || !isLaidOut) return
     animate().cancel()
     alpha = 0f
     translationY = rise
@@ -309,7 +348,7 @@ fun View.arrive(rise: Float) {
 
 /** Animates the next layout pass of this group: size, position and visibility changes */
 fun ViewGroup.animateNextChanges() {
-    if (!Motion.enabled() || !isLaidOut) return
+    if (!Motion.enabled(context) || !isLaidOut) return
     TransitionManager.beginDelayedTransition(
         this,
         AutoTransition().apply {
@@ -327,18 +366,40 @@ fun ViewGroup.animateNextChanges() {
 fun View.pressOnHold(pressed: Float = Motion.PRESSED_SCALE, target: () -> View? = { this }) {
     val slop = ViewConfiguration.get(context).scaledTouchSlop
     var held: View? = null
+    var pressedDown = false
     var downX = 0f
     var downY = 0f
-    val press = Runnable { held?.springScale(pressed, Spring.Press) }
+    val press = Runnable {
+        pressedDown = true
+        held?.springScale(pressed, Spring.Press)
+    }
     val release = {
         removeCallbacks(press)
-        held?.springScale(1f, Spring.Pop)
+        if (pressedDown) held?.springScale(1f, Spring.Pop)
+        pressedDown = false
         held = null
     }
+    addOnAttachStateChangeListener(
+        object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+
+            override fun onViewDetachedFromWindow(v: View) {
+                removeCallbacks(press)
+                if (pressedDown) {
+                    held?.cancelSprings()
+                    held?.scaleX = 1f
+                    held?.scaleY = 1f
+                }
+                pressedDown = false
+                held = null
+            }
+        }
+    )
     setOnTouchListener { _, event ->
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 held = target()
+                pressedDown = false
                 downX = event.rawX
                 downY = event.rawY
                 if (held != null) postDelayed(press, ViewConfiguration.getTapTimeout().toLong())

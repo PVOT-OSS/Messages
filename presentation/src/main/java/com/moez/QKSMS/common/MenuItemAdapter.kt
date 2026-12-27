@@ -15,8 +15,6 @@ import androidx.annotation.ArrayRes
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import androidx.recyclerview.widget.RecyclerView
-import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
 import javax.inject.Inject
@@ -32,17 +30,15 @@ class MenuItemAdapter @Inject constructor(private val context: Context) :
 
     val menuItemClicks: Subject<Int> = PublishSubject.create()
 
-    private val disposables = CompositeDisposable()
-
     var selectedItem: Int? = null
         set(value) {
-            val old = data.map { it.actionId }.indexOfFirst { it == field }
-            val new = data.map { it.actionId }.indexOfFirst { it == value }
+            val old = data.indexOfFirst { it.actionId == field }
+            val new = data.indexOfFirst { it.actionId == value }
 
             field = value
 
-            old.let { notifyItemChanged(it) }
-            new.let { notifyItemChanged(it) }
+            if (old >= 0) notifyItemChanged(old)
+            if (new >= 0) notifyItemChanged(new)
         }
 
     fun setData(@ArrayRes titles: Int, @ArrayRes values: Int = -1) {
@@ -66,7 +62,7 @@ class MenuItemAdapter @Inject constructor(private val context: Context) :
 
         return QkBindingViewHolder(binding).apply {
             binding.root.setOnClickListener {
-                val menuItem = getItemOrNull(adapterPosition) ?: return@setOnClickListener
+                val menuItem = getItemOrNull(bindingAdapterPosition) ?: return@setOnClickListener
                 menuItemClicks.onNext(menuItem.actionId)
             }
 
@@ -78,7 +74,7 @@ class MenuItemAdapter @Inject constructor(private val context: Context) :
                         info: AccessibilityNodeInfoCompat,
                     ) {
                         super.onInitializeAccessibilityNodeInfo(host, info)
-                        val menuItem = getItemOrNull(adapterPosition) ?: return
+                        val menuItem = getItemOrNull(bindingAdapterPosition) ?: return
                         info.isCheckable = selectedItem != null
                         info.isChecked = menuItem.actionId == selectedItem
                     }
@@ -97,10 +93,5 @@ class MenuItemAdapter @Inject constructor(private val context: Context) :
                 menuItem.actionId == selectedItem -> View.VISIBLE
                 else -> View.INVISIBLE
             }
-    }
-
-    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
-        super.onDetachedFromRecyclerView(recyclerView)
-        disposables.clear()
     }
 }
