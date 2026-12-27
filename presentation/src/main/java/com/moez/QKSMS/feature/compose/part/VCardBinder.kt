@@ -6,6 +6,7 @@
 
 package org.prauga.messages.feature.compose.part
 
+import android.annotation.SuppressLint
 import android.content.Context
 import androidx.core.view.isVisible
 import ezvcard.Ezvcard
@@ -33,6 +34,7 @@ class VCardBinder @Inject constructor(colors: Colors, private val context: Conte
 
     override fun canBindPart(part: MmsPart) = part.isVCard()
 
+    @SuppressLint("CheckResult")
     override fun bindPart(
         holder: QkViewHolder,
         part: MmsPart,
@@ -47,16 +49,23 @@ class VCardBinder @Inject constructor(colors: Colors, private val context: Conte
 
         holder.containerView.setOnClickListener { clicks.onNext(part.id) }
 
+        val partId = part.id
+        binding.name.tag = partId
         Observable.just(part.getUri())
             .map(context.contentResolver::openInputStream)
             .mapNotNull { inputStream -> inputStream.use { Ezvcard.parse(it).first() } }
             .map { vcard -> vcard.getDisplayName() ?: "" }
+            .onErrorReturnItem("")
             .subscribeOn(Schedulers.computation())
             .observeOn(AndroidSchedulers.mainThread())
-            .subscribe { displayName ->
-                binding.name?.text = displayName
-                binding.name.isVisible = displayName.isNotEmpty()
-            }
+            .subscribe(
+                { displayName ->
+                    if (binding.name.tag != partId) return@subscribe
+                    binding.name.text = displayName
+                    binding.name.isVisible = displayName.isNotEmpty()
+                },
+                {},
+            )
 
         val viewContext = holder.containerView.context
         val isMe = message.isMe()

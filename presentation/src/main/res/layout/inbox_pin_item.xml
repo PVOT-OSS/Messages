@@ -16,7 +16,9 @@
 
     <FrameLayout
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
         <org.prauga.messages.common.widget.GroupAvatarView
             android:id="@+id/inboxPinAvatar"
@@ -42,13 +44,13 @@
 
         <ImageView
             android:id="@+id/inboxPinRemove"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_gravity="top|start"
-            android:layout_marginStart="3dp"
-            android:layout_marginTop="3dp"
+            android:layout_marginStart="1dp"
+            android:layout_marginTop="1dp"
             android:background="@drawable/inbox_pin_remove"
-            android:padding="10dp"
+            android:padding="12dp"
             android:visibility="gone"
             app:srcCompat="@drawable/inbox_minus"
             app:tint="@android:color/white"

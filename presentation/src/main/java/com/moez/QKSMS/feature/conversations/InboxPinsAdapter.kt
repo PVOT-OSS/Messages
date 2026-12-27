@@ -278,6 +278,40 @@ constructor(
         cell.root.isClickable = active
         cell.root.isLongClickable = active
         cell.root.alpha = if (selecting) DISABLED_ALPHA else 1f
+        describePinActions(cell.root, threadId, unread, muted, active)
+    }
+
+    private fun describePinActions(
+        view: View,
+        threadId: Long,
+        unread: Boolean,
+        muted: Boolean,
+        active: Boolean,
+    ) {
+        val existing = view.getTag(R.id.inbox_row_action) as? IntArray
+        existing?.forEach { id -> ViewCompat.removeAccessibilityAction(view, id) }
+        if (!active) {
+            view.setTag(R.id.inbox_row_action, null)
+            return
+        }
+        val ctx = view.context
+        val actions =
+            listOf(
+                RowAction.UNPIN,
+                if (unread) RowAction.READ else RowAction.UNREAD,
+                if (muted) RowAction.UNMUTE else RowAction.MUTE,
+                RowAction.DELETE,
+            )
+        val ids =
+            actions
+                .map { action ->
+                    ViewCompat.addAccessibilityAction(view, ctx.getString(action.label)) { host, _ ->
+                        onAction?.invoke(host, threadId, action)
+                        true
+                    }
+                }
+                .toIntArray()
+        view.setTag(R.id.inbox_row_action, ids)
     }
 
     private fun placeBadges(cell: InboxPinItemBinding, group: Boolean) {
@@ -305,8 +339,8 @@ constructor(
 
     private fun place(badge: View, circle: Circle, reach: Float) {
         val params = badge.layoutParams as FrameLayout.LayoutParams
-        val start = (circle.x + reach * DIAGONAL - params.width / 2f).toInt()
-        val top = (circle.y + reach * DIAGONAL - params.height / 2f).toInt()
+        val start = (circle.x + reach * DIAGONAL - params.width / 2f).toInt().coerceAtLeast(0)
+        val top = (circle.y + reach * DIAGONAL - params.height / 2f).toInt().coerceAtLeast(0)
         if (params.marginStart == start && params.topMargin == top) return
         badge.updateLayoutParams<FrameLayout.LayoutParams> {
             marginStart = start

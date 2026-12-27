@@ -376,6 +376,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         }
 
         binding.fastScroller.setupWithRecyclerView(binding.recyclerView)
+        binding.fastScroller.onDragStart = { itemTouchCallback.close() }
         binding.recyclerView.itemAnimator = MotionItemAnimator { 0f }
         binding.recyclerView.addOnScrollListener(
             object : RecyclerView.OnScrollListener() {
@@ -458,6 +459,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             conversationsAdapter.selectedConversations.toLongArray(),
         )
         outState.putBoolean(STATE_SELECTING, conversationsAdapter.selecting)
+        outState.putBoolean(STATE_EDITING_PINS, editingPins)
         outState.putString(STATE_VIEW, activeFilter.name)
         outState.putBoolean(STATE_UNREAD, unreadOnly)
     }
@@ -904,6 +906,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         if (ids.isEmpty()) conversationsAdapter.clearSelection()
         else conversationsAdapter.restoreSelection(ids)
         setSelecting(savedInstanceState.getBoolean(STATE_SELECTING))
+        if (savedInstanceState.getBoolean(STATE_EDITING_PINS)) setEditingPins(true)
     }
 
     private fun restoreView(savedInstanceState: Bundle) {
@@ -1356,9 +1359,9 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
     private fun pinMenuId(action: RowAction): Int = Menu.FIRST + action.ordinal
 
     private fun menuGravity(anchor: View): Int {
-        val location = IntArray(2)
-        anchor.getLocationInWindow(location)
-        val leftHalf = location[0] + anchor.width / 2 < binding.root.width / 2
+        val root = windowRect(binding.root)
+        val target = windowRect(anchor)
+        val leftHalf = target.centerX() < root.left + root.width() / 2
         val rtl = binding.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
         return if (leftHalf != rtl) Gravity.START else Gravity.END
     }
@@ -1415,7 +1418,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         val confirm = content.inboxDeleteConfirm
         val confirmMargin = (confirm.layoutParams as ViewGroup.MarginLayoutParams).topMargin
         val confirmCentre =
-            content.root.paddingTop +
+            (content.root.getChildAt(0)?.paddingTop ?: content.root.paddingTop) +
                 content.inboxDeleteMessage.measuredHeight +
                 confirmMargin +
                 confirm.measuredHeight / 2
@@ -1451,7 +1454,17 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
         val picked = selected
         val barRead = readAction()
-        val pinRoom = pinsAdapter.count + picked <= InboxPinsAdapter.MAX_PINS
+        val pinnedCount =
+            io.realm.Realm.getDefaultInstance().use { realm ->
+                realm
+                    .where(Conversation::class.java)
+                    .equalTo("pinned", true)
+                    .equalTo("blocked", false)
+                    .equalTo("archived", false)
+                    .count()
+                    .toInt()
+            }
+        val pinRoom = pinnedCount + picked <= InboxPinsAdapter.MAX_PINS
         entries.setGroupVisible(R.id.inbox_selection_bar_group, false)
         entries.findItem(R.id.add)?.isVisible = addContact && picked != 0
         entries.findItem(R.id.pin)?.isVisible = markPinned && picked != 0 && pinRoom
@@ -1549,8 +1562,10 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                 return@forEach
             }
             row.root.setOnClickListener {
-                val elapsed = SystemClock.uptimeMillis() - shownAt
-                if (elapsed < ViewConfiguration.getDoubleTapTimeout()) return@setOnClickListener
+                if (overlap) {
+                    val elapsed = SystemClock.uptimeMillis() - shownAt
+                    if (elapsed < ViewConfiguration.getDoubleTapTimeout()) return@setOnClickListener
+                }
                 popup.dismiss()
                 onClick(item.itemId)
             }
@@ -1672,6 +1687,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
     private companion object {
         const val STATE_SELECTION = "inbox_selection"
         const val STATE_SELECTING = "inbox_selecting"
+        const val STATE_EDITING_PINS = "inbox_editing_pins"
         const val STATE_VIEW = "inbox_view"
         const val STATE_UNREAD = "inbox_unread"
         const val DISABLED_ALPHA = 0.38f

@@ -133,7 +133,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:duplicateParentState="true"
-                android:gravity="center_vertical"
+                android:gravity="center_vertical|start"
                 android:minHeight="52dp"
                 android:paddingStart="16dp"
                 android:paddingTop="12dp"

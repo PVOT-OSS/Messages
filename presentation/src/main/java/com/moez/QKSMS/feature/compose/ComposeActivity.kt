@@ -172,7 +172,7 @@ class ComposeActivity :
     override val chipDeletedIntent: Subject<Recipient> by lazy { chipsAdapter.chipDeleted }
     override val menuReadyIntent: Observable<Unit> = menu.map { Unit }
     override val optionsItemIntent: Subject<Int> = PublishSubject.create()
-    private var avatarThreadId = -1L
+    private var avatarKey: Any? = null
     override val contextItemIntent: Subject<MenuItem> = PublishSubject.create()
     override val scheduleAction: Subject<Boolean> = PublishSubject.create()
     override val sendAsGroupIntent by lazy { binding.sendAsGroupBackground.clicks() }
@@ -291,7 +291,20 @@ class ComposeActivity :
     private var reactionSheet: PopupWindow? = null
     private var reactionSheetClose: (() -> Unit)? = null
     private var composeBarShown: Boolean? = null
-    private val anchorPreDrawListener = ViewTreeObserver.OnPreDrawListener { !anchorListToContent() }
+    private val anchorDataObserver =
+        object : RecyclerView.AdapterDataObserver() {
+            override fun onChanged() {
+                binding.messageList.post { anchorListToContent() }
+            }
+
+            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
+                binding.messageList.post { anchorListToContent() }
+            }
+
+            override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
+                binding.messageList.post { anchorListToContent() }
+            }
+        }
     private val releaseFirstFrameRunnable = Runnable { releaseFirstFrame() }
     private val buttonRole =
         object : AccessibilityDelegateCompat() {
@@ -362,7 +375,10 @@ class ComposeActivity :
                 .dpToPx(this)
                 .toFloat()
         }
-        binding.messageList.viewTreeObserver.addOnPreDrawListener(anchorPreDrawListener)
+        messageAdapter.registerAdapterDataObserver(anchorDataObserver)
+        binding.messageList.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            anchorListToContent()
+        }
         BubbleSwipeReply(
                 this,
                 canReply = { holder ->
@@ -535,9 +551,7 @@ class ComposeActivity :
         QkMediaPlayer.reset()
 
         window.decorView.removeCallbacks(releaseFirstFrameRunnable)
-        if (binding.messageList.viewTreeObserver.isAlive) {
-            binding.messageList.viewTreeObserver.removeOnPreDrawListener(anchorPreDrawListener)
-        }
+        messageAdapter.unregisterAdapterDataObserver(anchorDataObserver)
         moreMenu?.dismissImmediately()
         moreMenu = null
         reactionSheetClose?.invoke()
@@ -591,9 +605,16 @@ class ComposeActivity :
         binding.toolbarAvatar.setVisible(
             conversation != null && state.selectedMessages == 0 && state.query.isEmpty()
         )
-        if (conversation != null && conversation.id != avatarThreadId) {
-            avatarThreadId = conversation.id
-            binding.toolbarAvatar.recipients = conversation.recipients
+        if (conversation != null) {
+            val key =
+                conversation.id to
+                    conversation.recipients.map {
+                        Triple(it.id, it.contact?.lastUpdate, it.contact?.photoUri)
+                    }
+            if (key != avatarKey) {
+                avatarKey = key
+                binding.toolbarAvatar.recipients = conversation.recipients
+            }
         }
 
         val noReply = !state.editingMode && state.validRecipientNumbers == 0

@@ -74,7 +74,12 @@ class TextInputDialog(context: Activity, title: String, hint: String, listener: 
                 WindowCompat.getInsetsController(it, layout.field)
                     .show(WindowInsetsCompat.Type.ime())
             }
-            placeholder?.let { hint -> layout.field.post { showPlaceholder(hint) } }
+            val currentHint = placeholder
+            if (currentHint != null) {
+                layout.field.post { showPlaceholder(currentHint) }
+            } else {
+                layout.field.hint = null
+            }
         }
     }
 

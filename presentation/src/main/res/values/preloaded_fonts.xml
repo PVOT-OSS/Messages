@@ -6,7 +6,5 @@
 -->
 
 <resources>
-    <array name="preloaded_fonts" translatable="false">
-        <item>@font/sora</item>
-    </array>
+    <array name="preloaded_fonts" translatable="false" />
 </resources>

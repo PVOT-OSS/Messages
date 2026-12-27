@@ -46,6 +46,9 @@ class FileBinder @Inject constructor(colors: Colors, private val context: Contex
         BubbleUtils.getBubble(false, canGroupWithPrevious, canGroupWithNext, message.isMe())
             .let(binding.fileBackground::setBackgroundResource)
 
+        val partId = part.id
+        binding.size.tag = partId
+        binding.size.text = ""
         Observable.just(part.getUri())
             .map(context.contentResolver::openInputStream)
             .map { inputStream -> inputStream.use { it.available() } }
@@ -60,7 +63,7 @@ class FileBinder @Inject constructor(colors: Colors, private val context: Contex
             .onErrorReturn { context.getString(R.string.compose_file_size_unavailable) }
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
-            .subscribe { size -> binding.size.text = size }
+            .subscribe { size -> if (binding.size.tag == partId) binding.size.text = size }
 
         binding.filename.text = part.name
 
