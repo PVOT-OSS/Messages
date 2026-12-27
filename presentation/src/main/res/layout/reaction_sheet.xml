@@ -4,283 +4,381 @@
      SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="8dp"
-    app:cardBackgroundColor="?android:attr/colorBackground">
+    android:importantForAccessibility="no">
 
-    <LinearLayout
+    <ImageView
+        android:id="@+id/thread_sheet_bubble"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:minWidth="240dp">
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
 
-        <!-- Emoji reactions row -->
-        <LinearLayout
-            android:layout_width="match_parent"
+    <LinearLayout
+        android:id="@+id/reaction_row"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/frost_pill"
+        android:minWidth="272dp"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp">
+
+        <TextView
+            android:id="@+id/reaction_love"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
-            android:orientation="horizontal"
-            android:padding="12dp">
-
-            <TextView
-                android:id="@+id/reaction_love"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:padding="8dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:text="❤️"
-                android:textSize="24sp" />
-
-            <TextView
-                android:id="@+id/reaction_like"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:padding="8dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:text="👍"
-                android:textSize="24sp" />
-
-            <TextView
-                android:id="@+id/reaction_dislike"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:padding="8dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:text="👎"
-                android:textSize="24sp" />
-
-            <TextView
-                android:id="@+id/reaction_laugh"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:padding="8dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:text="😂"
-                android:textSize="24sp" />
-
-            <TextView
-                android:id="@+id/reaction_emphasize"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:padding="8dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:text="‼️"
-                android:textSize="24sp" />
-
-            <TextView
-                android:id="@+id/reaction_question"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:padding="8dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:text="❓"
-                android:textSize="24sp" />
-
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginHorizontal="12dp"
-            android:background="?android:attr/listDivider" />
-
-        <!-- Copy action -->
-        <LinearLayout
-            android:id="@+id/action_copy"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp"
-            android:background="?attr/selectableItemBackground">
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:src="@drawable/ic_content_copy_black_24dp"
-                android:tint="?android:attr/textColorPrimary"
-                android:contentDescription="@string/compose_menu_copy" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:text="@string/compose_menu_copy"
-                android:textSize="16sp"
-                android:textColor="?android:attr/textColorPrimary" />
-
-        </LinearLayout>
-
-        <!-- Share action -->
-        <LinearLayout
-            android:id="@+id/action_share"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp"
-            android:background="?attr/selectableItemBackground">
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:src="@android:drawable/ic_menu_share"
-                android:tint="?android:attr/textColorPrimary"
-                android:contentDescription="@string/compose_menu_share" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:text="@string/compose_menu_share"
-                android:textSize="16sp"
-                android:textColor="?android:attr/textColorPrimary" />
-
-        </LinearLayout>
-
-        <!-- Select All action -->
-        <LinearLayout
-            android:id="@+id/action_select_all"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp"
-            android:background="?attr/selectableItemBackground">
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:src="@drawable/ic_clear_all_black_24dp"
-                android:tint="?android:attr/textColorPrimary"
-                android:contentDescription="@string/main_menu_select_all" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:text="@string/main_menu_select_all"
-                android:textSize="16sp"
-                android:textColor="?android:attr/textColorPrimary" />
-
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginHorizontal="12dp"
-            android:background="?android:attr/listDivider" />
-
-        <!-- More actions row (Delete, Forward, Show Status) -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
+            android:layout_weight="1"
+            android:background="@drawable/thread_reaction_ripple"
+            android:contentDescription="@string/thread_reaction_love"
             android:gravity="center"
-            android:padding="8dp">
+            android:minHeight="44dp"
+            android:text="❤️"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="24sp" />
+
+        <TextView
+            android:id="@+id/reaction_like"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/thread_reaction_ripple"
+            android:contentDescription="@string/thread_reaction_like"
+            android:gravity="center"
+            android:minHeight="44dp"
+            android:text="👍"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="24sp" />
+
+        <TextView
+            android:id="@+id/reaction_dislike"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/thread_reaction_ripple"
+            android:contentDescription="@string/thread_reaction_dislike"
+            android:gravity="center"
+            android:minHeight="44dp"
+            android:text="👎"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="24sp" />
+
+        <TextView
+            android:id="@+id/reaction_laugh"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/thread_reaction_ripple"
+            android:contentDescription="@string/thread_reaction_laugh"
+            android:gravity="center"
+            android:minHeight="44dp"
+            android:text="😂"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="24sp" />
+
+        <TextView
+            android:id="@+id/reaction_emphasize"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/thread_reaction_ripple"
+            android:contentDescription="@string/thread_reaction_emphasize"
+            android:gravity="center"
+            android:minHeight="44dp"
+            android:text="‼️"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="24sp" />
+
+        <TextView
+            android:id="@+id/reaction_question"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/thread_reaction_ripple"
+            android:contentDescription="@string/thread_reaction_question"
+            android:gravity="center"
+            android:minHeight="44dp"
+            android:text="❓"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="24sp" />
+
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/thread_sheet_card"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/frost_card"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp">
 
             <LinearLayout
-                android:id="@+id/action_delete"
-                android:layout_width="0dp"
+                android:id="@+id/action_reply"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:gravity="center"
-                android:padding="8dp"
-                android:background="?attr/selectableItemBackgroundBorderless">
+                android:background="@drawable/thread_row_ripple"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
 
                 <ImageView
                     android:layout_width="24dp"
                     android:layout_height="24dp"
-                    android:src="@drawable/ic_delete_white_24dp"
-                    android:tint="?android:attr/textColorPrimary"
-                    android:contentDescription="@string/compose_menu_delete" />
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/thread_ic_reply"
+                    app:tint="?android:attr/textColorPrimary" />
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <org.prauga.messages.common.widget.QkTextView
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/compose_menu_delete"
-                    android:textSize="12sp"
-                    android:textColor="?android:attr/textColorSecondary" />
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/thread_reply"
+                    android:textAlignment="viewStart"
+                    android:textColor="?android:attr/textColorPrimary"
+                    app:textSize="primary" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/action_copy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/thread_row_ripple"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/thread_ic_copy"
+                    app:tint="?android:attr/textColorPrimary" />
+
+                <org.prauga.messages.common.widget.QkTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/compose_menu_copy"
+                    android:textAlignment="viewStart"
+                    android:textColor="?android:attr/textColorPrimary"
+                    app:textSize="primary" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/action_share"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/thread_row_ripple"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/thread_ic_share"
+                    app:tint="?android:attr/textColorPrimary" />
+
+                <org.prauga.messages.common.widget.QkTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/compose_menu_share"
+                    android:textAlignment="viewStart"
+                    android:textColor="?android:attr/textColorPrimary"
+                    app:textSize="primary" />
 
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/action_forward"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:gravity="center"
-                android:padding="8dp"
-                android:background="?attr/selectableItemBackgroundBorderless">
+                android:background="@drawable/thread_row_ripple"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
 
                 <ImageView
                     android:layout_width="24dp"
                     android:layout_height="24dp"
-                    android:src="@drawable/ic_forward_black_24dp"
-                    android:tint="?android:attr/textColorPrimary"
-                    android:contentDescription="@string/compose_menu_forward" />
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/thread_ic_forward"
+                    app:tint="?android:attr/textColorPrimary" />
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <org.prauga.messages.common.widget.QkTextView
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:text="@string/compose_menu_forward"
-                    android:textSize="12sp"
-                    android:textColor="?android:attr/textColorSecondary" />
+                    android:textAlignment="viewStart"
+                    android:textColor="?android:attr/textColorPrimary"
+                    app:textSize="primary" />
+
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="8dp"
+                android:background="?android:attr/listDivider" />
+
+            <LinearLayout
+                android:id="@+id/action_select_all"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/thread_row_ripple"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/thread_ic_select_all"
+                    app:tint="?android:attr/textColorPrimary" />
+
+                <org.prauga.messages.common.widget.QkTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/main_menu_select_all"
+                    android:textAlignment="viewStart"
+                    android:textColor="?android:attr/textColorPrimary"
+                    app:textSize="primary" />
 
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/action_details"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:gravity="center"
-                android:padding="8dp"
-                android:background="?attr/selectableItemBackgroundBorderless">
+                android:background="@drawable/thread_row_ripple"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
 
                 <ImageView
                     android:layout_width="24dp"
                     android:layout_height="24dp"
-                    android:src="@drawable/ic_info_black_24dp"
-                    android:tint="?android:attr/textColorPrimary"
-                    android:contentDescription="@string/compose_menu_show_status" />
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/thread_ic_status"
+                    app:tint="?android:attr/textColorPrimary" />
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <org.prauga.messages.common.widget.QkTextView
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:text="@string/compose_menu_show_status"
-                    android:textSize="12sp"
-                    android:textColor="?android:attr/textColorSecondary" />
+                    android:textAlignment="viewStart"
+                    android:textColor="?android:attr/textColorPrimary"
+                    app:textSize="primary" />
+
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="8dp"
+                android:background="?android:attr/listDivider" />
+
+            <LinearLayout
+                android:id="@+id/action_delete"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/thread_row_ripple"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/inbox_action_delete"
+                    app:tint="?attr/colorError" />
+
+                <org.prauga.messages.common.widget.QkTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/compose_menu_delete"
+                    android:textAlignment="viewStart"
+                    android:textColor="?attr/colorError"
+                    app:textSize="primary" />
 
             </LinearLayout>
 
         </LinearLayout>
 
-    </LinearLayout>
+    </ScrollView>
 
-</androidx.cardview.widget.CardView>
+</FrameLayout>

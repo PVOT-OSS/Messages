@@ -19,6 +19,7 @@ import org.prauga.messages.model.EmojiReaction
 import org.prauga.messages.model.EmojiSyncNeeded
 import org.prauga.messages.model.Message
 import org.prauga.messages.util.EmojiPatternStrings
+import org.prauga.messages.util.PhoneNumberUtils
 import timber.log.Timber
 
 class EmojiReactionRepositoryImpl
@@ -27,7 +28,14 @@ constructor(
     private val context: Context,
     private val keyManager: KeyManager,
     private val moshi: Moshi,
+    private val phoneNumberUtils: PhoneNumberUtils,
 ) : EmojiReactionRepository {
+
+    constructor(
+        context: Context,
+        keyManager: KeyManager,
+        moshi: Moshi,
+    ) : this(context, keyManager, moshi, PhoneNumberUtils(context))
     // We use an ordered map to make sure we can test tapback regexes before generic ones
     private val reactionPatterns: LinkedHashMap<Regex, (MatchResult) -> ParsedEmojiReaction?> =
         linkedMapOf(
@@ -164,7 +172,7 @@ constructor(
             val result = parser(match)
             if (result == null) continue
 
-            Timber.d("Reaction found with ${result.emoji} for message: '${result.originalMessage}'")
+            Timber.d("Reaction found with ${result.emoji}")
             return result
         }
 
@@ -228,8 +236,7 @@ constructor(
 
         val existingReaction =
             targetMessage.emojiReactions.find { candidate ->
-                candidate.senderAddress == reactionMessage.address &&
-                    candidate.emoji == reaction.emoji
+                sameSender(candidate, reactionMessage, realm) && candidate.emoji == reaction.emoji
             }
 
         if (existingReaction != null) {
@@ -243,6 +250,39 @@ constructor(
 
         reactionMessage.isEmojiReaction = true
         realm.insertOrUpdate(reactionMessage)
+    }
+
+    override fun myReactionEmoji(message: Message): String? {
+        if (!message.isValid) return null
+        return Realm.getDefaultInstance().use { realm ->
+            message.emojiReactions.firstOrNull { isFromMe(it, realm) }?.emoji
+        }
+    }
+
+    override fun myReactionEmoji(messageId: Long): String? =
+        Realm.getDefaultInstance().use { realm ->
+            val message =
+                realm.where(Message::class.java).equalTo("id", messageId).findFirst()
+                    ?: return@use null
+            message.emojiReactions.firstOrNull { isFromMe(it, realm) }?.emoji
+        }
+
+    // An outgoing SMS stores the recipient's number as its address, so the address alone cannot
+    // tell our reaction apart from theirs: the direction of the reaction message decides it.
+    private fun isFromMe(reaction: EmojiReaction, realm: Realm): Boolean =
+        realm
+            .where(Message::class.java)
+            .equalTo("id", reaction.reactionMessageId)
+            .findFirst()
+            ?.isMe() == true
+
+    private fun sameSender(reaction: EmojiReaction, reactionMessage: Message, realm: Realm): Boolean {
+        if (reactionMessage.isMe()) return isFromMe(reaction, realm)
+        if (isFromMe(reaction, realm)) return false
+        val a = reaction.senderAddress
+        val b = reactionMessage.address
+        if (a.isBlank() || b.isBlank()) return false
+        return a == b || phoneNumberUtils.compare(a, b)
     }
 
     override fun saveEmojiReaction(
@@ -273,7 +313,7 @@ constructor(
 
             // Overwrite any previous reaction from this sender for this target
             val priorFromSender =
-                targetMessage.emojiReactions.filter { it.senderAddress == reaction.senderAddress }
+                targetMessage.emojiReactions.filter { sameSender(it, reactionMessage, realm) }
             priorFromSender.forEach { it.deleteFromRealm() }
 
             targetMessage.emojiReactions.add(reaction)

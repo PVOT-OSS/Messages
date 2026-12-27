@@ -9,40 +9,36 @@ package org.prauga.messages.common
 import android.content.Context
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.ArrayRes
-import androidx.recyclerview.widget.RecyclerView
-import io.reactivex.disposables.CompositeDisposable
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
 import javax.inject.Inject
 import org.prauga.messages.common.base.QkAdapter
 import org.prauga.messages.common.base.QkBindingViewHolder
-import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.extensions.resolveThemeColor
-import org.prauga.messages.common.util.extensions.setVisible
 import org.prauga.messages.databinding.MenuListItemBinding
 
 data class MenuItem(val title: String, val actionId: Int)
 
-class MenuItemAdapter
-@Inject
-constructor(private val context: Context, private val colors: Colors) :
+class MenuItemAdapter @Inject constructor(private val context: Context) :
     QkAdapter<MenuItem, QkBindingViewHolder<MenuListItemBinding>>() {
 
     val menuItemClicks: Subject<Int> = PublishSubject.create()
 
-    private val disposables = CompositeDisposable()
-
     var selectedItem: Int? = null
         set(value) {
-            val old = data.map { it.actionId }.indexOfFirst { it == field }
-            val new = data.map { it.actionId }.indexOfFirst { it == value }
+            val old = data.indexOfFirst { it.actionId == field }
+            val new = data.indexOfFirst { it.actionId == value }
 
             field = value
 
-            old.let { notifyItemChanged(it) }
-            new.let { notifyItemChanged(it) }
+            if (old >= 0) notifyItemChanged(old)
+            if (new >= 0) notifyItemChanged(new)
         }
 
     fun setData(@ArrayRes titles: Int, @ArrayRes values: Int = -1) {
@@ -61,20 +57,29 @@ constructor(private val context: Context, private val colors: Colors) :
         val binding =
             MenuListItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
 
-        val states =
-            arrayOf(
-                intArrayOf(android.R.attr.state_activated),
-                intArrayOf(-android.R.attr.state_activated),
-            )
-
-        val text = parent.context.resolveThemeColor(android.R.attr.textColorTertiary)
-        binding.check.imageTintList = ColorStateList(states, intArrayOf(colors.theme().theme, text))
+        val tint = parent.context.resolveThemeColor(android.R.attr.textColorPrimary)
+        binding.check.imageTintList = ColorStateList.valueOf(tint)
 
         return QkBindingViewHolder(binding).apply {
             binding.root.setOnClickListener {
-                val menuItem = getItemOrNull(adapterPosition) ?: return@setOnClickListener
+                val menuItem = getItemOrNull(bindingAdapterPosition) ?: return@setOnClickListener
                 menuItemClicks.onNext(menuItem.actionId)
             }
+
+            ViewCompat.setAccessibilityDelegate(
+                binding.root,
+                object : AccessibilityDelegateCompat() {
+                    override fun onInitializeAccessibilityNodeInfo(
+                        host: View,
+                        info: AccessibilityNodeInfoCompat,
+                    ) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        val menuItem = getItemOrNull(bindingAdapterPosition) ?: return
+                        info.isCheckable = selectedItem != null
+                        info.isChecked = menuItem.actionId == selectedItem
+                    }
+                },
+            )
         }
     }
 
@@ -82,12 +87,11 @@ constructor(private val context: Context, private val colors: Colors) :
         val menuItem = getItem(position)
 
         holder.binding.title.text = menuItem.title
-        holder.binding.check.isActivated = (menuItem.actionId == selectedItem)
-        holder.binding.check.setVisible(selectedItem != null)
-    }
-
-    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
-        super.onDetachedFromRecyclerView(recyclerView)
-        disposables.clear()
+        holder.binding.check.visibility =
+            when {
+                selectedItem == null -> View.GONE
+                menuItem.actionId == selectedItem -> View.VISIBLE
+                else -> View.INVISIBLE
+            }
     }
 }

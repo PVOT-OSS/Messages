@@ -110,3 +110,9 @@ path = "presentation/src/main/res/drawable/widget_preview.webp"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Konrad Pozniak"
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = "presentation/src/main/res/font/google_sans_variable.ttf"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2025 The Google Sans Project Authors"
+SPDX-License-Identifier = "OFL-1.1"

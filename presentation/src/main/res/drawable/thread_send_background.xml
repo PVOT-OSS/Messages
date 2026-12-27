@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?android:attr/colorControlHighlight">
+
+    <item
+        android:bottom="6dp"
+        android:end="6dp"
+        android:start="6dp"
+        android:top="6dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/bubbleOutgoing" />
+        </shape>
+    </item>
+
+</ripple>

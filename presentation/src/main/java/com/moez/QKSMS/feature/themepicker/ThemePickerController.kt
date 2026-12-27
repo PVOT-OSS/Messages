@@ -28,6 +28,7 @@ import org.prauga.messages.common.util.extensions.setVisible
 import org.prauga.messages.common.widget.PagerTitleView
 import org.prauga.messages.common.widget.QkEditText
 import org.prauga.messages.common.widget.QkTextView
+import org.prauga.messages.feature.settings.syncToolbarDivider
 import org.prauga.messages.feature.themepicker.injection.ThemePickerModule
 import org.prauga.messages.injection.appComponent
 
@@ -92,6 +93,7 @@ class ThemePickerController(val recipientId: Long = 0L) :
         presenter.bindIntents(this)
         setTitle(R.string.title_theme)
         showBackButton(true)
+        syncToolbarDivider(contentView)
 
         themedActivity?.supportActionBar?.let { toolbar ->
             ObjectAnimator.ofFloat(toolbar, "elevation", toolbar.elevation, 0f).start()

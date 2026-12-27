@@ -11,9 +11,9 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.TooltipCompat
 import androidx.recyclerview.widget.RecyclerView
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
@@ -22,6 +22,7 @@ import org.prauga.messages.R
 import org.prauga.messages.common.base.QkController
 import org.prauga.messages.common.util.Colors
 import org.prauga.messages.feature.blocking.BlockingDialog
+import org.prauga.messages.feature.settings.bindToolbarDivider
 import org.prauga.messages.injection.appComponent
 
 class BlockedMessagesController :
@@ -42,7 +43,7 @@ class BlockedMessagesController :
     @Inject override lateinit var presenter: BlockedMessagesPresenter
 
     private lateinit var conversations: RecyclerView
-    private lateinit var empty: TextView
+    private lateinit var empty: View
 
     init {
         appComponent.inject(this)
@@ -68,11 +69,18 @@ class BlockedMessagesController :
         setTitle(R.string.blocked_messages_title)
         showBackButton(true)
         setHasOptionsMenu(true)
+        bindToolbarDivider(conversations)
     }
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateOptionsMenu(menu, inflater)
         inflater.inflate(R.menu.blocked_messages, menu)
+        listOf(R.id.delete, R.id.block).mapNotNull(menu::findItem).forEach { item ->
+            item.actionView?.let { view ->
+                TooltipCompat.setTooltipText(view, item.title)
+                view.setOnClickListener { optionsItemIntent.onNext(item.itemId) }
+            }
+        }
         menuReadyIntent.onNext(Unit)
     }
 
@@ -109,7 +117,7 @@ class BlockedMessagesController :
     override fun showDeleteDialog(conversations: List<Long>) {
         val count = conversations.size
         val dialog =
-            AlertDialog.Builder(activity!!, R.style.AppThemeDialog)
+            AlertDialog.Builder(activity!!, R.style.AppThemeDialog_Destructive)
                 .setTitle(R.string.dialog_delete_title)
                 .setMessage(
                     resources?.getQuantityString(R.plurals.dialog_delete_message, count, count)

@@ -8,6 +8,7 @@ package org.prauga.messages.feature.compose.editing
 
 import android.content.Context
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import io.reactivex.subjects.BehaviorSubject
 import io.reactivex.subjects.Subject
@@ -19,8 +20,11 @@ import org.prauga.messages.common.util.extensions.forwardTouches
 import org.prauga.messages.databinding.PhoneNumberListItemBinding
 import org.prauga.messages.extensions.Optional
 import org.prauga.messages.model.PhoneNumber
+import org.prauga.messages.util.PhoneNumberUtils
 
-class PhoneNumberPickerAdapter @Inject constructor(private val context: Context) :
+class PhoneNumberPickerAdapter
+@Inject
+constructor(private val context: Context, private val phoneNumberUtils: PhoneNumberUtils) :
     QkAdapter<PhoneNumber, QkViewHolder>() {
 
     val selectedItemChanges: Subject<Optional<Long>> = BehaviorSubject.create()
@@ -42,6 +46,8 @@ class PhoneNumberPickerAdapter @Inject constructor(private val context: Context)
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): QkViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         val binding = PhoneNumberListItemBinding.inflate(inflater, parent, false)
+        binding.number.titleView.textDirection = View.TEXT_DIRECTION_LTR
+        binding.number.titleView.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         return QkViewHolder(binding.root).apply {
             binding.number.radioButton.forwardTouches(itemView)
 
@@ -57,7 +63,7 @@ class PhoneNumberPickerAdapter @Inject constructor(private val context: Context)
         val binding = PhoneNumberListItemBinding.bind(holder.containerView)
 
         binding.number.radioButton.isChecked = phoneNumber.id == selectedItem
-        binding.number.titleView.text = phoneNumber.address
+        binding.number.titleView.text = phoneNumberUtils.formatNumber(phoneNumber.address)
         binding.number.summaryView.text =
             when (phoneNumber.isDefault) {
                 true -> context.getString(R.string.compose_number_picker_default, phoneNumber.type)

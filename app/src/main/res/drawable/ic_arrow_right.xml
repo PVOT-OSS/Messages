@@ -1,16 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
 <!--
-     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
-     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: 2020-2026 Paweł Kuna
+     SPDX-License-Identifier: MIT
 -->
 
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
+    android:autoMirrored="true"
     android:viewportWidth="24"
     android:viewportHeight="24">
 
     <path
-        android:fillColor="#0F0F0F"
-        android:pathData="M9.711,18.293C10.101,18.683 10.734,18.683 11.125,18.293L16.012,13.401C16.793,12.62 16.792,11.354 16.012,10.573L11.121,5.683C10.731,5.292 10.098,5.292 9.707,5.683C9.317,6.073 9.317,6.706 9.707,7.097L13.893,11.282C14.283,11.673 14.283,12.306 13.893,12.697L9.711,16.879C9.32,17.269 9.32,17.902 9.711,18.293Z" />
-
+        android:pathData="M9 6l6 6l-6 6"
+        android:strokeWidth="1.75"
+        android:strokeColor="#0F0F0F"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

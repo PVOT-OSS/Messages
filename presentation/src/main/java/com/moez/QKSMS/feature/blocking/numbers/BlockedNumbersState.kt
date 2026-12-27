@@ -9,3 +9,10 @@ import io.realm.RealmResults
 import org.prauga.messages.model.BlockedNumber
 
 data class BlockedNumbersState(val numbers: RealmResults<BlockedNumber>? = null)
+
+data class UnblockedNumber(
+    val address: String,
+    val threadId: Long?,
+    val blockingClient: Int,
+    val blockReason: String?,
+)

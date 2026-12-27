@@ -13,5 +13,7 @@ sealed class SearchItem {
         val conversationId: Long,
         val body: String,
         val timestamp: Long,
+        val isMe: Boolean = false,
+        val sender: String? = null,
     ) : SearchItem()
 }

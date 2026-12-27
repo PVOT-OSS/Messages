@@ -24,14 +24,22 @@ class SwipeActionsPresenter @Inject constructor(context: Context, private val pr
         disposables +=
             prefs.swipeRight.asObservable().subscribe { action ->
                 newState {
-                    copy(rightLabel = actionLabels[action], rightIcon = iconForAction(action))
+                    copy(
+                        rightLabel = actionLabels[action],
+                        rightIcon = iconForAction(action),
+                        rightDestructive = isDestructive(action),
+                    )
                 }
             }
 
         disposables +=
             prefs.swipeLeft.asObservable().subscribe { action ->
                 newState {
-                    copy(leftLabel = actionLabels[action], leftIcon = iconForAction(action))
+                    copy(
+                        leftLabel = actionLabels[action],
+                        leftIcon = iconForAction(action),
+                        leftDestructive = isDestructive(action),
+                    )
                 }
             }
     }
@@ -67,13 +75,16 @@ class SwipeActionsPresenter @Inject constructor(context: Context, private val pr
     @DrawableRes
     private fun iconForAction(action: Int) =
         when (action) {
-            Preferences.SWIPE_ACTION_ARCHIVE -> R.drawable.ic_archive_white_24dp
-            Preferences.SWIPE_ACTION_DELETE -> R.drawable.ic_delete_white_24dp
-            Preferences.SWIPE_ACTION_BLOCK -> R.drawable.ic_block_white_24dp
-            Preferences.SWIPE_ACTION_CALL -> R.drawable.ic_call_white_24dp
-            Preferences.SWIPE_ACTION_READ -> R.drawable.ic_check_white_24dp
-            Preferences.SWIPE_ACTION_UNREAD -> R.drawable.ic_markunread_black_24dp
-            Preferences.SWIPE_ACTION_SPEAK -> R.drawable.ic_speaker_black_24dp
+            Preferences.SWIPE_ACTION_ARCHIVE -> R.drawable.inbox_swipe_ic_archive
+            Preferences.SWIPE_ACTION_DELETE -> R.drawable.inbox_swipe_ic_delete
+            Preferences.SWIPE_ACTION_BLOCK -> R.drawable.inbox_swipe_ic_block
+            Preferences.SWIPE_ACTION_CALL -> R.drawable.inbox_swipe_ic_call
+            Preferences.SWIPE_ACTION_READ -> R.drawable.inbox_swipe_ic_read
+            Preferences.SWIPE_ACTION_UNREAD -> R.drawable.inbox_swipe_ic_unread
+            Preferences.SWIPE_ACTION_SPEAK -> R.drawable.inbox_swipe_ic_speak
             else -> 0
         }
+
+    private fun isDestructive(action: Int) =
+        action == Preferences.SWIPE_ACTION_DELETE || action == Preferences.SWIPE_ACTION_BLOCK
 }

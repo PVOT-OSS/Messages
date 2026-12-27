@@ -18,40 +18,70 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingTop="16dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="24dp">
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/blockingManager"
+        <org.prauga.messages.feature.settings.PreferenceCard
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:title="@string/blocking_manager_title"
-            tools:summary="@string/app_name" />
+            android:layout_marginStart="@dimen/shared_screens_gutter"
+            android:layout_marginEnd="@dimen/shared_screens_gutter">
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/blockedNumbers"
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/blockingManager"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:title="@string/blocking_manager_title"
+                app:widget="@layout/settings_chevron_widget"
+                tools:summary="@string/app_name" />
+
+        </org.prauga.messages.feature.settings.PreferenceCard>
+
+        <org.prauga.messages.feature.settings.PreferenceCard
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:title="@string/blocked_numbers_title" />
+            android:layout_marginStart="@dimen/shared_screens_gutter"
+            android:layout_marginTop="@dimen/shared_screens_card_gap"
+            android:layout_marginEnd="@dimen/shared_screens_gutter">
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/messageContentFilters"
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/blockedNumbers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:title="@string/blocked_numbers_title"
+                app:widget="@layout/settings_chevron_widget" />
+
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/messageContentFilters"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:title="@string/message_content_filters_title"
+                app:widget="@layout/settings_chevron_widget" />
+
+        </org.prauga.messages.feature.settings.PreferenceCard>
+
+        <org.prauga.messages.feature.settings.PreferenceCard
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:title="@string/message_content_filters_title" />
+            android:layout_marginStart="@dimen/shared_screens_gutter"
+            android:layout_marginTop="@dimen/shared_screens_card_gap"
+            android:layout_marginEnd="@dimen/shared_screens_gutter">
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/drop"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:summary="@string/blocking_drop_summary"
-            app:title="@string/blocking_drop_title"
-            app:widget="@layout/settings_switch_widget" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/drop"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:summary="@string/blocking_drop_summary"
+                app:title="@string/blocking_drop_title"
+                app:widget="@layout/settings_switch_widget" />
 
-        <org.prauga.messages.common.widget.PreferenceView
-            android:id="@+id/blockedMessages"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="@string/blocked_messages_title" />
+            <org.prauga.messages.common.widget.PreferenceView
+                android:id="@+id/blockedMessages"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:title="@string/blocked_messages_title"
+                app:widget="@layout/settings_chevron_widget" />
+
+        </org.prauga.messages.feature.settings.PreferenceCard>
 
     </LinearLayout>
 

@@ -13,4 +13,5 @@ data class ScheduledState(
     val upgraded: Boolean = true,
     val selectedMessages: Int = 0,
     val conversationId: Long? = null,
+    val exactAlarmsAllowed: Boolean = true,
 )

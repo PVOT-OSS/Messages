@@ -10,14 +10,16 @@ import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
 import androidx.annotation.NonNull
 import androidx.annotation.Nullable
 import com.bluelinelabs.conductor.ControllerChangeHandler
 import com.bluelinelabs.conductor.changehandler.AnimatorChangeHandler
+import org.prauga.messages.common.util.Motion
 import org.prauga.messages.common.util.extensions.dpToPx
 
-class QkChangeHandler : AnimatorChangeHandler(250, true) {
+private const val SCREEN_MOTION_MILLIS = 380L
+
+class QkChangeHandler : AnimatorChangeHandler(SCREEN_MOTION_MILLIS, true) {
 
     @NonNull
     override fun getAnimator(
@@ -28,7 +30,7 @@ class QkChangeHandler : AnimatorChangeHandler(250, true) {
         toAddedToContainer: Boolean,
     ): Animator {
         val animatorSet = AnimatorSet()
-        animatorSet.interpolator = DecelerateInterpolator()
+        animatorSet.interpolator = Motion.emphasizedDecelerate
 
         if (isPush) {
             if (from != null) {

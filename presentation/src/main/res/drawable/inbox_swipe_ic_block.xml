@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2020 Microsoft Corporation
+     SPDX-License-Identifier: MIT
+-->
+
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M16.9 5.68A8 8 0 0 0 5.69 16.91zm1.42 1.41L7.09 18.32A8 8 0 0 0 18.32 7.09M4.92 4.93a10 10 0 1 1 14.15 14.14A10 10 0 0 1 4.93 4.93" />
+
+</vector>

@@ -4,7 +4,7 @@
      SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -14,157 +14,168 @@
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         style="@style/Toolbar"
-        app:layout_constraintTop_toTopOf="parent">
+        android:layout_height="@dimen/shared_screens_top_bar_height"
+        app:buttonGravity="center_vertical"
+        app:contentInsetStart="0dp"
+        app:contentInsetStartWithNavigation="0dp">
 
         <org.prauga.messages.common.widget.QkTextView
             android:id="@+id/toolbarTitle"
-            style="@style/ToolbarText"
+            style="@style/TopBarTitle"
             tools:text="Notifications" />
 
     </androidx.appcompat.widget.Toolbar>
 
+    <View
+        android:id="@+id/toolbarDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:alpha="0"
+        android:background="?android:attr/listDivider" />
+
     <ScrollView
+        android:id="@+id/preferencesScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar">
+        android:layout_weight="1"
+        android:background="?android:attr/windowBackground">
 
         <LinearLayout
             android:id="@+id/preferences"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp">
+            android:paddingTop="16dp"
+            android:paddingBottom="24dp">
 
-            <org.prauga.messages.common.widget.PreferenceView
-                android:id="@+id/notificationsO"
+            <org.prauga.messages.feature.settings.PreferenceCard
+                android:id="@+id/notificationsCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:summary="@string/settings_notifications_o_summary"
-                app:title="@string/settings_notifications_title"
-                tools:visibility="gone" />
+                android:layout_marginStart="@dimen/shared_screens_gutter"
+                android:layout_marginEnd="@dimen/shared_screens_gutter">
 
-            <org.prauga.messages.common.widget.PreferenceView
-                android:id="@+id/notifications"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:title="@string/settings_notifications_title"
-                app:widget="@layout/settings_switch_widget" />
+                <org.prauga.messages.common.widget.PreferenceView
+                    android:id="@+id/notificationsO"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:summary="@string/settings_notifications_o_summary"
+                    app:title="@string/settings_notifications_title"
+                    tools:visibility="gone" />
 
-            <org.prauga.messages.common.widget.PreferenceView
-                android:id="@+id/previews"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:title="@string/settings_notification_previews_title"
-                tools:summary="@string/settings_notification_previews_summary" />
+                <org.prauga.messages.common.widget.PreferenceView
+                    android:id="@+id/notifications"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:title="@string/settings_notifications_title"
+                    app:widget="@layout/settings_switch_widget" />
 
-            <org.prauga.messages.common.widget.PreferenceView
-                android:id="@+id/wake"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:title="@string/settings_notification_wake_title"
-                app:widget="@layout/settings_switch_widget" />
+                <org.prauga.messages.common.widget.PreferenceView
+                    android:id="@+id/previews"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:title="@string/settings_notification_previews_title"
+                    tools:summary="@string/settings_notification_previews_summary" />
 
-            <org.prauga.messages.common.widget.PreferenceView
-                android:id="@+id/silentNotContact"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:title="@string/settings_notification_silent_title"
-                app:summary="@string/settings_notification_silent_summary"
-                app:widget="@layout/settings_switch_widget" />
+                <org.prauga.messages.common.widget.PreferenceView
+                    android:id="@+id/wake"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:title="@string/settings_notification_wake_title"
+                    app:widget="@layout/settings_switch_widget" />
 
-            <org.prauga.messages.common.widget.PreferenceView
-                android:id="@+id/vibration"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:title="@string/settings_vibration_title"
-                app:widget="@layout/settings_switch_widget" />
+                <org.prauga.messages.common.widget.PreferenceView
+                    android:id="@+id/silentNotContact"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:summary="@string/settings_notification_silent_summary"
+                    app:title="@string/settings_notification_silent_title"
+                    app:widget="@layout/settings_switch_widget" />
 
-            <org.prauga.messages.common.widget.PreferenceView
-                android:id="@+id/ringtone"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:title="@string/settings_ringtone_title" />
+                <org.prauga.messages.common.widget.PreferenceView
+                    android:id="@+id/vibration"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:title="@string/settings_vibration_title"
+                    app:widget="@layout/settings_switch_widget" />
 
-            <View
-                android:id="@+id/actionsDivider"
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
-                android:background="?android:attr/divider" />
+                <org.prauga.messages.common.widget.PreferenceView
+                    android:id="@+id/ringtone"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:title="@string/settings_ringtone_title" />
+
+            </org.prauga.messages.feature.settings.PreferenceCard>
 
             <org.prauga.messages.common.widget.QkTextView
                 android:id="@+id/actionsTitle"
-                style="@style/PreferenceCategory"
+                style="@style/shared_settings_category"
+                android:accessibilityHeading="true"
                 android:text="@string/settings_notification_actions_title" />
 
-            <org.prauga.messages.common.widget.PreferenceView
-                android:id="@+id/action1"
+            <org.prauga.messages.feature.settings.PreferenceCard
+                android:id="@+id/actionsCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:title="@string/settings_notification_action_1"
-                tools:summary="Mark read" />
+                android:layout_marginStart="@dimen/shared_screens_gutter"
+                android:layout_marginEnd="@dimen/shared_screens_gutter">
 
-            <org.prauga.messages.common.widget.PreferenceView
-                android:id="@+id/action2"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:title="@string/settings_notification_action_2"
-                tools:summary="Reply" />
+                <org.prauga.messages.common.widget.PreferenceView
+                    android:id="@+id/action1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:title="@string/settings_notification_action_1"
+                    tools:summary="Mark read" />
 
-            <org.prauga.messages.common.widget.PreferenceView
-                android:id="@+id/action3"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:title="@string/settings_notification_action_3"
-                tools:summary="None" />
+                <org.prauga.messages.common.widget.PreferenceView
+                    android:id="@+id/action2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:title="@string/settings_notification_action_2"
+                    tools:summary="Reply" />
 
-            <View
-                android:id="@+id/qkreplyDivider"
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
-                android:background="?android:attr/divider" />
+                <org.prauga.messages.common.widget.PreferenceView
+                    android:id="@+id/action3"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:title="@string/settings_notification_action_3"
+                    tools:summary="None" />
+
+            </org.prauga.messages.feature.settings.PreferenceCard>
 
             <org.prauga.messages.common.widget.QkTextView
                 android:id="@+id/qkreplyTitle"
-                style="@style/PreferenceCategory"
+                style="@style/shared_settings_category"
+                android:accessibilityHeading="true"
                 android:text="@string/settings_category_qkreply" />
 
-            <org.prauga.messages.common.widget.PreferenceView
-                android:id="@+id/qkreply"
+            <org.prauga.messages.feature.settings.PreferenceCard
+                android:id="@+id/qkreplyCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:summary="@string/settings_qkreply_summary"
-                app:title="@string/settings_qkreply_title"
-                app:widget="@layout/settings_switch_widget" />
+                android:layout_marginStart="@dimen/shared_screens_gutter"
+                android:layout_marginEnd="@dimen/shared_screens_gutter">
 
-            <org.prauga.messages.common.widget.PreferenceView
-                android:id="@+id/qkreplyTapDismiss"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:summary="@string/settings_qkreply_tap_dismiss_summary"
-                app:title="@string/settings_qkreply_tap_dismiss_title"
-                app:widget="@layout/settings_switch_widget" />
+                <org.prauga.messages.common.widget.PreferenceView
+                    android:id="@+id/qkreply"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:summary="@string/settings_qkreply_summary"
+                    app:title="@string/settings_qkreply_title"
+                    app:widget="@layout/settings_switch_widget" />
+
+                <org.prauga.messages.common.widget.PreferenceView
+                    android:id="@+id/qkreplyTapDismiss"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:summary="@string/settings_qkreply_tap_dismiss_summary"
+                    app:title="@string/settings_qkreply_tap_dismiss_title"
+                    app:widget="@layout/settings_switch_widget" />
+
+            </org.prauga.messages.feature.settings.PreferenceCard>
 
         </LinearLayout>
 
     </ScrollView>
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="8dp"
-        android:background="@drawable/ab_shadow"
-        app:layout_constraintTop_toBottomOf="@id/toolbar" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_gravity="bottom"
-        android:background="?android:attr/divider"
-        app:layout_constraintBottom_toBottomOf="parent" />
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+</LinearLayout>

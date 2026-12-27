@@ -12,9 +12,13 @@ interface BlockedNumbersView : QkViewContract<BlockedNumbersState> {
 
     fun unblockAddress(): Observable<Long>
 
+    fun reblockAddress(): Observable<UnblockedNumber>
+
     fun addAddress(): Observable<*>
 
     fun saveAddress(): Observable<String>
 
     fun showAddDialog()
+
+    fun showUnblocked(number: UnblockedNumber)
 }

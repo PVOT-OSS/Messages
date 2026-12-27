@@ -7,6 +7,7 @@ package org.prauga.messages.repository
 
 import io.realm.Realm
 import io.realm.RealmResults
+import io.realm.Sort
 import javax.inject.Inject
 import org.prauga.messages.extensions.anyOf
 import org.prauga.messages.model.BlockedNumber
@@ -20,11 +21,16 @@ class BlockingRepositoryImpl @Inject constructor(private val phoneNumberUtils: P
             realm.refresh()
 
             val blockedNumbers = realm.where(BlockedNumber::class.java).findAll()
-            val newAddresses =
-                addresses.filter { address ->
-                    blockedNumbers.none { number ->
-                        phoneNumberUtils.compare(number.address, address)
-                    }
+            val newAddresses = mutableListOf<String>()
+            addresses
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .forEach { address ->
+                    val alreadyBlocked =
+                        blockedNumbers.any { number ->
+                            phoneNumberUtils.compare(number.address, address)
+                        } || newAddresses.any { existing -> phoneNumberUtils.compare(existing, address) }
+                    if (!alreadyBlocked) newAddresses += address
                 }
 
             val maxId = realm.where(BlockedNumber::class.java).max("id")?.toLong() ?: -1
@@ -40,14 +46,20 @@ class BlockingRepositoryImpl @Inject constructor(private val phoneNumberUtils: P
     }
 
     override fun getBlockedNumbers(): RealmResults<BlockedNumber> {
-        return Realm.getDefaultInstance().where(BlockedNumber::class.java).findAllAsync()
+        return Realm.getDefaultInstance()
+            .where(BlockedNumber::class.java)
+            .sort("id", Sort.DESCENDING)
+            .findAllAsync()
     }
 
     override fun getBlockedNumber(id: Long): BlockedNumber? {
-        return Realm.getDefaultInstance()
-            .where(BlockedNumber::class.java)
-            .equalTo("id", id)
-            .findFirst()
+        return Realm.getDefaultInstance().use { realm ->
+            realm
+                .where(BlockedNumber::class.java)
+                .equalTo("id", id)
+                .findFirst()
+                ?.let(realm::copyFromRealm)
+        }
     }
 
     override fun isBlocked(address: String): Boolean {

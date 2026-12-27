@@ -18,6 +18,7 @@ import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
 import io.realm.Realm
 import io.realm.RealmResults
+import java.text.Collator
 import javax.inject.Inject
 import javax.inject.Singleton
 import org.prauga.messages.extensions.asFlowable
@@ -118,6 +119,7 @@ constructor(private val context: Context, private val prefs: Preferences) : Cont
                 }
             }
             .map { contacts ->
+                val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
                 contacts.sortedWith(
                     Comparator { c1, c2 ->
                         val initial = c1.name.firstOrNull()
@@ -127,7 +129,7 @@ constructor(private val context: Context, private val prefs: Preferences) : Cont
                         } else if (initial?.isLetter() != true && other?.isLetter() == true) {
                             1
                         } else {
-                            c1.name.compareTo(c2.name, ignoreCase = true)
+                            collator.compare(c1.name, c2.name)
                         }
                     }
                 )

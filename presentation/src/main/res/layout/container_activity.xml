@@ -5,32 +5,39 @@
 -->
 
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
 
     <androidx.appcompat.widget.Toolbar
-        xmlns:tools="http://schemas.android.com/tools"
         android:id="@+id/toolbar"
         style="@style/Toolbar"
-        android:elevation="8dp">
+        android:layout_height="64dp"
+        app:buttonGravity="center_vertical"
+        app:contentInsetStart="0dp"
+        app:contentInsetStartWithNavigation="0dp"
+        app:navigationIcon="@drawable/thread_back_circle">
 
         <org.prauga.messages.common.widget.QkTextView
             android:id="@+id/toolbarTitle"
-            style="@style/ToolbarText"
-            tools:text="Conversations" />
+            style="@style/TopBarTitle"
+            tools:text="Settings" />
 
     </androidx.appcompat.widget.Toolbar>
+
+    <View
+        android:id="@+id/toolbarDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:alpha="0"
+        android:background="?android:attr/listDivider" />
 
     <com.bluelinelabs.conductor.ChangeHandlerFrameLayout
         android:id="@+id/container"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="?android:attr/divider" />
 
 </LinearLayout>

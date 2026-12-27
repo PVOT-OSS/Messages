@@ -55,4 +55,28 @@ class PhoneNumberUtilsTest {
     fun compare_unequalNumbers_returnsFalse() {
         assertFalse(phoneNumberUtils.compare("123 456 7890", "234 567 8901"))
     }
+
+    @Test
+    fun compare_differentSenderIds_returnsFalse() {
+        assertFalse(phoneNumberUtils.compare("VM-PRAUGA", "AX-SHOPCO"))
+        assertFalse(phoneNumberUtils.compare("VM-PRAUGA", "TX-TRAVEL"))
+        assertFalse(phoneNumberUtils.compare("JD-MYBANK", "JM-NOTICE"))
+    }
+
+    @Test
+    fun compare_sameSenderIdInAnotherCase_returnsTrue() {
+        assertTrue(phoneNumberUtils.compare("VM-PRAUGA", "vm-prauga"))
+        assertTrue(phoneNumberUtils.compare(" VM-PRAUGA", "VM-PRAUGA "))
+    }
+
+    @Test
+    fun compare_senderIdAndNumber_returnsFalse() {
+        assertFalse(phoneNumberUtils.compare("VM-PRAUGA", "57575"))
+        assertFalse(phoneNumberUtils.compare("VM-560012-S", "560012"))
+    }
+
+    @Test
+    fun compare_sameNumberFormattedDifferently_returnsTrue() {
+        assertTrue(phoneNumberUtils.compare("+15550100001", "(555) 010-0001"))
+    }
 }

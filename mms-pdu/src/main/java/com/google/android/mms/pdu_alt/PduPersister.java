@@ -26,6 +26,8 @@ import android.provider.Telephony.MmsSms;
 import android.provider.Telephony.MmsSms.PendingMessages;
 import android.provider.Telephony.Threads;
 import android.telephony.PhoneNumberUtils;
+import android.telephony.SubscriptionInfo;
+import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 import android.text.TextUtils;
 import com.google.android.mms.ContentType;
@@ -48,6 +50,7 @@ import java.io.UnsupportedEncodingException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map.Entry;
 import java.util.Set;
 
@@ -1373,7 +1376,7 @@ public class PduPersister {
             switch (msgType) {
                 case PduHeaders.MESSAGE_TYPE_NOTIFICATION_IND:
                 case PduHeaders.MESSAGE_TYPE_RETRIEVE_CONF:
-                    loadRecipients(PduHeaders.FROM, recipients, addressMap, false);
+                    loadRecipients(PduHeaders.FROM, recipients, addressMap, null);
 
                     // For received messages when group MMS is enabled, we want to associate this
                     // message with the thread composed of all the recipients -- all but our own
@@ -1382,16 +1385,17 @@ public class PduPersister {
                     // was addressed to or the TO field. Our own number is in that TO field and
                     // we have to ignore it in loadRecipients.
                     if (groupMmsEnabled) {
-                        loadRecipients(PduHeaders.TO, recipients, addressMap, true);
+                        Set<String> myNumbers = getMyNumbers();
+                        loadRecipients(PduHeaders.TO, recipients, addressMap, myNumbers);
 
                         // Also load any numbers in the CC field to address group messaging
                         // compatibility issues with devices that place numbers in this field
                         // for group messages.
-                        loadRecipients(PduHeaders.CC, recipients, addressMap, true);
+                        loadRecipients(PduHeaders.CC, recipients, addressMap, myNumbers);
                     }
                     break;
                 case PduHeaders.MESSAGE_TYPE_SEND_REQ:
-                    loadRecipients(PduHeaders.TO, recipients, addressMap, false);
+                    loadRecipients(PduHeaders.TO, recipients, addressMap, null);
                     break;
             }
             if (recipients.isEmpty() && msgType != PduHeaders.MESSAGE_TYPE_SEND_REQ) {
@@ -1479,7 +1483,7 @@ public class PduPersister {
      * @param excludeMyNumber if true, the number of this phone will be excluded from recipients
      */
     private void loadRecipients(int addressType, HashSet<String> recipients,
-                                HashMap<Integer, EncodedStringValue[]> addressMap, boolean excludeMyNumber) {
+                                HashMap<Integer, EncodedStringValue[]> addressMap, Set<String> myNumbers) {
         EncodedStringValue[] array = addressMap.get(addressType);
         if (array == null) {
             return;
@@ -1488,23 +1492,92 @@ public class PduPersister {
         // we're excluding our own number because we know that address is our own.
         // NOTE: this is not true for project fi users. To fix it, we'll add the final check for the
         //       TO type. project fi will use the cc field instead.
-        if (excludeMyNumber && array.length == 1 && addressType == PduHeaders.TO) {
+        if (myNumbers != null && array.length == 1 && addressType == PduHeaders.TO) {
             return;
         }
-        String myNumber = excludeMyNumber ? mTelephonyManager.getLine1Number() : null;
         for (EncodedStringValue v : array) {
             if (v != null) {
                 String number = v.getString();
                 if (PduHeaders.FROM_INSERT_ADDRESS_TOKEN_STR.equals(number)) {
                     continue;
                 }
-                if ((myNumber == null || !PhoneNumberUtils.compare(number, myNumber)) &&
-                        !recipients.contains(number)) {
+                if (!isMyNumber(number, myNumbers) && !recipients.contains(number)) {
                     // Only add numbers which aren't my own number.
                     recipients.add(number);
                 }
             }
         }
+    }
+
+    private Set<String> getMyNumbers() {
+        HashSet<String> numbers = new HashSet<String>();
+        if (mTelephonyManager != null) {
+            try {
+                addMyNumber(numbers, mTelephonyManager.getLine1Number());
+            } catch (RuntimeException e) {
+                Timber.w(e, "Could not read default line number");
+            }
+        }
+
+        List<SubscriptionInfo> subscriptions = null;
+        SubscriptionManager subscriptionManager = null;
+        try {
+            subscriptionManager = mContext.getSystemService(SubscriptionManager.class);
+            if (subscriptionManager != null) {
+                subscriptions = subscriptionManager.getActiveSubscriptionInfoList();
+            }
+        } catch (RuntimeException e) {
+            Timber.w(e, "Could not list the active subscriptions");
+        }
+        if (subscriptions == null) {
+            return numbers;
+        }
+
+        for (SubscriptionInfo subscription : subscriptions) {
+            int subId = subscription.getSubscriptionId();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                try {
+                    addMyNumber(numbers, subscriptionManager.getPhoneNumber(subId));
+                } catch (RuntimeException e) {
+                    Timber.w(e, "Could not read the number of subscription %d", subId);
+                }
+            } else {
+                try {
+                    @SuppressWarnings("deprecation")
+                    String subNumber = subscription.getNumber();
+                    addMyNumber(numbers, subNumber);
+                } catch (RuntimeException e) {
+                    Timber.w(e, "Could not read subscription number %d", subId);
+                }
+            }
+            if (mTelephonyManager != null) {
+                try {
+                    addMyNumber(numbers,
+                            mTelephonyManager.createForSubscriptionId(subId).getLine1Number());
+                } catch (RuntimeException e) {
+                    Timber.w(e, "Could not read the line number of subscription %d", subId);
+                }
+            }
+        }
+        return numbers;
+    }
+
+    private static void addMyNumber(Set<String> numbers, String number) {
+        if (number != null && TextUtils.getTrimmedLength(number) > 0) {
+            numbers.add(number);
+        }
+    }
+
+    private static boolean isMyNumber(String number, Set<String> myNumbers) {
+        if (myNumbers == null) {
+            return false;
+        }
+        for (String myNumber : myNumbers) {
+            if (PhoneNumberUtils.compare(number, myNumber)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

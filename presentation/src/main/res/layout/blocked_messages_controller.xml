@@ -11,22 +11,54 @@
     android:layout_height="match_parent"
     android:background="?android:attr/windowBackground">
 
-    <org.prauga.messages.common.widget.QkTextView
+    <LinearLayout
         android:id="@+id/empty"
-        style="@style/TextSecondary"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center"
-        android:padding="56dp"
-        android:text="@string/blocked_messages_empty" />
+        android:orientation="vertical"
+        android:paddingStart="32dp"
+        android:paddingEnd="32dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ImageView
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_block_white_24dp"
+            app:tint="?android:attr/textColorTertiary" />
+
+        <org.prauga.messages.common.widget.QkTextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="2"
+            android:text="@string/shared_screens_blocked_messages_empty_title"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textStyle="bold"
+            app:textSize="toolbar" />
+
+        <org.prauga.messages.common.widget.QkTextView
+            style="@style/TextSecondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="@string/blocked_messages_empty" />
+
+    </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/conversations"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:clipToPadding="false"
         android:paddingTop="8dp"
-        android:paddingBottom="8dp"
+        android:paddingBottom="24dp"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-        tools:listitem="@layout/blocked_list_item" />
+        tools:listitem="@layout/conversation_list_item" />
 
 </FrameLayout>

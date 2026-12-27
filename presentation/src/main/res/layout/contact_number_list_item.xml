@@ -5,7 +5,6 @@
 -->
 
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -13,24 +12,22 @@
 
     <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/type"
+        style="@style/TextSecondary"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:textColor="?android:attr/textColorTertiary"
-        android:textStyle="bold"
-        app:textSize="secondary"
         tools:text="Mobile" />
 
     <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/address"
+        style="@style/TextSecondary"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:layout_weight="1"
         android:gravity="center_vertical"
-        android:textColor="?android:attr/textColorTertiary"
-        app:textSize="secondary"
-        tools:text="(123) 456-7890"
-        android:textDirection="ltr" />
+        android:textAlignment="viewStart"
+        android:textDirection="ltr"
+        tools:text="(123) 456-7890" />
 
 </LinearLayout>

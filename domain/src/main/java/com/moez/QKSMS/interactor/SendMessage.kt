@@ -30,6 +30,7 @@ constructor(
         val attachments: List<Attachment> = listOf(),
         val delay: Int = 0,
         val applySignature: Boolean = true,
+        val applySimpleCharacters: Boolean = true,
     )
 
     override fun buildObservable(params: Params): Flowable<*> =
@@ -55,6 +56,7 @@ constructor(
                         attachments,
                         delay,
                         applySignature,
+                        applySimpleCharacters,
                     )
                 }
 

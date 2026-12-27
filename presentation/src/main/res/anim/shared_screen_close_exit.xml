@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="@integer/shared_screen_motion_duration"
+    android:fromXDelta="0"
+    android:interpolator="@interpolator/shared_emphasized_decelerate"
+    android:toXDelta="100%p"
+    android:zAdjustment="top" />

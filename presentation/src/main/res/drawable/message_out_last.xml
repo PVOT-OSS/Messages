@@ -4,19 +4,26 @@
      SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:paddingLeft="@dimen/bubble_padding_horizontal"
+    android:paddingTop="@dimen/bubble_padding_vertical"
+    android:paddingRight="@dimen/bubble_padding_horizontal"
+    android:paddingBottom="@dimen/bubble_padding_bottom_tail">
 
-    <corners
-        android:bottomLeftRadius="18dp"
-        android:bottomRightRadius="18dp"
-        android:topLeftRadius="18dp"
-        android:topRightRadius="4dp" />
-    <solid android:color="@android:color/white" />
-    <padding
-        android:bottom="8dp"
-        android:left="12dp"
-        android:right="12dp"
-        android:top="8dp" />
+    <item android:bottom="@dimen/bubble_tail_height">
+        <shape android:shape="rectangle">
+            <size
+                android:width="@dimen/bubble_min_width"
+                android:height="@dimen/bubble_min_height" />
+            <corners android:radius="@dimen/bubble_radius" />
+            <solid android:color="@android:color/white" />
+        </shape>
+    </item>
 
-</shape>
+    <item
+        android:width="@dimen/bubble_tail_size"
+        android:height="@dimen/bubble_tail_size"
+        android:drawable="@drawable/bubble_tail_end"
+        android:gravity="bottom|end" />
+
+</layer-list>

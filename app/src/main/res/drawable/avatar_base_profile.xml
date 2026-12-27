@@ -1,29 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
 <!--
-     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
-     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: 2020 Microsoft Corporation
+     SPDX-License-Identifier: MIT
 -->
 
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="25"
-    android:viewportHeight="25">
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
     <group
-        android:translateX="1.2"
-        android:translateY="1">
+        android:scaleX="1.13"
+        android:scaleY="1.13"
+        android:translateX="10.44"
+        android:translateY="10.44">
+
         <path
-            android:fillColor="#00000000"
-            android:pathData="M18.395,20.33V18.394C18.395,17.367 17.987,16.382 17.26,15.656C16.534,14.93 15.549,14.522 14.522,14.522H8.713C7.686,14.522 6.701,14.93 5.975,15.656C5.249,16.382 4.841,17.367 4.841,18.394V20.33"
-            android:strokeWidth="1.93625"
-            android:strokeColor="#6B5CEE"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
-        <path
-            android:fillColor="#00000000"
-            android:pathData="M11.618,10.649C13.756,10.649 15.49,8.916 15.49,6.777C15.49,4.638 13.756,2.904 11.618,2.904C9.479,2.904 7.745,4.638 7.745,6.777C7.745,8.916 9.479,10.649 11.618,10.649Z"
-            android:strokeWidth="1.93625"
-            android:strokeColor="#6B5CEE"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
+            android:fillColor="@color/avatar_on"
+            android:pathData="M17.75 14C19 14 20 15 20 16.25v.92q-.01.88-.5 1.6Q17.13 22 12 22q-5.15 0-7.49-3.24a2.8 2.8 0 0 1-.5-1.6v-.91C4 15 5 14 6.24 14zM12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10" />
+
     </group>
 </vector>
