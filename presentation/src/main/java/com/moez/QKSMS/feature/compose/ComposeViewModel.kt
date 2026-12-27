@@ -97,6 +97,13 @@ private const val MAX_COPY_CHARS = 250_000
 
 private const val SEARCH_HIGHLIGHT_MILLIS = 1500L
 
+private data class SendDraft(
+    val body: String,
+    val state: ComposeState,
+    val conversationId: Long,
+    val addresses: List<String>,
+)
+
 class ComposeViewModel
 @Inject
 constructor(
@@ -510,11 +517,11 @@ constructor(
         // share the message text contents
         view.optionsItemIntent
             .filter { it == R.id.share }
-            .observeOn(Schedulers.io())
             .withLatestFrom(view.messagesSelectedIntent, conversation) { _, selection, conversation
                 ->
                 selection.of(conversation)
             }
+            .observeOn(Schedulers.io())
             .mapNotNull { selection ->
                 val filename =
                     "$SAVED_MESSAGE_TEXT_FILE_PREFIX${
@@ -589,6 +596,7 @@ constructor(
             }
             .autoDispose(view.scope())
             .subscribe { (selection, convo, currentState) ->
+                val validConvo = convo.takeIf { it.isValid }
                 val targetMessage = messageRepo.getMessage(selection.messageId) ?: return@subscribe
                 if (
                     targetMessage.isMe() ||
@@ -608,6 +616,15 @@ constructor(
                     return@subscribe
                 }
 
+                val subId = currentState.subscription?.subscriptionId ?: -1
+                val addresses =
+                    when {
+                        validConvo != null && validConvo.recipients.isNotEmpty() ->
+                            validConvo.recipients.map { it.address }
+                        else -> listOf(targetMessage.address)
+                    }
+                if (addresses.size > 1 && !groupMmsAllowed(subId)) return@subscribe
+
                 val body =
                     reactions.buildOutgoingReactionBody(
                         selection.emoji,
@@ -615,21 +632,16 @@ constructor(
                         selection.isRemoval,
                     ) ?: return@subscribe
 
-                val addresses =
-                    when {
-                        convo.recipients.isNotEmpty() -> convo.recipients.map { it.address }
-                        else -> listOf(targetMessage.address)
-                    }
-
                 val params =
                     SendMessage.Params(
-                        currentState.subscription?.subscriptionId ?: -1,
-                        convo.id.takeIf { it != 0L } ?: targetMessage.threadId,
+                        subId,
+                        validConvo?.id?.takeIf { it != 0L } ?: targetMessage.threadId,
                         addresses,
                         body,
                         listOf(),
                         0,
                         applySignature = false,
+                        applySimpleCharacters = false,
                     )
 
                 sendMessage.execute(params) { view.clearSelection() }
@@ -1072,14 +1084,22 @@ constructor(
             }
 
         // Show the remaining character counter when necessary
-        view.textChangedIntent
+        Observables.combineLatest(
+                view.textChangedIntent,
+                state.map { it.replyTo?.snippet.orEmpty() }.distinctUntilChanged(),
+                state.map { it.subscription?.subscriptionId ?: -1 }.distinctUntilChanged(),
+            ) { draft, replySnippet, subId ->
+                val text =
+                    if (replySnippet.isNotEmpty()) ReplyQuote.compose(replySnippet, draft.toString())
+                    else draft.toString()
+                text to subId
+            }
             .observeOn(Schedulers.computation())
-            .withLatestFrom(state) { draft, state -> draft to state.subscription?.subscriptionId }
-            .mapNotNull { (draft, subId) ->
+            .mapNotNull { (text, subId) ->
                 val sevenBit =
-                    smsSettings.simpleCharacters(subId ?: -1) &&
-                        SimpleCharacters.get(context).canConvertAll(draft.toString())
-                tryOrNull { SmsMessage.calculateLength(draft, sevenBit) }
+                    smsSettings.simpleCharacters(subId) &&
+                        SimpleCharacters.get(context).canConvertAll(text)
+                tryOrNull { SmsMessage.calculateLength(text, sevenBit) }
             }
             .map { array ->
                 val messages = array[0]
@@ -1309,29 +1329,40 @@ constructor(
 
         // Send a message when the send button is clicked, and disable editing mode if it's enabled
         view.sendIntent
-            .observeOn(Schedulers.io())
             .withLatestFrom(view.textChangedIntent, state, conversation, selectedChips) {
                 _,
                 body,
                 state,
                 conversation,
                 chips ->
+                val validConvo = conversation.takeIf { it.isValid }
+                val conversationId = validConvo?.id ?: 0L
+                val addresses =
+                    when (validConvo != null && validConvo.recipients.isNotEmpty()) {
+                        true -> validConvo.recipients.map { it.address }
+                        false -> chips.map { chip -> chip.address }
+                    }
+                SendDraft(body.toString(), state, conversationId, addresses)
+            }
+            .filter {
                 if (!permissionManager.isDefaultSms()) {
                     view.requestDefaultSms()
-                    return@withLatestFrom
+                    return@filter false
                 }
-
                 if (!permissionManager.hasSendSms()) {
                     view.requestSmsPermission()
-                    return@withLatestFrom
+                    return@filter false
                 }
-
+                true
+            }
+            .observeOn(Schedulers.io())
+            .doOnNext { (body, state, conversationId, addresses) ->
                 if (state.scheduled in 1..System.currentTimeMillis()) {
                     AndroidSchedulers.mainThread().scheduleDirect {
                         context.makeToast(R.string.compose_scheduled_future)
                         view.requestDatePicker(state.scheduled)
                     }
-                    return@withLatestFrom
+                    return@doOnNext
                 }
 
                 val delay =
@@ -1344,16 +1375,10 @@ constructor(
 
                 if ((delay != 0 || state.scheduled != 0L) && !permissionManager.hasExactAlarms()) {
                     navigator.showExactAlarmsSettings()
-                    return@withLatestFrom
+                    return@doOnNext
                 }
 
                 val subId = state.subscription?.subscriptionId ?: -1
-                val conversationId = (conversation.id)
-                val addresses =
-                    when (conversation.recipients.isNotEmpty()) {
-                        true -> conversation.recipients.map { it.address }
-                        false -> chips.map { chip -> chip.address }
-                    }
                 val sendAsGroup =
                     ((addresses.size > 1) && // if more than one address to send to
                         (!state
@@ -1364,8 +1389,8 @@ constructor(
 
                 val attachments = state.attachments
                 val text =
-                    state.replyTo?.let { reply -> ReplyQuote.compose(reply.snippet, body.toString()) }
-                        ?: body.toString()
+                    state.replyTo?.let { reply -> ReplyQuote.compose(reply.snippet, body) }
+                        ?: body
                 val sendCount = if (state.scheduled == 0L && !sendAsGroup) addresses.size else 1
                 val onSendComplete =
                     runAfter(sendCount) { attachments.forEach { it.removeCacheFile(context) } }
@@ -1512,6 +1537,7 @@ constructor(
                             hasError, // hasError being kinda misused to finish() compose activity
                         attachments = listOf(),
                         scheduled = 0,
+                        replyTo = null,
                     )
                 }
             }

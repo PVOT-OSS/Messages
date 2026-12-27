@@ -52,4 +52,18 @@ class ReplyQuoteTest {
         val text = "Just text"
         assertSame(text, ReplyQuote.style(context, text, Color.WHITE))
     }
+
+    @Test
+    fun truncateSnippetUsesAsciiEllipsisAndPreservesSurrogatePairs() {
+        val longAscii = "a".repeat(60)
+        val truncated = ReplyQuote.truncateSnippet(longAscii)
+        assertTrue(truncated.endsWith("..."))
+        assertTrue(truncated.length <= 50)
+        assertTrue(truncated.none { it == '…' })
+
+        val withEmojiAtBoundary = "a".repeat(46) + "😀" + "b".repeat(10)
+        val emojiTruncated = ReplyQuote.truncateSnippet(withEmojiAtBoundary)
+        assertTrue(emojiTruncated.endsWith("..."))
+        assertTrue(emojiTruncated.none { Character.isHighSurrogate(it) || Character.isLowSurrogate(it) })
+    }
 }
