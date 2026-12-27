@@ -26,6 +26,7 @@ import android.view.TouchDelegate
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
 import android.widget.CheckBox
@@ -222,13 +223,14 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
     private var barDeleteAnchor: View? = null
     private var permissionHint: PermissionHint? = null
     private var imeVisible = false
-    private var imeAnimating = false
+    private var activeImeAnimations = 0
     private var navInset = 0
     private var topBarTitleEnabled = false
     private var topBarTitleShown = false
     private var topBarDividerShown = false
     private var topBarSynced = false
-    private var filterMenu: PopupWindow? = null
+    private var filterMenu: MotionPopupWindow? = null
+    private val topBarPreDrawListener = ViewTreeObserver.OnPreDrawListener { syncTopBar() }
     private val filtered
         get() = filtersAvailable && (activeFilter != MessageCategory.ALL || unreadOnly)
 
@@ -266,8 +268,9 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
         binding.syncing.setOnInflateListener { _, inflated ->
             inflated.findViewById<ProgressBar>(R.id.syncingProgress)?.let {
-                it.progressTintList = ColorStateList.valueOf(theme.blockingFirst().theme)
-                it.indeterminateTintList = ColorStateList.valueOf(theme.blockingFirst().theme)
+                val accent = colors.theme().theme
+                it.progressTintList = ColorStateList.valueOf(accent)
+                it.indeterminateTintList = ColorStateList.valueOf(accent)
             }
         }
 
@@ -395,7 +398,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                 resources.getDimensionPixelSize(R.dimen.inbox_touch_target_extra),
                 listOf(binding.inboxEdit, binding.cVTopBar3, binding.inboxSelectAll),
             )
-        binding.root.viewTreeObserver.addOnPreDrawListener { syncTopBar() }
+        binding.root.viewTreeObserver.addOnPreDrawListener(topBarPreDrawListener)
 
         // Don't allow clicks to pass through the drawer layout
         binding.drawer.root.clicks().autoDispose(scope()).subscribe()
@@ -588,8 +591,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                 showBackButton(true)
                 if (binding.recyclerView.adapter !== searchAdapter)
                     binding.recyclerView.adapter = searchAdapter
-                searchAdapter.setQuery(state.page.query)
-                searchAdapter.data = state.page.data ?: listOf()
+                searchAdapter.submit(state.page.query, state.page.data ?: listOf())
                 itemTouchCallback.attachToRecyclerView(null)
                 binding.inboxEmptyIcon.setImageResource(R.drawable.ic_search)
                 val query = state.page.query
@@ -650,13 +652,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                 binding.syncing.isVisible = true
                 findViewById<ProgressBar>(R.id.syncingProgress)?.let { progress ->
                     progress.max = state.syncing.max
-                    ObjectAnimator.ofInt(
-                            progress,
-                            "progress",
-                            progress.progress,
-                            state.syncing.progress,
-                        )
-                        .start()
+                    progress.setProgress(state.syncing.progress, true)
                     progress.isIndeterminate = state.syncing.indeterminate
                 }
             }
@@ -683,10 +679,18 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
     override fun onResume() = super.onResume().also { activityResumedIntent.onNext(true) }
 
-    override fun onPause() = super.onPause().also { activityResumedIntent.onNext(false) }
+    override fun onPause() =
+        super.onPause().also {
+            filterMenu?.dismiss()
+            activityResumedIntent.onNext(false)
+        }
 
     override fun onDestroy() {
-        filterMenu?.dismiss()
+        if (binding.root.viewTreeObserver.isAlive) {
+            binding.root.viewTreeObserver.removeOnPreDrawListener(topBarPreDrawListener)
+        }
+        filterMenu?.dismissImmediately()
+        filterMenu = null
         itemTouchCallback.attachToRecyclerView(null)
         binding.recyclerView.adapter = null
         super.onDestroy()
@@ -703,7 +707,11 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
                 }
         }
 
-    override fun requestDefaultSms() = navigator.showDefaultSmsDialog(this)
+    override fun requestDefaultSms() {
+        pendingDelete = null
+        itemTouchCallback.close()
+        navigator.showDefaultSmsDialog(this)
+    }
 
     override fun restartActivity() {
         finish()
@@ -842,7 +850,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             view.updatePadding(left = bars.left, top = bars.top, right = bars.right, bottom = 0)
             navInset = bars.bottom
-            if (!imeAnimating) placeBottomBar(ime.bottom)
+            if (activeImeAnimations == 0) placeBottomBar(ime.bottom)
             imeVisible = ime.bottom > 0
             syncImeBackdrop()
             insets
@@ -853,7 +861,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
             object :
                 WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
                 override fun onPrepare(animation: WindowInsetsAnimationCompat) {
-                    if (animation.isIme()) imeAnimating = true
+                    if (animation.isIme()) activeImeAnimations++
                 }
 
                 override fun onProgress(
@@ -868,12 +876,14 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
                 override fun onEnd(animation: WindowInsetsAnimationCompat) {
                     if (!animation.isIme()) return
-                    imeAnimating = false
-                    val ime =
-                        ViewCompat.getRootWindowInsets(content)
-                            ?.getInsets(WindowInsetsCompat.Type.ime())
-                            ?.bottom ?: 0
-                    placeBottomBar(ime)
+                    activeImeAnimations = (activeImeAnimations - 1).coerceAtLeast(0)
+                    if (activeImeAnimations == 0) {
+                        val ime =
+                            ViewCompat.getRootWindowInsets(content)
+                                ?.getInsets(WindowInsetsCompat.Type.ime())
+                                ?.bottom ?: 0
+                        placeBottomBar(ime)
+                    }
                 }
             },
         )
@@ -1171,7 +1181,7 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
         val gap = resources.getDimensionPixelSize(R.dimen.inbox_bottom_bar_gap)
         val bottomSpace = (list.bottom - binding.inboxSnackbarAnchor.top).coerceAtLeast(0) + gap
-        if (!imeAnimating && list.paddingBottom != bottomSpace) {
+        if (activeImeAnimations == 0 && list.paddingBottom != bottomSpace) {
             list.updatePadding(bottom = bottomSpace)
             return false
         }
@@ -1179,7 +1189,8 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         if (fitTopBarTitle()) return false
 
         val conversations = list.adapter === inboxAdapter
-        val loadedEmpty = conversationsAdapter.data?.let { it.isLoaded && it.isEmpty() } == true
+        val loadedEmpty =
+            conversationsAdapter.data?.let { it.isValid && it.isLoaded && it.isEmpty() } == true
         if (conversations && loadedEmpty && conversationsAdapter.selecting) {
             setSelecting(false)
             return false
@@ -1363,6 +1374,8 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
     }
 
     private fun showDeletePopover(anchor: View, conversations: List<Long>, above: Boolean = false) {
+        if (isFinishing || isDestroyed || !binding.root.isAttachedToWindow) return
+        if (binding.root.width <= 0 || binding.root.height <= 0) return
         filterMenu?.dismiss()
 
         val content = InboxDeletePopoverBinding.inflate(layoutInflater)
@@ -1382,10 +1395,12 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
 
         val margin = resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_margin)
         val gap = resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_offset)
+        val maxWidth = (binding.root.width - 2 * margin).coerceAtLeast(1)
         val width =
             resources
                 .getDimensionPixelSize(R.dimen.inbox_delete_popover_width)
-                .coerceAtMost(binding.root.width - 2 * margin)
+                .coerceAtMost(maxWidth)
+                .coerceAtLeast(1)
         content.root.measure(
             View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
@@ -1482,6 +1497,8 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         yOffset: Int? = null,
         onClick: (Int) -> Unit,
     ) {
+        if (isFinishing || isDestroyed || !binding.root.isAttachedToWindow) return
+        if (binding.root.width <= 0 || binding.root.height <= 0) return
         filterMenu?.dismiss()
         itemTouchCallback.close()
         dismissKeyboard()
@@ -1542,10 +1559,12 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         val margin = resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_margin)
         val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         content.root.measure(unspecified, unspecified)
+        val maxWidth = (binding.root.width - 2 * margin).coerceAtLeast(1)
         val width =
             content.root.measuredWidth
                 .coerceAtLeast(resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_width))
-                .coerceAtMost(binding.root.width - 2 * margin)
+                .coerceAtMost(maxWidth)
+                .coerceAtLeast(1)
         content.root.measure(
             View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
             unspecified,
@@ -1555,9 +1574,9 @@ class MainActivity : QkThemedActivity<MainActivityBinding>(MainActivityBinding::
         val offset = yOffset ?: if (overlap) 0 else -gap
         content.root.clipToOutline = true
         PopupWindowCompat.setOverlapAnchor(popup, overlap)
+        val availableHeight = (popup.getMaxAvailableHeight(anchor, offset) - margin).coerceAtLeast(1)
         popup.width = width
-        popup.height =
-            min(content.root.measuredHeight, popup.getMaxAvailableHeight(anchor, offset) - margin)
+        popup.height = min(content.root.measuredHeight, availableHeight).coerceAtLeast(1)
         popup.elevation = resources.getDimension(R.dimen.inbox_filter_menu_elevation)
         popup.isOutsideTouchable = true
         popup.setOnDismissListener {

@@ -56,6 +56,7 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
     private var velocity: VelocityTracker? = null
     private var candidate: ConversationListItemBinding? = null
     private var open: ConversationListItemBinding? = null
+    private var activePointerId = MotionEvent.INVALID_POINTER_ID
     private var dragging = false
     private var swallowTap = false
     private var armed = false
@@ -78,12 +79,13 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
             old.removeOnScrollListener(scrollListener)
         }
         recyclerView = view
-        candidate = null
+        endGesture()
         view?.addOnItemTouchListener(this)
         view?.addOnScrollListener(scrollListener)
     }
 
     fun close(animate: Boolean = true) {
+        cancelDrag(animate)
         val row = open ?: return
         open = null
         if (animate) {
@@ -95,11 +97,27 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
         }
     }
 
+    private fun cancelDrag(animate: Boolean = false) {
+        val dragged = candidate.takeIf { dragging }
+        endGesture()
+        if (dragged != null) {
+            dragged.restButtons()
+            if (animate) {
+                settle(dragged, 0f)
+            } else {
+                dragged.inboxRowContent.animate().cancel()
+                dragged.inboxRowContent.cancelSpring(DynamicAnimation.TRANSLATION_X)
+                dragged.showSwipe(0f)
+            }
+        }
+    }
+
     override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 velocity?.recycle()
                 velocity = VelocityTracker.obtain().apply { addMovement(e) }
+                activePointerId = e.getPointerId(0)
                 downX = e.x
                 downY = e.y
                 dragging = false
@@ -126,8 +144,15 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
 
             MotionEvent.ACTION_MOVE -> {
                 velocity?.addMovement(e)
-                val dx = e.x - downX
-                val dy = e.y - downY
+                val index = e.findPointerIndex(activePointerId)
+                if (index < 0) {
+                    endGesture()
+                    return false
+                }
+                val x = e.getX(index)
+                val y = e.getY(index)
+                val dx = x - downX
+                val dy = y - downY
                 if (abs(dx) > touchSlop || abs(dy) > touchSlop) swallowTap = false
                 val row = candidate ?: return false
                 if (abs(dy) > touchSlop && abs(dy) >= abs(dx)) {
@@ -139,8 +164,15 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
                         candidate = null
                         return false
                     }
-                    startDrag(rv, row, e.x)
+                    startDrag(rv, row, x)
                     return true
+                }
+            }
+
+            MotionEvent.ACTION_POINTER_UP -> {
+                val actionIndex = e.actionIndex
+                if (e.getPointerId(actionIndex) == activePointerId) {
+                    endGesture()
                 }
             }
 
@@ -163,7 +195,13 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
         velocity?.addMovement(e)
         when (e.actionMasked) {
             MotionEvent.ACTION_MOVE -> {
-                val translation = clamp(row, startX + e.x - downX)
+                val index = e.findPointerIndex(activePointerId)
+                if (index < 0) {
+                    endGesture()
+                    release(row, 0f, commit = false)
+                    return
+                }
+                val translation = clamp(row, startX + e.getX(index) - downX)
                 val fullSwipe = row.fullSwipe(translation)
                 if (fullSwipe != armed) {
                     armed = fullSwipe
@@ -175,6 +213,16 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
                         ?.start()
                 }
                 row.showSwipe(translation, armed)
+            }
+
+            MotionEvent.ACTION_POINTER_UP -> {
+                val actionIndex = e.actionIndex
+                if (e.getPointerId(actionIndex) == activePointerId) {
+                    val newIndex = if (actionIndex == 0) 1 else 0
+                    activePointerId = e.getPointerId(newIndex)
+                    downX = e.getX(newIndex)
+                    startX = row.inboxRowContent.translationX
+                }
             }
 
             MotionEvent.ACTION_UP -> {
@@ -196,8 +244,7 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
 
     override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
         if (disallowIntercept && !dragging) {
-            candidate = null
-            swallowTap = false
+            endGesture()
         }
     }
 
@@ -215,6 +262,7 @@ class ConversationItemTouchCallback @Inject constructor(context: Context) :
     private fun endGesture() {
         dragging = false
         candidate = null
+        activePointerId = MotionEvent.INVALID_POINTER_ID
         swallowTap = false
         armed = false
         velocity?.recycle()
@@ -381,7 +429,8 @@ internal fun ConversationListItemBinding.showSwipe(translation: Float, armed: Bo
     val scale = ratio.coerceAtLeast(MIN_BUTTON_SCALE)
     group.translationX = (reveal - shown).coerceAtLeast(0f) * edge
     group.alpha = ratio
-    group.children.forEach { button ->
+    for (i in 0 until group.childCount) {
+        val button = group.getChildAt(i)
         button.scaleX = scale
         button.scaleY = scale
     }
@@ -399,14 +448,18 @@ private fun ConversationListItemBinding.outermost(end: Boolean): View? =
     }
 
 private fun ConversationListItemBinding.restButtons() {
-    listOf<ViewGroup>(inboxSwipeStart, inboxSwipeEnd).forEach { group ->
-        group.translationX = 0f
-        group.children.forEach { button ->
-            button.animate().cancel()
-            button.alpha = 1f
-            button.translationX = 0f
-            button.scaleX = 1f
-            button.scaleY = 1f
-        }
+    resetSwipeGroup(inboxSwipeStart)
+    resetSwipeGroup(inboxSwipeEnd)
+}
+
+private fun resetSwipeGroup(group: ViewGroup) {
+    group.translationX = 0f
+    for (i in 0 until group.childCount) {
+        val button = group.getChildAt(i)
+        button.animate().cancel()
+        button.alpha = 1f
+        button.translationX = 0f
+        button.scaleX = 1f
+        button.scaleY = 1f
     }
 }

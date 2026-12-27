@@ -25,19 +25,13 @@ fun RecyclerView.Adapter<*>.autoScrollToStart(recyclerView: RecyclerView) {
                     }
                 } else {
                     val firstVisiblePosition = layoutManager.findFirstVisibleItemPosition()
-                    if (firstVisiblePosition == 0) {
-                        recyclerView.scrollToPosition(positionStart)
+                    if (firstVisiblePosition == 0 && positionStart == 0) {
+                        recyclerView.scrollToPosition(0)
                     }
                 }
             }
 
-            override fun onItemRangeChanged(positionStart: Int, itemCount: Int) {
-                val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
-
-                if (!layoutManager.stackFromEnd) {
-                    onItemRangeInserted(positionStart, itemCount)
-                }
-            }
+            override fun onItemRangeChanged(positionStart: Int, itemCount: Int) = Unit
         }
     )
 }
