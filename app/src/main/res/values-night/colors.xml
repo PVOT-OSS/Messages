@@ -46,8 +46,8 @@
     <color name="avatar_view_color">#45556c</color>
     <color name="avatar_icon_color">@android:color/white</color>
 
-    <color name="scheme_primary">#5A4BFF</color>
-    <color name="scheme_on_primary">#FFFFFF</color>
+    <color name="scheme_primary">#A8A0FF</color>
+    <color name="scheme_on_primary">#1B1464</color>
     <color name="scheme_primary_container">#434078</color>
     <color name="scheme_on_primary_container">#E3DFFF</color>
     <color name="scheme_secondary">#C7C4DC</color>

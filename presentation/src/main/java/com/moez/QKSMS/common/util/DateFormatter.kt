@@ -29,30 +29,25 @@ import org.prauga.messages.common.util.extensions.isSameYear
 @Singleton
 class DateFormatter @Inject constructor(val context: Context) {
 
-    /**
-     * Formats the [pattern] correctly for the current locale, and replaces 12 hour format with 24
-     * hour format if necessary
-     */
-    private fun getFormatter(pattern: String): SimpleDateFormat {
-        var formattedPattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), pattern)
+    private val formatters = ThreadLocal<HashMap<String, SimpleDateFormat>>()
 
-        if (DateFormat.is24HourFormat(context)) {
-            formattedPattern =
-                formattedPattern
-                    .replace("h", "HH")
-                    .replace("K", "HH")
-                    .replace("\\s+a".toRegex(), "")
+    private fun getFormatter(skeleton12: String, skeleton24: String = skeleton12): SimpleDateFormat {
+        val locale = Locale.getDefault()
+        val is24Hour = DateFormat.is24HourFormat(context)
+        val skeleton = if (is24Hour) skeleton24 else skeleton12
+        val key = "${locale.toLanguageTag()}|$is24Hour|$skeleton"
+        val cache = formatters.get() ?: HashMap<String, SimpleDateFormat>().also(formatters::set)
+        return cache.getOrPut(key) {
+            SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
         }
-
-        return SimpleDateFormat(formattedPattern, Locale.getDefault())
     }
 
     fun getDetailedTimestamp(date: Long): String {
-        return getFormatter("M/d/y, h:mm:ss a").format(date)
+        return getFormatter("M/d/y, h:mm:ss a", "M/d/y, H:mm:ss").format(date)
     }
 
     fun getTimestamp(date: Long): String {
-        return getFormatter("h:mm a").format(date)
+        return getFormatter("h:mm a", "H:mm").format(date)
     }
 
     fun getMessageTimestamp(date: Long): String {
@@ -61,10 +56,10 @@ class DateFormatter @Inject constructor(val context: Context) {
         then.timeInMillis = date
 
         return when {
-            now.isSameDay(then) -> getFormatter("h:mm a")
-            now.isSameWeek(then) -> getFormatter("E h:mm a")
-            now.isSameYear(then) -> getFormatter("MMM d, h:mm a")
-            else -> getFormatter("MMM d yyyy, h:mm a")
+            now.isSameDay(then) -> getFormatter("h:mm a", "H:mm")
+            now.isSameWeek(then) -> getFormatter("E h:mm a", "E H:mm")
+            now.isSameYear(then) -> getFormatter("MMM d, h:mm a", "MMM d, H:mm")
+            else -> getFormatter("MMM d yyyy, h:mm a", "MMM d yyyy, H:mm")
         }.format(date)
     }
 
@@ -81,7 +76,7 @@ class DateFormatter @Inject constructor(val context: Context) {
         return buildSpannedString {
             inSpans(dayStyle()) { append(day) }
             append(' ')
-            append(getFormatter("h:mm a").format(date))
+            append(getFormatter("h:mm a", "H:mm").format(date))
         }
     }
 
@@ -89,7 +84,7 @@ class DateFormatter @Inject constructor(val context: Context) {
         val days = daysAgo(date)
 
         return when {
-            days == 0 -> getFormatter("h:mm a").format(date)
+            days == 0 -> getFormatter("h:mm a", "H:mm").format(date)
             days == 1 -> relativeDay(date)
             days in 2..6 -> getFormatter("EEEE").format(date)
             isThisYear(date) -> getFormatter("MMM d").format(date)

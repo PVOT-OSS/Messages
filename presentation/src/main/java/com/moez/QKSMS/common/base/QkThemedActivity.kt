@@ -101,6 +101,9 @@ abstract class QkThemedActivity<Vb : ViewBinding>(inflate: (LayoutInflater) -> V
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(getActivityThemeRes())
+        if (!prefs.systemFont.get()) {
+            getTheme().applyStyle(R.style.ThemeOverlay_Messages_AppFont, true)
+        }
         super.onCreate(savedInstanceState)
 
         // When certain preferences change, we need to recreate the activity
@@ -115,7 +118,8 @@ abstract class QkThemedActivity<Vb : ViewBinding>(inflate: (LayoutInflater) -> V
         if (!resolveThemeBoolean(android.R.attr.windowIsFloating)) {
             val bars =
                 when (resolveThemeBoolean(R.attr.isLightTheme)) {
-                    true -> SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    true ->
+                        SystemBarStyle.light(Color.TRANSPARENT, Color.argb(0x80, 0x1b, 0x1b, 0x1b))
                     false -> SystemBarStyle.dark(Color.TRANSPARENT)
                 }
             enableEdgeToEdge(bars, bars)
@@ -135,7 +139,8 @@ abstract class QkThemedActivity<Vb : ViewBinding>(inflate: (LayoutInflater) -> V
 
         // Set the color for the overflow and navigation icon
         val textSecondary = resolveThemeColor(android.R.attr.textColorSecondary)
-        toolbarView?.overflowIcon = toolbarView?.overflowIcon?.apply { setTint(textSecondary) }
+        toolbarView?.overflowIcon =
+            toolbarView?.overflowIcon?.mutate()?.apply { setTint(textSecondary) }
 
         // Update the colours of the menu items
         Observables.combineLatest(menu, theme) { menu, theme ->

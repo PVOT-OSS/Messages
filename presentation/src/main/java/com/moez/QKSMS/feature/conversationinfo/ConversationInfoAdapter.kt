@@ -176,9 +176,10 @@ constructor(
         when (val item = getItem(position)) {
             is ConversationInfoHeader -> {
                 val binding = InfoHeaderBinding.bind(holder.containerView)
-                val recipient = item.recipients.singleOrNull()
+                val validRecipients = item.recipients.filter { it.isValid }
+                val recipient = validRecipients.singleOrNull()
 
-                binding.avatars.recipients = item.recipients
+                binding.avatars.recipients = validRecipients
 
                 binding.title.collapseEnabled = item.collapsible
                 binding.title.text = item.title
@@ -212,7 +213,8 @@ constructor(
                 val inflater = LayoutInflater.from(binding.root.context)
 
                 binding.recipients.removeAllViews()
-                item.recipients.forEachIndexed { index, recipient ->
+                val validRecipients = item.recipients.filter { it.isValid }
+                validRecipients.forEachIndexed { index, recipient ->
                     val row =
                         ConversationRecipientListItemBinding.inflate(
                             inflater,
@@ -229,7 +231,7 @@ constructor(
                     row.address.setVisible(recipient.hasOwnName())
 
                     row.add.setVisible(recipient.contact == null)
-                    row.divider.setVisible(index < item.recipients.lastIndex)
+                    row.divider.setVisible(index < validRecipients.lastIndex)
 
                     row.root.setOnClickListener { recipientClicks.onNext(recipientId) }
                     row.root.setOnLongClickListener {

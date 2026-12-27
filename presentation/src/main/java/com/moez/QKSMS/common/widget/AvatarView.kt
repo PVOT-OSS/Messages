@@ -20,6 +20,7 @@ import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.GlideException
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
+import com.bumptech.glide.signature.ObjectKey
 import javax.inject.Inject
 import kotlin.math.min
 import org.prauga.messages.R
@@ -116,15 +117,11 @@ class AvatarView @JvmOverloads constructor(context: Context, attrs: AttributeSet
         }
     }
 
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        scaleInitials(
-            min(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
-        )
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-    }
+    private var loadedPhoto: Pair<String?, Long?>? = null
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        scaleInitials(min(w, h))
         updateShape()
     }
 
@@ -173,12 +170,24 @@ class AvatarView @JvmOverloads constructor(context: Context, attrs: AttributeSet
         scaleInitials(min(width, height))
         updateShape()
 
+        val photoKey = photoUri to lastUpdated
+        if (photoKey == loadedPhoto) return
+        loadedPhoto = photoKey
+
         layout.photo.setImageDrawable(null)
         val uri = photoUri
         if (uri != null) {
-            val requests = GlideApp.with(layout.photo)
-            requests.load(uri).listener(photoShown).into(layout.photo)
-            photoRequests = requests
+            try {
+                val requests = GlideApp.with(layout.photo)
+                requests
+                    .load(uri)
+                    .signature(ObjectKey(lastUpdated ?: 0L))
+                    .listener(photoShown)
+                    .into(layout.photo)
+                photoRequests = requests
+            } catch (_: IllegalArgumentException) {
+                loadedPhoto = null
+            }
         } else {
             photoRequests?.clear(layout.photo)
             photoRequests = null

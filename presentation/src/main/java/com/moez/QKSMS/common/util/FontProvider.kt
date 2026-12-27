@@ -18,6 +18,7 @@ import timber.log.Timber
 class FontProvider @Inject constructor(context: Context) {
 
     private var lato: Typeface? = null
+    private var failed = false
     private val pendingCallbacks = ArrayList<(Typeface) -> Unit>()
 
     init {
@@ -26,6 +27,8 @@ class FontProvider @Inject constructor(context: Context) {
             R.font.google_sans,
             object : ResourcesCompat.FontCallback() {
                 override fun onFontRetrievalFailed(reason: Int) {
+                    failed = true
+                    pendingCallbacks.clear()
                     Timber.w("Font retrieval failed: $reason")
                 }
 
@@ -41,6 +44,7 @@ class FontProvider @Inject constructor(context: Context) {
     }
 
     fun getLato(callback: (Typeface) -> Unit) {
+        if (failed) return
         lato?.run(callback) ?: pendingCallbacks.add(callback)
     }
 }
