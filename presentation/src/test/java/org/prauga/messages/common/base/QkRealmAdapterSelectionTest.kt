@@ -46,6 +46,8 @@ class QkRealmAdapterSelectionTest {
         fun longPressOff(id: Long) = toggleSelection(id, force = false)
 
         fun selected(id: Long) = isSelected(id)
+
+        fun setBatch(ids: Collection<Long>) = setSelection(ids)
     }
 
     private fun Adapter.observe() = TestObserver<Selection>().also { selections.subscribe(it) }
@@ -156,5 +158,17 @@ class QkRealmAdapterSelectionTest {
 
         assertFalse(adapter.longPressOff(1))
         assertFalse(adapter.selected(1))
+    }
+
+    @Test
+    fun givenBatchSelection_whenSetSelection_thenEmitsOnceWithAllIds() {
+        val adapter = Adapter(5, selectAllByRange = false)
+        val ids = TestObserver<List<Long>>().also { adapter.selectionChanges.subscribe(it) }
+
+        adapter.setBatch(listOf(1L, 3L, 5L, 3L))
+
+        assertEquals(1, ids.valueCount())
+        assertEquals(listOf(1L, 3L, 5L), ids.values().single())
+        assertTrue(adapter.selected(1L) && adapter.selected(3L) && adapter.selected(5L))
     }
 }

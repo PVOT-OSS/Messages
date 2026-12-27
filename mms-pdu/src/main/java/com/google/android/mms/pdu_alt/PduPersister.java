@@ -1482,8 +1482,8 @@ public class PduPersister {
      * @param addressMap      a HashMap of the addresses from the ADDRESS_FIELDS header
      * @param excludeMyNumber if true, the number of this phone will be excluded from recipients
      */
-    private void loadRecipients(int addressType, HashSet<String> recipients,
-                                HashMap<Integer, EncodedStringValue[]> addressMap, Set<String> myNumbers) {
+    void loadRecipients(int addressType, HashSet<String> recipients,
+                        HashMap<Integer, EncodedStringValue[]> addressMap, Set<String> myNumbers) {
         EncodedStringValue[] array = addressMap.get(addressType);
         if (array == null) {
             return;
@@ -1509,7 +1509,7 @@ public class PduPersister {
         }
     }
 
-    private Set<String> getMyNumbers() {
+    Set<String> getMyNumbers() {
         HashSet<String> numbers = new HashSet<String>();
         if (mTelephonyManager != null) {
             try {
