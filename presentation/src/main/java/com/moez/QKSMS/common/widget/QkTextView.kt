@@ -37,6 +37,8 @@ open class QkTextView @JvmOverloads constructor(context: Context, attrs: Attribu
 
     private var collapseSource: CharSequence? = null
     private var collapsing = false
+    private var lastCollapseSource: CharSequence? = null
+    private var lastCollapseWidth: Int = -1
 
     init {
         if (!isInEditMode) {
@@ -66,8 +68,12 @@ open class QkTextView @JvmOverloads constructor(context: Context, attrs: Attribu
         val source = collapseSource ?: text ?: return
         collapseSource = source
 
-        val names = source.split(", ")
         val available = width - compoundPaddingLeft - compoundPaddingRight
+        if (source == lastCollapseSource && available == lastCollapseWidth) return
+        lastCollapseSource = source
+        lastCollapseWidth = available
+
+        val names = source.split(", ")
         if (names.size < 2 || available <= 0) return
 
         val target =

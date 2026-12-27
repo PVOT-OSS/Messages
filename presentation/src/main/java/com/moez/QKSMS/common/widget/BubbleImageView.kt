@@ -36,6 +36,7 @@ class BubbleImageView @JvmOverloads constructor(context: Context, attrs: Attribu
 
     var bubbleStyle = Style.ONLY
         set(value) {
+            if (field == value) return
             field = value
             setPath()
             invalidate()
@@ -43,6 +44,7 @@ class BubbleImageView @JvmOverloads constructor(context: Context, attrs: Attribu
 
     var tail = false
         set(value) {
+            if (field == value) return
             field = value
             setPath()
             invalidate()
@@ -50,6 +52,7 @@ class BubbleImageView @JvmOverloads constructor(context: Context, attrs: Attribu
 
     var isMe = false
         set(value) {
+            if (field == value) return
             field = value
             setPath()
             invalidate()
@@ -68,6 +71,9 @@ class BubbleImageView @JvmOverloads constructor(context: Context, attrs: Attribu
     private val tailPath = Path()
     private val tailMatrix = Matrix()
 
+    private val cornerRectSmall = RectF()
+    private val cornerRectLarge = RectF()
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         setPath()
@@ -80,24 +86,27 @@ class BubbleImageView @JvmOverloads constructor(context: Context, attrs: Attribu
     }
 
     override fun onDraw(canvas: Canvas) {
-        if (!path.isEmpty) {
-            canvas.clipPath(path)
+        if (path.isEmpty) {
+            super.onDraw(canvas)
+            return
         }
 
+        val checkpoint = canvas.save()
+        canvas.clipPath(path)
         super.onDraw(canvas)
+        canvas.restoreToCount(checkpoint)
     }
 
     private fun setPath() {
         path.rewind()
+        if (width <= 0 || height <= 0) return
 
         val width = width.toFloat()
         val fullHeight = height.toFloat()
         val height = if (tail) fullHeight - tailHeight else fullHeight
 
-        val cornerRectSmall =
-            RectF().apply { set(-radiusSmall, -radiusSmall, radiusSmall, radiusSmall) }
-        val cornerRectLarge =
-            RectF().apply { set(-radiusLarge, -radiusLarge, radiusLarge, radiusLarge) }
+        cornerRectSmall.set(-radiusSmall, -radiusSmall, radiusSmall, radiusSmall)
+        cornerRectLarge.set(-radiusLarge, -radiusLarge, radiusLarge, radiusLarge)
 
         if (bubbleStyle.topLeft) {
             cornerRectLarge.offsetTo(0f, 0f)

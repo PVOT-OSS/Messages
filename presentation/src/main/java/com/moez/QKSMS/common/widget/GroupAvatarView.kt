@@ -42,9 +42,11 @@ class GroupAvatarView @JvmOverloads constructor(context: Context, attrs: Attribu
         }
     }
 
+    private var isGroupLayout: Boolean? = null
+
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
-        updateGap()
+        if (recipients.size >= 2) rebuildGap()
     }
 
     override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
@@ -70,20 +72,27 @@ class GroupAvatarView @JvmOverloads constructor(context: Context, attrs: Attribu
 
     private fun updateView() {
         val group = recipients.size > 1
-        val padding = (if (group) PAIR_PADDING_DP else SINGLE_PADDING_DP).dpToPx(context)
-
-        layout.avatar1Frame.updateLayoutParams<LayoutParams> {
-            matchConstraintPercentWidth = if (group) PAIR_WIDTH else 1.0f
+        if (isGroupLayout != group) {
+            isGroupLayout = group
+            val padding = (if (group) PAIR_PADDING_DP else SINGLE_PADDING_DP).dpToPx(context)
+            layout.avatar1Frame.updateLayoutParams<LayoutParams> {
+                matchConstraintPercentWidth = if (group) PAIR_WIDTH else 1.0f
+            }
+            layout.avatar1Frame.setPadding(padding, padding, padding, padding)
+            layout.avatar2Frame.isVisible = group
         }
-        layout.avatar1Frame.setPadding(padding, padding, padding, padding)
-        layout.avatar2Frame.isVisible = group
 
         recipients.getOrNull(0).run(layout.avatar1::setRecipient)
         recipients.getOrNull(1).run(layout.avatar2::setRecipient)
-        updateGap()
+        if (group) updateGap() else gap.rewind()
     }
 
     private fun updateGap() {
+        rebuildGap()
+        invalidate()
+    }
+
+    private fun rebuildGap() {
         val frame = layout.avatar1Frame
         val radius = layout.avatar1.cornerRadius() + frame.paddingTop
         gap.rewind()
@@ -96,7 +105,6 @@ class GroupAvatarView @JvmOverloads constructor(context: Context, attrs: Attribu
             radius,
             Path.Direction.CW,
         )
-        invalidate()
     }
 
     private companion object {

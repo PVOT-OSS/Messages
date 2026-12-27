@@ -124,7 +124,7 @@ class ContactsActivity :
             }
         )
         binding.toLabel.text = getString(R.string.compose_details_to, "").trim()
-        binding.close.setOnClickListener { onBackPressed() }
+        binding.close.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         binding.allowContacts.setOnClickListener { requestContacts() }
         viewModel.bindView(this)
 

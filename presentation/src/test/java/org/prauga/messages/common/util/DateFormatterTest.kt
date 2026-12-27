@@ -5,7 +5,9 @@
 
 package org.prauga.messages.common.util
 
+import android.content.Context
 import android.os.SystemClock
+import android.provider.Settings
 import android.text.Spanned
 import androidx.test.core.app.ApplicationProvider
 import java.text.SimpleDateFormat
@@ -13,6 +15,7 @@ import java.util.Calendar
 import java.util.Locale
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -79,5 +82,27 @@ class DateFormatterTest {
 
         assertTrue(text, text.startsWith("Tomorrow"))
         assertTrue(text, text.contains("12:00"))
+    }
+
+    @Test
+    fun given24HourClock_whenFormattingAfternoon_thenNoZeroPrefixOrAmPm() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, "24")
+        val afternoon =
+            Calendar.getInstance()
+                .apply {
+                    set(Calendar.HOUR_OF_DAY, 14)
+                    set(Calendar.MINUTE, 30)
+                    set(Calendar.SECOND, 0)
+                }
+                .timeInMillis
+
+        listOf(Locale.forLanguageTag("en-IN"), Locale.KOREA, Locale.SIMPLIFIED_CHINESE).forEach { loc ->
+            Locale.setDefault(loc)
+            val formatted = formatter.getTimestamp(afternoon)
+            assertFalse("Unexpected 4-digit hour in $loc: $formatted", formatted.contains("0014"))
+            assertTrue("Expected 14:30 in $loc: $formatted", formatted.contains("14:30"))
+            assertFalse("Unexpected AM/PM marker in $loc: $formatted", formatted.contains("오후") || formatted.contains("下午") || formatted.contains("PM"))
+        }
     }
 }

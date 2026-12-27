@@ -11,5 +11,5 @@
         android:topRightRadius="24dp"
         android:bottomLeftRadius="24dp"
         android:bottomRightRadius="4dp" />
-    <solid android:color="?android:attr/colorAccent" />
+    <solid android:color="?attr/colorPrimary" />
 </shape>

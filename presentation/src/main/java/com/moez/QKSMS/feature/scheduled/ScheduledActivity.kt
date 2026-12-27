@@ -67,8 +67,17 @@ class ScheduledActivity :
         ViewModelProvider(this, viewModelFactory)[ScheduledViewModel::class.java]
     }
 
-    private var moreMenu: PopupWindow? = null
+    private var moreMenu: MotionPopupWindow? = null
     private var selectedCount = 0
+    private var exactAlarmsAllowed = true
+    private val alarmHintObserver =
+        object : androidx.recyclerview.widget.RecyclerView.AdapterDataObserver() {
+            override fun onChanged() = syncAlarmHint()
+
+            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = syncAlarmHint()
+
+            override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) = syncAlarmHint()
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AndroidInjection.inject(this)
@@ -80,6 +89,7 @@ class ScheduledActivity :
         viewModel.bindView(this)
 
         scheduledMessageAdapter.emptyView = binding.empty
+        scheduledMessageAdapter.registerAdapterDataObserver(alarmHintObserver)
         binding.messages.adapter = scheduledMessageAdapter
 
         binding.scheduledScroll.setOnScrollChangeListener(
@@ -120,12 +130,16 @@ class ScheduledActivity :
         binding.toolbar.menu.findItem(R.id.more)?.isVisible = selecting
         if (!selecting) moreMenu?.dismiss()
 
-        binding.alarmHint.isVisible =
-            !state.exactAlarmsAllowed && scheduledMessageAdapter.itemCount > 0
+        exactAlarmsAllowed = state.exactAlarmsAllowed
+        syncAlarmHint()
 
         // show compose button
         binding.compose.isVisible = state.upgraded && (state.conversationId == null)
         binding.upgrade.isVisible = !state.upgraded
+    }
+
+    private fun syncAlarmHint() {
+        binding.alarmHint.isVisible = !exactAlarmsAllowed && scheduledMessageAdapter.itemCount > 0
     }
 
     private fun syncToolbarDivider(scrollView: View) {
@@ -205,12 +219,21 @@ class ScheduledActivity :
         finish()
     }
 
-    override fun onDestroy() {
+    override fun onPause() {
         moreMenu?.dismiss()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        scheduledMessageAdapter.unregisterAdapterDataObserver(alarmHintObserver)
+        moreMenu?.dismissImmediately()
+        moreMenu = null
         super.onDestroy()
     }
 
     private fun showMoreMenu(view: View) {
+        if (isFinishing || isDestroyed || !binding.root.isAttachedToWindow) return
+        if (binding.root.width <= 0 || binding.root.height <= 0) return
         moreMenu?.dismiss()
 
         val anchor = (view as? ViewGroup)?.getChildAt(0) ?: view
@@ -237,19 +260,21 @@ class ScheduledActivity :
         val margin = resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_margin)
         val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         content.root.measure(unspecified, unspecified)
+        val maxWidth = (binding.root.width - 2 * margin).coerceAtLeast(1)
         val width =
             content.root.measuredWidth
                 .coerceAtLeast(resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_width))
-                .coerceAtMost(binding.root.width - 2 * margin)
+                .coerceAtMost(maxWidth)
+                .coerceAtLeast(1)
         content.root.measure(
             View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
             unspecified,
         )
 
         content.root.clipToOutline = true
+        val availableHeight = (popup.getMaxAvailableHeight(anchor, offset) - margin).coerceAtLeast(1)
         popup.width = width
-        popup.height =
-            min(content.root.measuredHeight, popup.getMaxAvailableHeight(anchor, offset) - margin)
+        popup.height = min(content.root.measuredHeight, availableHeight).coerceAtLeast(1)
         popup.elevation = resources.getDimension(R.dimen.inbox_filter_menu_elevation)
         popup.isOutsideTouchable = true
         popup.setOnDismissListener { moreMenu = null }

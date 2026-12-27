@@ -60,22 +60,24 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         thumb.alpha = 0f
     }
 
-    fun setupWithRecyclerView(recyclerView: RecyclerView) {
-        this.recyclerView = recyclerView
-
-        recyclerView.addOnScrollListener(
-            object : RecyclerView.OnScrollListener() {
-                override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
-                    if (dy != 0) {
-                        showThumb()
-                        if (!isDragging && !isPending) postDelayed(hideThumb, THUMB_HIDE_DELAY_MS)
-                    }
-                    if (!isDragging) {
-                        updateThumbPosition()
-                    }
+    private val scrollListener =
+        object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                if (dy != 0) {
+                    showThumb()
+                    if (!isDragging && !isPending) postDelayed(hideThumb, THUMB_HIDE_DELAY_MS)
+                }
+                if (!isDragging) {
+                    updateThumbPosition()
                 }
             }
-        )
+        }
+
+    fun setupWithRecyclerView(recyclerView: RecyclerView) {
+        if (this.recyclerView === recyclerView) return
+        this.recyclerView?.removeOnScrollListener(scrollListener)
+        this.recyclerView = recyclerView
+        recyclerView.addOnScrollListener(scrollListener)
     }
 
     override fun onDetachedFromWindow() {
@@ -84,7 +86,11 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         removeCallbacks(hidePopupRunnable)
         thumb.animate().cancel()
         thumb.alpha = 0f
+        thumb.isPressed = false
+        popup.visibility = View.GONE
         thumbShown = false
+        isDragging = false
+        isPending = false
     }
 
     private fun showThumb() {
@@ -100,7 +106,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         val density = resources.displayMetrics.density
         val slopX = THUMB_SLOP_X_DP * density
         val slopY = THUMB_SLOP_Y_DP * density
-        return thumb.visibility == View.VISIBLE &&
+        return thumbShown &&
+            thumb.visibility == View.VISIBLE &&
             thumb.alpha > 0f &&
             ev.x >= thumb.left - slopX &&
             ev.x <= thumb.right + slopX &&
@@ -132,7 +139,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-        if (ev.action == MotionEvent.ACTION_DOWN && onThumb(ev)) {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN && onThumb(ev)) {
             return true
         }
         return super.onInterceptTouchEvent(ev)
@@ -141,7 +148,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val rv = recyclerView ?: return super.onTouchEvent(event)
 
-        when (event.action) {
+        when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (!onThumb(event)) return false
 
@@ -215,6 +222,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
         // 1. Move the thumb visually
         val maxThumbY = height - thumb.height
+        if (maxThumbY <= 0) return
         val newY = min(max(0f, y - thumb.height / 2f), maxThumbY.toFloat())
         thumb.y = newY
         val proportion = newY / maxThumbY

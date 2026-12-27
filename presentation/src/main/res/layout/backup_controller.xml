@@ -73,7 +73,7 @@
                 android:contentDescription="@string/backup_restore_stop_title"
                 android:padding="12dp"
                 android:src="@drawable/ic_close_black_24dp"
-                android:tint="?android:attr/textColorSecondary"
+                app:tint="?android:attr/textColorSecondary"
                 app:layout_constraintBottom_toBottomOf="@id/progressSummary"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="@id/progressTitle" />

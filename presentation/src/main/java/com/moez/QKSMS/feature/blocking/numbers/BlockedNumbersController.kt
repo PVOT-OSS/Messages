@@ -94,7 +94,12 @@ class BlockedNumbersController :
         syncNumbersCard()
     }
 
+    private var addDialog: AlertDialog? = null
+
     override fun onDestroyView(view: View) {
+        addDialog?.dismiss()
+        addDialog = null
+        adapter.emptyView = null
         if (watchingCard) adapter.unregisterAdapterDataObserver(cardWatcher)
         watchingCard = false
         super.onDestroyView(view)
@@ -114,19 +119,24 @@ class BlockedNumbersController :
     override fun saveAddress(): Observable<String> = saveAddressSubject
 
     override fun showAddDialog() {
+        if (addDialog?.isShowing == true) return
+        val host = activity ?: return
         val layout =
-            LayoutInflater.from(activity).inflate(R.layout.blocked_numbers_add_dialog, null)
+            LayoutInflater.from(host).inflate(R.layout.blocked_numbers_add_dialog, null)
         val input = layout.findViewById<EditText>(R.id.input)
         val textWatcher = BlockedNumberTextWatcher(input, phoneNumberUtils)
         val dialog =
-            AlertDialog.Builder(activity!!, R.style.AppThemeDialog)
+            AlertDialog.Builder(host, R.style.AppThemeDialog)
                 .setTitle(R.string.blocked_numbers_dialog_title)
                 .setView(layout)
                 .setPositiveButton(R.string.blocked_numbers_dialog_block) { _, _ ->
                     saveAddressSubject.onNext(input.text.toString().trim())
                 }
                 .setNegativeButton(R.string.button_cancel) { _, _ -> }
-                .setOnDismissListener { textWatcher.dispose() }
+                .setOnDismissListener {
+                    textWatcher.dispose()
+                    addDialog = null
+                }
                 .create()
 
         input.doAfterTextChanged { text ->
@@ -148,6 +158,7 @@ class BlockedNumbersController :
             }
         }
 
+        addDialog = dialog
         dialog.show()
     }
 
