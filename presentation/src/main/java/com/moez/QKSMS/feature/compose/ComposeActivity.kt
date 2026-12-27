@@ -12,7 +12,6 @@ import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Intent
 import android.content.res.Configuration
@@ -105,6 +104,7 @@ import org.prauga.messages.common.Navigator
 import org.prauga.messages.common.ViewModelFactory
 import org.prauga.messages.common.base.QkThemedActivity
 import org.prauga.messages.common.base.Selection
+import org.prauga.messages.common.util.ClipboardUtils
 import org.prauga.messages.common.util.DateFormatter
 import org.prauga.messages.common.util.Motion
 import org.prauga.messages.common.util.Spring
@@ -287,8 +287,12 @@ class ComposeActivity :
     private var browsing = false
     private var canReplyHere = true
     private var moreItems = emptySet<Int>()
-    private var moreMenu: PopupWindow? = null
+    private var moreMenu: MotionPopupWindow? = null
     private var reactionSheet: PopupWindow? = null
+    private var reactionSheetClose: (() -> Unit)? = null
+    private var composeBarShown: Boolean? = null
+    private val anchorPreDrawListener = ViewTreeObserver.OnPreDrawListener { !anchorListToContent() }
+    private val releaseFirstFrameRunnable = Runnable { releaseFirstFrame() }
     private val buttonRole =
         object : AccessibilityDelegateCompat() {
             override fun onInitializeAccessibilityNodeInfo(
@@ -358,7 +362,7 @@ class ComposeActivity :
                 .dpToPx(this)
                 .toFloat()
         }
-        binding.messageList.viewTreeObserver.addOnPreDrawListener { !anchorListToContent() }
+        binding.messageList.viewTreeObserver.addOnPreDrawListener(anchorPreDrawListener)
         BubbleSwipeReply(
                 this,
                 canReply = { holder ->
@@ -509,8 +513,6 @@ class ComposeActivity :
             ::bindTimePicker
         )
 
-        window.callback = ComposeWindowCallback(window.callback)
-
         disposables.add(messageLongPressIntent.subscribe { payload -> showReactionSheet(payload) })
     }
 
@@ -522,6 +524,8 @@ class ComposeActivity :
     override fun onPause() {
         super.onPause()
         activityVisibleIntent.onNext(false)
+        moreMenu?.dismiss()
+        reactionSheet?.dismiss()
     }
 
     override fun onDestroy() {
@@ -530,10 +534,21 @@ class ComposeActivity :
         // stop any playing audio
         QkMediaPlayer.reset()
 
-        moreMenu?.dismiss()
-        reactionSheet?.dismiss()
+        window.decorView.removeCallbacks(releaseFirstFrameRunnable)
+        if (binding.messageList.viewTreeObserver.isAlive) {
+            binding.messageList.viewTreeObserver.removeOnPreDrawListener(anchorPreDrawListener)
+        }
+        moreMenu?.dismissImmediately()
+        moreMenu = null
+        reactionSheetClose?.invoke()
+        reactionSheetClose = null
+        reactionSheet = null
+        blurAnimator?.cancel()
+        applyBlur(0f)
         barScrimAnimator?.cancel()
         seekBarUpdater?.dispose()
+        messageAdapter.release()
+        binding.chips.adapter = null
         disposables.clear()
     }
 
@@ -582,7 +597,11 @@ class ComposeActivity :
         }
 
         val noReply = !state.editingMode && state.validRecipientNumbers == 0
-        binding.composeBar.setVisible(!state.loading && !noReply)
+        val showComposeBar = !state.loading && !noReply
+        if (showComposeBar != composeBarShown) {
+            composeBarShown = showComposeBar
+            binding.composeBar.setVisible(showComposeBar)
+        }
 
         val browsing = !state.editingMode && state.selectedMessages == 0 && state.query.isEmpty()
         if (browsing != this.browsing) {
@@ -680,16 +699,16 @@ class ComposeActivity :
         }
 
         binding.messageAttachments.fadeVisible(
-            state.attachments.isNotEmpty(),
+            showComposeBar && state.attachments.isNotEmpty(),
             ATTACH_RISE_DP.dpToPx(this).toFloat(),
         )
         composeAttachmentAdapter.data = state.attachments
 
-        binding.attach.animate().rotation(if (state.attaching) 135f else 0f).start()
         binding.attach.contentDescription =
             getString(if (state.attaching) R.string.thread_close else R.string.compose_attach_cd)
         if (state.attaching != attachShown) {
             attachShown = state.attaching
+            binding.attach.animate().rotation(if (state.attaching) 135f else 0f).start()
             showAttachMenu(state.attaching)
         }
 
@@ -711,7 +730,7 @@ class ComposeActivity :
         binding.audioMsgBackground.isVisible = state.audioMsgRecording
 
         binding.counter.text = state.remaining
-        val counter = state.remaining.isNotBlank()
+        val counter = showComposeBar && state.remaining.isNotBlank()
         binding.counter.setVisible(counter)
         if (counter != counterShown) {
             counterShown = counter
@@ -796,7 +815,15 @@ class ComposeActivity :
                 .setTitle(R.string.messageLinkHandling_dialog_title)
                 .setMessage(getString(R.string.messageLinkHandling_dialog_body, uri.toString()))
                 .setPositiveButton(R.string.messageLinkHandling_dialog_positive) { _, _ ->
-                    ContextCompat.startActivity(this, Intent(Intent.ACTION_VIEW).setData(uri), null)
+                    try {
+                        ContextCompat.startActivity(
+                            this,
+                            Intent(Intent.ACTION_VIEW).setData(uri),
+                            null,
+                        )
+                    } catch (e: ActivityNotFoundException) {
+                        Timber.w(e)
+                    }
                 }
                 .setNegativeButton(R.string.messageLinkHandling_dialog_negative) { _, _ -> {} }
                 .create()
@@ -1229,6 +1256,7 @@ class ComposeActivity :
     }
 
     private fun showMoreMenu(view: View) {
+        if (isFinishing || isDestroyed || !binding.root.isAttachedToWindow) return
         moreMenu?.dismiss()
 
         val anchor = (view as? ViewGroup)?.getChildAt(0) ?: view
@@ -1267,19 +1295,21 @@ class ComposeActivity :
         val margin = resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_margin)
         val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         content.root.measure(unspecified, unspecified)
+        val maxWidth = (binding.root.width - 2 * margin).coerceAtLeast(1)
         val width =
             content.root.measuredWidth
                 .coerceAtLeast(resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_width))
-                .coerceAtMost(binding.root.width - 2 * margin)
+                .coerceAtMost(maxWidth)
+                .coerceAtLeast(1)
         content.root.measure(
             View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
             unspecified,
         )
 
         content.root.clipToOutline = true
+        val availableHeight = (popup.getMaxAvailableHeight(anchor, offset) - margin).coerceAtLeast(1)
         popup.width = width
-        popup.height =
-            min(content.root.measuredHeight, popup.getMaxAvailableHeight(anchor, offset) - margin)
+        popup.height = min(content.root.measuredHeight, availableHeight).coerceAtLeast(1)
         popup.elevation = resources.getDimension(R.dimen.inbox_filter_menu_elevation)
         popup.isOutsideTouchable = true
         popup.setOnDismissListener { moreMenu = null }
@@ -1317,52 +1347,61 @@ class ComposeActivity :
 
     private fun showReactionSheet(payload: MessageLongPress) {
         binding.root.post {
-            if (isFinishing || isDestroyed || !payload.anchor.isAttachedToWindow) {
-                messageAdapter.clearMenuTarget()
-            } else {
+            if (!isFinishing && !isDestroyed && payload.anchor.isAttachedToWindow) {
                 openReactionSheet(payload)
             }
         }
     }
 
     private fun openReactionSheet(payload: MessageLongPress) {
+        val targetMessage =
+            messageRepo.getMessage(payload.messageId)?.takeIf { it.isValid } ?: return
+        val outgoing = targetMessage.isMe()
+        val canQuote = ReplyQuote.canQuote(targetMessage)
         val sheet = ReactionSheetBinding.inflate(layoutInflater)
         val anchor = payload.anchor
         val held =
             generateSequence(anchor) { it.parent as? View }
                 .firstOrNull { it.parent === binding.messageList } ?: anchor
-        val outgoing = messageRepo.getMessage(payload.messageId)?.isMe() == true
         val hasText = payload.body.isNotBlank()
 
-        val stage = FrameLayout(this)
+        val stage = FrameLayout(this).apply { contentDescription = getString(R.string.thread_close) }
         val scrim = View(this).apply { setBackgroundColor(scrimColor) }
         stage.addView(scrim, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         val leave = SheetExit()
+        lateinit var forceClose: () -> Unit
         val popup =
             object : PopupWindow(stage, MATCH_PARENT, MATCH_PARENT, true) {
                     override fun dismiss() {
                         if (leave.started) return
                         leave.started = true
                         reactionSheet = null
-                        messageAdapter.clearMenuTarget()
-                        val done = {
-                            held.alpha = 1f
-                            blurAnimator?.cancel()
-                            applyBlur(0f)
-                            if (isShowing) close()
-                        }
+                        val done = { forceClose() }
                         if (isFinishing || isDestroyed || !stage.isAttachedToWindow) done()
                         else leave.run(done)
                     }
 
-                    private fun close() = super.dismiss()
+                    fun closeNow() {
+                        if (isShowing) super.dismiss()
+                    }
                 }
                 .apply {
                     animationStyle = 0
                     isClippingEnabled = false
                     setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
                 }
+        forceClose = {
+            leave.started = true
+            stage.removeCallbacks(null)
+            held.alpha = 1f
+            blurAnimator?.cancel()
+            applyBlur(0f)
+            popup.closeNow()
+            if (reactionSheet === popup) reactionSheet = null
+            if (reactionSheetClose === forceClose) reactionSheetClose = null
+        }
         reactionSheet = popup
+        reactionSheetClose = forceClose
         stage.setOnClickListener { popup.dismiss() }
         sheet.root.setOnClickListener { popup.dismiss() }
 
@@ -1376,10 +1415,8 @@ class ComposeActivity :
                 } ?: false
         sheet.reactionRow.isVisible = payload.canReact && canReplyHere && !business
         val mine =
-            messageRepo
-                .getMessage(payload.messageId)
-                ?.takeIf { sheet.reactionRow.isVisible }
-                ?.let(emojiReactions::myReactionEmoji)
+            if (sheet.reactionRow.isVisible) emojiReactions.myReactionEmoji(payload.messageId)
+            else null
         listOf(
                 sheet.reactionLove to "❤️",
                 sheet.reactionLike to "👍",
@@ -1407,10 +1444,8 @@ class ComposeActivity :
             }
 
         sheet.actionReply.apply {
-            isVisible =
-                canReplyHere &&
-                    binding.composeBar.isVisible &&
-                    messageRepo.getMessage(payload.messageId)?.let(ReplyQuote::canQuote) == true
+            isVisible = canReplyHere && binding.composeBar.isVisible && canQuote
+            ViewCompat.setAccessibilityDelegate(this, buttonRole)
             setOnClickListener {
                 popup.dismiss()
                 replyIntent.onNext(payload.messageId)
@@ -1419,9 +1454,9 @@ class ComposeActivity :
 
         sheet.actionCopy.apply {
             isVisible = hasText
+            ViewCompat.setAccessibilityDelegate(this, buttonRole)
             setOnClickListener {
-                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("message", payload.body))
+                ClipboardUtils.copy(this@ComposeActivity, payload.body.take(250_000))
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                     val copied = R.string.toast_copied
                     Snackbar.make(binding.contentView, copied, Snackbar.LENGTH_SHORT).run {
@@ -1435,20 +1470,34 @@ class ComposeActivity :
 
         sheet.actionShare.apply {
             isVisible = hasText
+            ViewCompat.setAccessibilityDelegate(this, buttonRole)
             setOnClickListener {
-                val intent =
-                    Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, payload.body)
-                    }
-                startActivity(Intent.createChooser(intent, getString(R.string.compose_menu_share)))
                 popup.dismiss()
+                if (payload.body.length > 250_000) {
+                    messageMenuIntent.onNext(R.id.share to payload.messageId)
+                } else {
+                    val intent =
+                        Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, payload.body)
+                        }
+                    try {
+                        startActivity(
+                            Intent.createChooser(intent, getString(R.string.compose_menu_share))
+                        )
+                    } catch (e: RuntimeException) {
+                        Timber.w(e)
+                    }
+                }
             }
         }
 
-        sheet.actionSelectAll.setOnClickListener {
-            popup.dismiss()
-            optionsItemIntent.onNext(R.id.select_all)
+        sheet.actionSelectAll.apply {
+            ViewCompat.setAccessibilityDelegate(this, buttonRole)
+            setOnClickListener {
+                popup.dismiss()
+                optionsItemIntent.onNext(R.id.select_all)
+            }
         }
 
         listOf(
@@ -1457,6 +1506,7 @@ class ComposeActivity :
                 sheet.actionDelete to R.id.delete,
             )
             .forEach { (row, itemId) ->
+                ViewCompat.setAccessibilityDelegate(row, buttonRole)
                 row.setOnClickListener {
                     popup.dismiss()
                     messageMenuIntent.onNext(itemId to payload.messageId)
@@ -1464,13 +1514,13 @@ class ComposeActivity :
             }
 
         val root = binding.root
+        if (root.width <= 0 || root.height <= 0) return
         val margin = 16.dpToPx(this)
         val gap = 8.dpToPx(this)
         val row = sheet.reactionRow
         val card = sheet.threadSheetCard
         val showRow = row.isVisible
 
-        // Measure popup content to calculate proper positioning
         val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         if (showRow) row.measure(unspecified, unspecified)
         card.measure(unspecified, unspecified)
@@ -1480,7 +1530,8 @@ class ComposeActivity :
                     card.measuredWidth,
                     resources.getDimensionPixelSize(R.dimen.inbox_filter_menu_width),
                 )
-                .coerceAtMost(root.width - 2 * margin)
+                .coerceAtMost((root.width - 2 * margin).coerceAtLeast(1))
+                .coerceAtLeast(1)
         val exactWidth = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY)
         if (showRow) row.measure(exactWidth, unspecified)
         card.measure(exactWidth, unspecified)
@@ -1548,7 +1599,8 @@ class ComposeActivity :
                 }
             }
         } else {
-            val room = bottom - top - rowSpace
+            val safeBottom = bottom.coerceAtLeast(top + rowSpace + 1)
+            val room = safeBottom - top - rowSpace
             if (room in 1 until cardHeight) cardHeight = room
             val stack = rowSpace + cardHeight
             val above = target.top - gap - stack
@@ -1556,8 +1608,8 @@ class ComposeActivity :
             stackTop =
                 when {
                     above >= top -> above
-                    below + stack <= bottom -> below
-                    else -> (bottom - stack).coerceAtLeast(top)
+                    below + stack <= safeBottom -> below
+                    else -> (safeBottom - stack).coerceAtLeast(top)
                 }
         }
         val cardTop =
@@ -1674,7 +1726,7 @@ class ComposeActivity :
             }
         }
 
-        popup.showAtLocation(anchor, Gravity.NO_GRAVITY, window[0], window[1])
+        popup.showAtLocation(anchor, Gravity.NO_GRAVITY, 0, 0)
     }
 
     private fun blurBehind(on: Boolean) {
@@ -1719,8 +1771,9 @@ class ComposeActivity :
                 }
     }
 
-    private fun snapshot(view: View, area: Rect): Bitmap? =
-        try {
+    private fun snapshot(view: View, area: Rect): Bitmap? {
+        if (area.width() <= 0 || area.height() <= 0) return null
+        return try {
             val bitmap = Bitmap.createBitmap(area.width(), area.height(), Bitmap.Config.ARGB_8888)
             Canvas(bitmap).run {
                 translate(-area.left.toFloat(), -area.top.toFloat())
@@ -1730,7 +1783,11 @@ class ComposeActivity :
         } catch (e: RuntimeException) {
             Timber.w(e)
             null
+        } catch (e: OutOfMemoryError) {
+            Timber.w(e)
+            null
         }
+    }
 
     private fun Snackbar.aboveComposer() {
         if (binding.messageBackground.isVisible) setAnchorView(binding.messageBackground)
@@ -1750,14 +1807,14 @@ class ComposeActivity :
         val content = findViewById<View>(android.R.id.content)
         val bars = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
         val ime = WindowInsetsCompat.Type.ime()
-        var animating = false
+        var activeImeAnimations = 0
         ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
             val edges = insets.getInsets(bars or ime)
             view.updatePadding(
                 left = edges.left,
                 top = edges.top,
                 right = edges.right,
-                bottom = if (animating) view.paddingBottom else edges.bottom,
+                bottom = if (activeImeAnimations > 0) view.paddingBottom else edges.bottom,
             )
             insets
         }
@@ -1766,7 +1823,7 @@ class ComposeActivity :
             object :
                 WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
                 override fun onPrepare(animation: WindowInsetsAnimationCompat) {
-                    if (animation.typeMask and ime != 0) animating = true
+                    if (animation.typeMask and ime != 0) activeImeAnimations++
                 }
 
                 override fun onProgress(
@@ -1781,19 +1838,13 @@ class ComposeActivity :
 
                 override fun onEnd(animation: WindowInsetsAnimationCompat) {
                     if (animation.typeMask and ime == 0) return
-                    animating = false
-                    ViewCompat.requestApplyInsets(content)
+                    activeImeAnimations = (activeImeAnimations - 1).coerceAtLeast(0)
+                    if (activeImeAnimations == 0) ViewCompat.requestApplyInsets(content)
                 }
             },
         )
     }
 
-    /**
-     * The thread's state reaches [render] a few main-thread hops after the first layout, so the
-     * first frame would show the bare layout and then swap in the real composer, title and list
-     * while the screen slides in. Keep drawing off until the thread has rendered (or a short timeout
-     * passes), and only then let layout changes animate.
-     */
     private fun holdFirstFrame() {
         holdsThread = intent.getLongExtra("threadId", 0L) != 0L
         val root = window.decorView
@@ -1806,16 +1857,16 @@ class ComposeActivity :
                 }
             }
         )
-        root.postDelayed(::releaseFirstFrame, FIRST_FRAME_TIMEOUT_MS)
+        root.postDelayed(releaseFirstFrameRunnable, FIRST_FRAME_TIMEOUT_MS)
     }
 
     private fun releaseFirstFrame() {
-        if (!firstFrameHeld) return
+        if (!firstFrameHeld || isDestroyed) return
         firstFrameHeld = false
+        window.decorView.removeCallbacks(releaseFirstFrameRunnable)
         window.decorView.invalidate()
         binding.root.post {
-            // Only move siblings out of the way: the views that come and go run their own fade
-            // or pop, and the transition's delayed fade would fight them
+            if (isDestroyed) return@post
             binding.contentView.layoutTransition =
                 LayoutTransition().apply {
                     disableTransitionType(LayoutTransition.CHANGING)

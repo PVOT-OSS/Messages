@@ -49,6 +49,7 @@ import org.prauga.messages.common.util.Colors
 import org.prauga.messages.common.util.DateFormatter
 import org.prauga.messages.common.util.Motion
 import org.prauga.messages.common.util.TextViewStyler
+import org.prauga.messages.common.util.cancelSprings
 import org.prauga.messages.common.util.extensions.dpToPx
 import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.setBackgroundTint
@@ -182,7 +183,6 @@ constructor(
     private val expandedSelections = mutableListOf<Selection>()
     private val downloading = HashMap<Long, Long>()
 
-    var menuTarget = -1L
     private var revealing = -1L
         private set
 
@@ -199,17 +199,26 @@ constructor(
 
     private val audioState = AudioState()
 
+    fun release() {
+        audioState.seekBarUpdater?.dispose()
+        audioState.seekBarUpdater = null
+        audioState.viewHolder = null
+    }
+
     init {
         registerAdapterDataObserver(
             object : RecyclerView.AdapterDataObserver() {
                 override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
+                    if (positionStart > 0) notifyItemChanged(positionStart - 1, NEIGHBOUR_CHANGED)
                     val after = positionStart + itemCount
                     if (after < getItemCount()) notifyItemChanged(after, NEIGHBOUR_CHANGED)
                 }
 
                 override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
                     if (positionStart > 0) notifyItemChanged(positionStart - 1, NEIGHBOUR_CHANGED)
-                    notifyItemChanged(positionStart, NEIGHBOUR_CHANGED)
+                    if (positionStart < getItemCount()) {
+                        notifyItemChanged(positionStart, NEIGHBOUR_CHANGED)
+                    }
                 }
             }
         )
@@ -322,8 +331,6 @@ constructor(
                 return true
             }
             if (!messageLongPresses.hasObservers()) return true
-            clearMenuTarget()
-            menuTarget = it.id
             messageLongPresses.onNext(
                 MessageLongPress(
                     it.id,
@@ -334,14 +341,6 @@ constructor(
             )
         }
         return true
-    }
-
-    fun clearMenuTarget() {
-        val id = menuTarget
-        if (id == -1L) return
-
-        menuTarget = -1L
-        notifyMessageChanged(id)
     }
 
     private fun notifyMessageChanged(id: Long) {
@@ -357,7 +356,22 @@ constructor(
             SystemClock.elapsedRealtime() - started < DOWNLOAD_FEEDBACK_MILLIS
     }
 
+    override fun onViewRecycled(holder: QkViewHolder) {
+        super.onViewRecycled(holder)
+        holder.containerView.cancelSprings()
+        holder.containerView.alpha = 1f
+        holder.containerView.scaleX = 1f
+        holder.containerView.scaleY = 1f
+        holder.containerView.translationX = 0f
+    }
+
     override fun onBindViewHolder(holder: QkViewHolder, position: Int) {
+        holder.containerView.cancelSprings()
+        holder.containerView.alpha = 1f
+        holder.containerView.scaleX = 1f
+        holder.containerView.scaleY = 1f
+        holder.containerView.translationX = 0f
+
         val message = getItem(position) ?: return
         val previous = if (position == 0) null else getItem(position - 1)
         val next = if (position == itemCount - 1) null else getItem(position + 1)
@@ -529,39 +543,51 @@ constructor(
             },
         )
 
+        val quoteParsed = if (subject.isBlank()) ReplyQuote.parse(displayText) else null
+        val quoteEnd = quoteParsed?.quote?.length ?: 0
         val spanString =
             SpannableStringBuilder(
                 if (subject.isBlank()) ReplyQuote.style(viewContext, displayText, bubbleTextColor)
                 else displayText
             )
 
+        val linkMask = Linkify.EMAIL_ADDRESSES or Linkify.PHONE_NUMBERS or Linkify.WEB_URLS
         val linkHandling = prefs.messageLinkHandling.get()
         when (linkHandling) {
-            Preferences.MESSAGE_LINK_HANDLING_BLOCK -> binding.body.autoLinkMask = 0
+            Preferences.MESSAGE_LINK_HANDLING_BLOCK -> {
+                binding.body.autoLinkMask = 0
+                binding.body.movementMethod = null
+            }
             Preferences.MESSAGE_LINK_HANDLING_ASK -> {
-                //  manually handle link clicks if user has set to ask before opening links
-                binding.body.apply {
-                    linksClickable = false
-
-                    Linkify.addLinks(spanString, autoLinkMask)
-                }
-
+                binding.body.autoLinkMask = 0
+                binding.body.linksClickable = false
+                Linkify.addLinks(spanString, linkMask)
                 spanString.apply {
                     for (span in getSpans(0, length, URLSpan::class.java)) {
-                        // set handler for when user touches a link into new span
+                        val start = getSpanStart(span)
+                        val end = getSpanEnd(span)
+                        val flags = getSpanFlags(span)
+                        removeSpan(span)
+                        if (quoteEnd > 0 && start < quoteEnd) continue
                         setSpan(
                             object : ClickableSpan() {
                                 override fun onClick(widget: View) {
                                     messageLinkClicks.onNext(span.url.toUri())
                                 }
                             },
-                            getSpanStart(span),
-                            getSpanEnd(span),
-                            getSpanFlags(span),
+                            start,
+                            end,
+                            flags,
                         )
-
-                        // remove original span
-                        removeSpan(span)
+                    }
+                }
+            }
+            else -> {
+                binding.body.autoLinkMask = 0
+                Linkify.addLinks(spanString, linkMask)
+                if (quoteEnd > 0) {
+                    for (span in spanString.getSpans(0, quoteEnd, URLSpan::class.java)) {
+                        spanString.removeSpan(span)
                     }
                 }
             }
