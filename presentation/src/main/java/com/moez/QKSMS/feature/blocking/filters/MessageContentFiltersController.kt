@@ -78,6 +78,15 @@ class MessageContentFiltersController :
         filters.adapter = adapter
     }
 
+    private var activeDialog: AlertDialog? = null
+
+    override fun onDestroyView(view: View) {
+        activeDialog?.dismiss()
+        activeDialog = null
+        adapter.emptyView = null
+        super.onDestroyView(view)
+    }
+
     override fun render(state: MessageContentFiltersState) {
         adapter.updateData(state.filters)
     }
@@ -89,8 +98,10 @@ class MessageContentFiltersController :
     override fun saveFilter(): Observable<MessageContentFilterData> = saveFilterSubject
 
     override fun showAddDialog() {
+        if (activeDialog?.isShowing == true) return
+        val host = activity ?: return
         val layout =
-            LayoutInflater.from(activity).inflate(R.layout.message_content_filters_add_dialog, null)
+            LayoutInflater.from(host).inflate(R.layout.message_content_filters_add_dialog, null)
         val addDialog = layout.findViewById<LinearLayout>(R.id.add_dialog)
         val input = layout.findViewById<EditText>(R.id.input)
         val caseSensitivity = layout.findViewById<PreferenceView>(R.id.caseSensitivity)
@@ -112,7 +123,7 @@ class MessageContentFiltersController :
             }
 
         val dialog =
-            AlertDialog.Builder(activity!!, R.style.AppThemeDialog)
+            AlertDialog.Builder(host, R.style.AppThemeDialog)
                 .setTitle(R.string.message_content_filters_dialog_title)
                 .setView(layout)
                 .setPositiveButton(R.string.message_content_filters_dialog_create) { _, _ ->
@@ -140,6 +151,7 @@ class MessageContentFiltersController :
                     }
                 }
                 .setNegativeButton(R.string.button_cancel) { _, _ -> }
+                .setOnDismissListener { activeDialog = null }
                 .create()
 
         input.doAfterTextChanged { text ->
@@ -161,6 +173,7 @@ class MessageContentFiltersController :
             }
         }
 
+        activeDialog = dialog
         dialog.show()
     }
 }

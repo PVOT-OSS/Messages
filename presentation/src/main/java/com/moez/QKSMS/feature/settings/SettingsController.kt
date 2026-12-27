@@ -149,16 +149,7 @@ class SettingsController :
         about = view.findViewById(R.id.about)
         syncingProgress = view.findViewById(R.id.syncingProgress)
 
-        preferences.postDelayed(
-            {
-                preferences.animateChanges()
-                preferences.descendants.filterIsInstance<PreferenceCard>().forEach { card ->
-                    card.animateChanges()
-                }
-                (syncingProgress.parent as? ViewGroup)?.animateChanges()
-            },
-            100,
-        )
+        preferences.postDelayed(enableAnimations, 100)
 
         when (Build.VERSION.SDK_INT >= 29) {
             true -> nightModeDialog.adapter.setData(R.array.night_modes)
@@ -181,6 +172,22 @@ class SettingsController :
         )
 
         about.summary = context.getString(R.string.settings_version, BuildConfig.VERSION_NAME)
+    }
+
+    private var activeDialog: android.app.Dialog? = null
+    private val enableAnimations = Runnable {
+        preferences.animateChanges()
+        preferences.descendants.filterIsInstance<PreferenceCard>().forEach { card ->
+            card.animateChanges()
+        }
+        (syncingProgress.parent as? ViewGroup)?.animateChanges()
+    }
+
+    override fun onDestroyView(view: View) {
+        preferences.removeCallbacks(enableAnimations)
+        activeDialog?.dismiss()
+        activeDialog = null
+        super.onDestroyView(view)
     }
 
     override fun onAttach(view: View) {
@@ -309,14 +316,26 @@ class SettingsController :
     override fun showDelayDurationDialog() = sendDelayDialog.show(activity!!)
 
     override fun showSignatureDialog(signature: String) {
+        if (activeDialog?.isShowing == true) return
         val activity = activity ?: return
         val title = activity.getString(R.string.settings_signature_title)
-        TextInputDialog(activity, title, title, signatureSubject::onNext).setText(signature).show()
+        val dialog =
+            TextInputDialog(activity, title, title, signatureSubject::onNext)
+                .setText(signature)
+                .apply { setOnDismissListener { if (activeDialog === this) activeDialog = null } }
+        activeDialog = dialog
+        dialog.show()
     }
 
     override fun showAutoDeleteDialog(days: Int) {
+        if (activeDialog?.isShowing == true) return
         val activity = activity ?: return
-        AutoDeleteDialog(activity, autoDeleteSubject::onNext).setExpiry(days).show()
+        val dialog =
+            AutoDeleteDialog(activity, autoDeleteSubject::onNext)
+                .setExpiry(days)
+                .apply { setOnDismissListener { if (activeDialog === this) activeDialog = null } }
+        activeDialog = dialog
+        dialog.show()
     }
 
     override suspend fun showAutoDeleteWarningDialog(messages: Int): Boolean =

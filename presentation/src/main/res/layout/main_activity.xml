@@ -515,7 +515,7 @@
                     android:layout_width="0dp"
                     android:layout_height="0dp"
                     android:background="@android:color/transparent"
-                    android:gravity="center_vertical"
+                    android:gravity="center_vertical|start"
                     android:hint="@string/title_conversations"
                     android:imeOptions="actionSearch|flagNoExtractUi"
                     android:inputType="text"

@@ -16,13 +16,11 @@ import org.prauga.messages.common.util.extensions.getColorCompat
 import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.withAlpha
 import org.prauga.messages.injection.appComponent
-import org.prauga.messages.util.Preferences
 
 class QkSwitch @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     SwitchCompat(context, attrs) {
 
     @Inject lateinit var colors: Colors
-    @Inject lateinit var prefs: Preferences
 
     init {
         if (!isInEditMode) {

@@ -333,6 +333,9 @@ class ConversationInfoController(bundle: Bundle) :
         (activity as? ConversationInfoActivity)?.setTopBarTitle(header?.title)
     }
 
+    private val titleLocation = IntArray(2)
+    private val listLocation = IntArray(2)
+
     private fun syncTopBar() {
         val activity = activity as? ConversationInfoActivity ?: return
         if (!::recyclerView.isInitialized) return
@@ -344,9 +347,9 @@ class ConversationInfoController(bundle: Bundle) :
             when (title) {
                 null -> recyclerView.canScrollVertically(-1)
                 else -> {
-                    val titleTop = IntArray(2).also(title::getLocationInWindow)[1]
-                    val listTop = IntArray(2).also(recyclerView::getLocationInWindow)[1]
-                    titleTop + title.height - listTop <= barHeight
+                    title.getLocationInWindow(titleLocation)
+                    recyclerView.getLocationInWindow(listLocation)
+                    titleLocation[1] + title.height - listLocation[1] <= barHeight
                 }
             }
 
