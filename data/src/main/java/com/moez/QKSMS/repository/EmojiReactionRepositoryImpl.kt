@@ -19,6 +19,7 @@ import org.prauga.messages.model.EmojiReaction
 import org.prauga.messages.model.EmojiSyncNeeded
 import org.prauga.messages.model.Message
 import org.prauga.messages.util.EmojiPatternStrings
+import org.prauga.messages.util.PhoneNumberUtils
 import timber.log.Timber
 
 class EmojiReactionRepositoryImpl
@@ -27,7 +28,14 @@ constructor(
     private val context: Context,
     private val keyManager: KeyManager,
     private val moshi: Moshi,
+    private val phoneNumberUtils: PhoneNumberUtils,
 ) : EmojiReactionRepository {
+
+    constructor(
+        context: Context,
+        keyManager: KeyManager,
+        moshi: Moshi,
+    ) : this(context, keyManager, moshi, PhoneNumberUtils(context))
     // We use an ordered map to make sure we can test tapback regexes before generic ones
     private val reactionPatterns: LinkedHashMap<Regex, (MatchResult) -> ParsedEmojiReaction?> =
         linkedMapOf(
@@ -164,7 +172,7 @@ constructor(
             val result = parser(match)
             if (result == null) continue
 
-            Timber.d("Reaction found with ${result.emoji} for message: '${result.originalMessage}'")
+            Timber.d("Reaction found with ${result.emoji}")
             return result
         }
 
@@ -244,8 +252,18 @@ constructor(
         realm.insertOrUpdate(reactionMessage)
     }
 
-    override fun myReactionEmoji(message: Message): String? =
+    override fun myReactionEmoji(message: Message): String? {
+        if (!message.isValid) return null
+        return Realm.getDefaultInstance().use { realm ->
+            message.emojiReactions.firstOrNull { isFromMe(it, realm) }?.emoji
+        }
+    }
+
+    override fun myReactionEmoji(messageId: Long): String? =
         Realm.getDefaultInstance().use { realm ->
+            val message =
+                realm.where(Message::class.java).equalTo("id", messageId).findFirst()
+                    ?: return@use null
             message.emojiReactions.firstOrNull { isFromMe(it, realm) }?.emoji
         }
 
@@ -258,9 +276,14 @@ constructor(
             .findFirst()
             ?.isMe() == true
 
-    private fun sameSender(reaction: EmojiReaction, reactionMessage: Message, realm: Realm) =
-        if (reactionMessage.isMe()) isFromMe(reaction, realm)
-        else reaction.senderAddress == reactionMessage.address && !isFromMe(reaction, realm)
+    private fun sameSender(reaction: EmojiReaction, reactionMessage: Message, realm: Realm): Boolean {
+        if (reactionMessage.isMe()) return isFromMe(reaction, realm)
+        if (isFromMe(reaction, realm)) return false
+        val a = reaction.senderAddress
+        val b = reactionMessage.address
+        if (a.isBlank() || b.isBlank()) return false
+        return a == b || phoneNumberUtils.compare(a, b)
+    }
 
     override fun saveEmojiReaction(
         reactionMessage: Message,

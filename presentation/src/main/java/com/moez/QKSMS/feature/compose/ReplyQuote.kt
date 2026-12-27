@@ -44,8 +44,14 @@ object ReplyQuote {
     fun snippet(context: Context, message: Message): String {
         val text = parse(message.getText(false)).body.toString().replace(whitespace, " ").trim()
         if (text.isEmpty()) return context.getString(R.string.thread_reply_attachment)
-        if (text.length <= SNIPPET_LENGTH) return text
-        return text.take(SNIPPET_LENGTH - 1).trimEnd() + "…"
+        return truncateSnippet(text)
+    }
+
+    internal fun truncateSnippet(text: String, maxLength: Int = SNIPPET_LENGTH): String {
+        if (text.length <= maxLength) return text
+        var end = (maxLength - 3).coerceAtLeast(1)
+        if (end > 0 && Character.isHighSurrogate(text[end - 1])) end--
+        return text.substring(0, end).trimEnd() + "..."
     }
 
     fun compose(snippet: String, reply: String): String = "$PREFIX$snippet\n$reply"

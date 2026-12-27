@@ -461,6 +461,7 @@ constructor(
         attachments: Collection<Attachment>,
         delay: Int,
         applySignature: Boolean,
+        applySimpleCharacters: Boolean,
     ) {
         val signedBody =
             when {
@@ -475,7 +476,7 @@ constructor(
                 ?: SmsManager.getDefault()
 
         val strippedBody =
-            when (smsSettings.simpleCharacters(subId)) {
+            when (applySimpleCharacters && smsSettings.simpleCharacters(subId)) {
                 true -> SimpleCharacters.get(context).convert(signedBody)
                 false -> signedBody
             }
@@ -1054,14 +1055,21 @@ constructor(
             }
         }
 
+        val textBody =
+            parts.find { it.mimeType == ContentType.TEXT_PLAIN }?.data?.let { String(it) } ?: ""
+        val parsedReaction =
+            if (textBody.isNotEmpty() && parts.none { it.mimeType != ContentType.TEXT_PLAIN }) {
+                reactions.parseEmojiReaction(textBody)
+            } else {
+                null
+            }
+
         // Insert the message to Realm
         val message =
             Message().apply {
                 this.threadId = threadId
                 this.address = addresses.joinToString()
-                this.body =
-                    parts.find { it.mimeType == ContentType.TEXT_PLAIN }?.data?.let { String(it) }
-                        ?: ""
+                this.body = textBody
                 this.date = System.currentTimeMillis()
                 this.dateSent = System.currentTimeMillis()
                 this.subId = subId
@@ -1073,13 +1081,34 @@ constructor(
                 type = "mms"
                 read = true
                 seen = true
+                isEmojiReaction = parsedReaction != null
             }
 
+        var managedMessage: Message? = null
         Realm.getDefaultInstance().use { realm ->
             realm.executeTransaction {
                 // Add parts to the message
                 mmsParts.forEach { part -> message.parts.add(realm.copyToRealmOrUpdate(part)) }
-                realm.copyToRealmOrUpdate(message)
+                managedMessage = realm.copyToRealmOrUpdate(message)
+            }
+
+            if (parsedReaction != null) {
+                managedMessage?.let { savedMessage ->
+                    val targetMessage =
+                        reactions.findTargetMessage(
+                            savedMessage.threadId,
+                            parsedReaction.originalMessage,
+                            realm,
+                        )
+                    realm.executeTransaction {
+                        reactions.saveEmojiReaction(
+                            savedMessage,
+                            parsedReaction,
+                            targetMessage,
+                            realm,
+                        )
+                    }
+                }
             }
         }
 

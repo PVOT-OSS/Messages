@@ -75,6 +75,7 @@ interface MessageRepository {
         attachments: Collection<Attachment>,
         delay: Int = 0,
         applySignature: Boolean = true,
+        applySimpleCharacters: Boolean = true,
     )
 
     /**

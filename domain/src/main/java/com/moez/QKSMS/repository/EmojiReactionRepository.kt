@@ -28,6 +28,9 @@ interface EmojiReactionRepository {
     /** The emoji we reacted to [message] with, or null when we have not reacted to it. */
     fun myReactionEmoji(message: Message): String?
 
+    /** The emoji we reacted to the message with [messageId], or null when we have not reacted. */
+    fun myReactionEmoji(messageId: Long): String?
+
     fun findTargetMessage(threadId: Long, originalMessageText: String, realm: Realm): Message?
 
     fun saveEmojiReaction(
