@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView
 import io.reactivex.subjects.BehaviorSubject
 import io.reactivex.subjects.Subject
 import io.realm.OrderedRealmCollection
+import io.realm.RealmChangeListener
 import io.realm.RealmList
 import io.realm.RealmModel
 import io.realm.RealmRecyclerViewAdapter
@@ -32,9 +33,15 @@ abstract class QkRealmAdapter<T : RealmModel, VH : QkViewHolder> :
             value?.setVisible(data?.isLoaded == true && data?.isEmpty() == true)
         }
 
-    private val emptyListener: (OrderedRealmCollection<T>) -> Unit = { data ->
-        emptyView?.setVisible(data.isLoaded && data.isEmpty())
-    }
+    private val emptyResultsListener =
+        RealmChangeListener<RealmResults<T>> { data ->
+            emptyView?.setVisible(data.isLoaded && data.isEmpty())
+        }
+
+    private val emptyListListener =
+        RealmChangeListener<RealmList<T>> { data ->
+            emptyView?.setVisible(data.isLoaded && data.isEmpty())
+        }
 
     val selectionChanges: Subject<List<Long>> = BehaviorSubject.create()
 
@@ -165,7 +172,7 @@ abstract class QkRealmAdapter<T : RealmModel, VH : QkViewHolder> :
         removeListener(getData())
         addListener(data)
 
-        data?.run(emptyListener)
+        emptyView?.setVisible(data?.isLoaded == true && data.isEmpty())
 
         super.updateData(data)
     }
@@ -182,15 +189,15 @@ abstract class QkRealmAdapter<T : RealmModel, VH : QkViewHolder> :
 
     private fun addListener(data: OrderedRealmCollection<T>?) {
         when (data) {
-            is RealmResults<T> -> data.addChangeListener(emptyListener)
-            is RealmList<T> -> data.addChangeListener(emptyListener)
+            is RealmResults<T> -> data.addChangeListener(emptyResultsListener)
+            is RealmList<T> -> data.addChangeListener(emptyListListener)
         }
     }
 
     private fun removeListener(data: OrderedRealmCollection<T>?) {
         when (data) {
-            is RealmResults<T> -> data.removeChangeListener(emptyListener)
-            is RealmList<T> -> data.removeChangeListener(emptyListener)
+            is RealmResults<T> -> data.removeChangeListener(emptyResultsListener)
+            is RealmList<T> -> data.removeChangeListener(emptyListListener)
         }
     }
 }

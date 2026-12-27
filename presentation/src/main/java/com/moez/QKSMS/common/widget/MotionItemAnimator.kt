@@ -31,13 +31,15 @@ class MotionItemAnimator(private val rise: (RecyclerView.ViewHolder) -> Float) :
     }
 
     override fun animateAdd(holder: RecyclerView.ViewHolder): Boolean {
+        val added = super.animateAdd(holder)
+        if (!added) return false
         endRise(holder)
         val offset = rise(holder)
-        if (offset != 0f && Motion.enabled()) {
+        if (offset != 0f && Motion.enabled(holder.itemView.context)) {
             holder.itemView.translationY = offset
             waiting += holder
         }
-        return super.animateAdd(holder)
+        return true
     }
 
     override fun onAddStarting(item: RecyclerView.ViewHolder) {
@@ -49,11 +51,22 @@ class MotionItemAnimator(private val rise: (RecyclerView.ViewHolder) -> Float) :
             ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, from, 0f).apply {
                 duration = addDuration
                 interpolator = Motion.emphasizedDecelerate
-                doOnEnd { rising.remove(item) }
+                doOnEnd {
+                    rising.remove(item)
+                    if (!isRunning) dispatchAnimationsFinished()
+                }
             }
         rising[item] = animator
         animator.start()
     }
+
+    override fun onAddFinished(item: RecyclerView.ViewHolder) {
+        endRise(item)
+        super.onAddFinished(item)
+    }
+
+    override fun isRunning(): Boolean =
+        super.isRunning() || rising.isNotEmpty() || waiting.isNotEmpty()
 
     override fun endAnimation(item: RecyclerView.ViewHolder) {
         endRise(item)

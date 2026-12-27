@@ -8,6 +8,7 @@
 
     <item name="motion_springs" type="id" />
     <item name="motion_hiding" type="id" />
+    <item name="motion_pending" type="id" />
 
     <integer name="shared_screen_motion_duration">380</integer>
 

@@ -747,7 +747,7 @@ constructor(
             translationY = 0f
             if (message.id == revealing) {
                 revealing = -1L
-                if (isVisible && Motion.enabled()) {
+                if (isVisible && Motion.enabled(context)) {
                     alpha = 0f
                     translationY = -resources.displayMetrics.density * 4f
                     animate()

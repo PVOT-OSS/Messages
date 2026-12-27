@@ -1216,7 +1216,9 @@ class ComposeActivity :
         barScrimAnimator?.cancel()
         barScrimAnimator =
             ValueAnimator.ofInt(barScrimLevel, if (show) 255 else 0).apply {
-                duration = if (!Motion.enabled()) 0L else if (show) Motion.CHANGE else Motion.FADE_OUT
+                duration =
+                    if (!Motion.enabled(this@ComposeActivity)) 0L
+                    else if (show) Motion.CHANGE else Motion.FADE_OUT
                 interpolator = if (show) Motion.emphasizedDecelerate else Motion.emphasizedAccelerate
                 addUpdateListener { animator ->
                     barScrimLevel = animator.animatedValue as Int
@@ -1290,7 +1292,7 @@ class ComposeActivity :
         val pivotX = { if (menu.layoutDirection == View.LAYOUT_DIRECTION_RTL) menu.width else 0 }
         if (show) {
             binding.attaching.isVisible = true
-            if (!Motion.enabled()) return
+            if (!Motion.enabled(this)) return
             menu.alpha = 0f
             menu.doOnPreDraw {
                 menu.popIn(pivotX().toFloat(), menu.height.toFloat(), 0.85f)
@@ -1299,7 +1301,7 @@ class ComposeActivity :
                     delay = 30L,
                 )
             }
-        } else if (Motion.enabled() && menu.isLaidOut && menu.isVisible) {
+        } else if (Motion.enabled(this) && menu.isLaidOut && menu.isVisible) {
             menu.pivotX = pivotX().toFloat()
             menu.pivotY = menu.height.toFloat()
             menu.popOut(0.9f) {
@@ -1602,7 +1604,7 @@ class ComposeActivity :
         val rise = 6f * resources.displayMetrics.density
 
         stage.doOnPreDraw {
-            if (!Motion.enabled()) {
+            if (!Motion.enabled(this@ComposeActivity)) {
                 if (bubbleView != null) held.alpha = 0f
                 blurBehind(true)
                 return@doOnPreDraw
@@ -1679,7 +1681,7 @@ class ComposeActivity :
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         val target = if (on) BLUR_RADIUS_DP * resources.displayMetrics.density else 0f
         blurAnimator?.cancel()
-        if (!Motion.enabled()) {
+        if (!Motion.enabled(this)) {
             applyBlur(target)
             return
         }
