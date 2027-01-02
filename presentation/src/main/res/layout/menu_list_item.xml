@@ -10,15 +10,19 @@
     android:layout_height="wrap_content"
     android:background="?attr/selectableItemBackground"
     android:gravity="center_vertical"
-    android:orientation="horizontal">
+    android:minHeight="52dp"
+    android:orientation="horizontal"
+    android:paddingStart="24dp"
+    android:paddingEnd="24dp">
 
     <ImageView
         android:id="@+id/check"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:layout_marginStart="24dp"
-        android:src="@drawable/radio_button"
-        tools:tint="?android:attr/textColorTertiary" />
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginEnd="20dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_check_white_24dp"
+        tools:tint="?android:attr/textColorPrimary" />
 
     <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/title"
@@ -26,10 +30,9 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:paddingLeft="24dp"
         android:paddingTop="12dp"
-        android:paddingRight="24dp"
         android:paddingBottom="12dp"
+        android:textAlignment="viewStart"
         tools:text="Testing" />
 
 </LinearLayout>

@@ -19,8 +19,9 @@
         android:id="@+id/messageList"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginBottom="12dp"
+        android:clipToPadding="false"
         android:paddingTop="8dp"
+        android:paddingBottom="12dp"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
         app:layout_constraintBottom_toTopOf="@id/messageBackground"
         app:layout_constraintEnd_toEndOf="parent"
@@ -36,9 +37,10 @@
         android:layout_marginStart="56dp"
         android:layout_marginTop="32dp"
         android:layout_marginEnd="56dp"
+        android:breakStrategy="balanced"
         android:gravity="center"
         android:text="@string/compose_messages_empty"
-        android:textColor="?android:attr/textColorTertiary"
+        android:textColor="?android:attr/textColorSecondary"
         android:visibility="gone"
         app:layout_constraintTop_toBottomOf="@id/sendAsGroupBackground"
         app:textSize="secondary" />
@@ -52,7 +54,7 @@
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar"
+        app:layout_constraintTop_toBottomOf="@id/recipients"
         tools:progress="45"
         tools:progressTint="@color/tools_theme" />
 
@@ -69,8 +71,9 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:background="?attr/colorSurface"
+        android:foreground="?attr/selectableItemBackground"
         app:layout_constraintBottom_toBottomOf="@id/sendAsGroupSummary"
-        app:layout_constraintTop_toBottomOf="@id/toolbar" />
+        app:layout_constraintTop_toBottomOf="@id/recipients" />
 
     <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/sendAsGroupTitle"
@@ -79,9 +82,9 @@
         android:layout_marginStart="16dp"
         android:layout_marginTop="16dp"
         android:layout_marginEnd="16dp"
+        android:importantForAccessibility="no"
         android:text="@string/compose_send_group_title"
         android:textColor="?android:attr/textColorPrimary"
-        android:textStyle="bold"
         app:layout_constraintEnd_toStartOf="@id/sendAsGroupSwitch"
         app:layout_constraintStart_toStartOf="@id/sendAsGroupBackground"
         app:layout_constraintTop_toTopOf="@id/sendAsGroupBackground"
@@ -91,9 +94,10 @@
         android:id="@+id/sendAsGroupSummary"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:importantForAccessibility="no"
         android:paddingBottom="16dp"
         android:text="@string/compose_send_group_summary"
-        android:textColor="?android:attr/textColorTertiary"
+        android:textColor="?android:attr/textColorSecondary"
         app:layout_constraintEnd_toEndOf="@id/sendAsGroupTitle"
         app:layout_constraintStart_toStartOf="@id/sendAsGroupTitle"
         app:layout_constraintTop_toBottomOf="@id/sendAsGroupTitle"
@@ -106,15 +110,20 @@
         android:layout_marginEnd="16dp"
         android:checked="true"
         android:clickable="false"
+        android:importantForAccessibility="no"
         app:layout_constraintBottom_toBottomOf="@id/sendAsGroupBackground"
         app:layout_constraintEnd_toEndOf="@id/sendAsGroupBackground"
         app:layout_constraintTop_toTopOf="@id/sendAsGroupBackground" />
 
     <View
         android:id="@+id/sendAsGroupShadow"
-        android:layout_width="match_parent"
-        android:layout_height="8dp"
-        android:background="@drawable/ab_shadow"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:background="?android:attr/divider"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/sendAsGroupBackground" />
 
     <androidx.constraintlayout.widget.Group
@@ -138,12 +147,11 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginStart="12dp"
-        android:layout_marginEnd="8dp"
+        android:layout_marginEnd="16dp"
         android:layout_marginBottom="12dp"
-        android:background="@drawable/rounded_rectangle_22dp"
-        android:backgroundTint="?attr/bubbleColor"
+        android:background="@drawable/frost_pill"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/send"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/attach"
         app:layout_constraintTop_toTopOf="@id/scheduledCancel" />
 
@@ -154,56 +162,70 @@
         android:visibility="gone"
         app:constraint_referenced_ids="scheduledTitle,scheduledTime,scheduledCancel,scheduledSeparator" />
 
+    <View
+        android:id="@+id/scheduledSeparator"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="6dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="6dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/thread_schedule_outline"
+        android:backgroundTint="@color/bubbleOutgoing"
+        app:layout_constraintBottom_toBottomOf="@id/scheduledTime"
+        app:layout_constraintEnd_toEndOf="@id/messageBackground"
+        app:layout_constraintStart_toStartOf="@id/messageBackground"
+        app:layout_constraintTop_toTopOf="@id/scheduledTime" />
+
     <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/scheduledTitle"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="2dp"
-        android:text="@string/compose_scheduled_for"
-        android:textColor="?android:attr/textColorPrimary"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toTopOf="@id/scheduledTime"
-        app:layout_constraintEnd_toStartOf="@id/scheduledCancel"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_marginStart="18dp"
+        android:background="@drawable/inbox_menu_scheduled"
+        android:backgroundTint="@color/bubbleOutgoing"
+        android:contentDescription="@string/compose_scheduled_for"
+        app:layout_constraintBottom_toBottomOf="@id/scheduledTime"
         app:layout_constraintStart_toStartOf="@id/messageBackground"
-        app:layout_constraintTop_toTopOf="@id/scheduledCancel"
-        app:layout_constraintVertical_chainStyle="packed"
-        app:textSize="secondary" />
+        app:layout_constraintTop_toTopOf="@id/scheduledTime" />
 
     <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/scheduledTime"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:textColor="?android:attr/textColorTertiary"
-        app:layout_constraintBottom_toBottomOf="@id/scheduledCancel"
+        android:background="@drawable/thread_chip_ripple"
+        android:drawableEnd="@drawable/thread_ic_chevron_right"
+        android:drawablePadding="2dp"
+        android:ellipsize="end"
+        android:gravity="center_vertical"
+        android:maxLines="2"
+        android:minHeight="44dp"
+        android:paddingStart="44dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp"
+        android:textColor="?android:attr/textColorPrimary"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintBottom_toTopOf="@id/messageAttachments"
         app:layout_constraintEnd_toStartOf="@id/scheduledCancel"
+        app:layout_constraintHorizontal_bias="0"
         app:layout_constraintStart_toStartOf="@id/messageBackground"
-        app:layout_constraintTop_toBottomOf="@id/scheduledTitle"
         app:textSize="secondary"
-        tools:text="December 23rd at 12:00AM" />
+        tools:text="Dec 23 12:00 AM" />
 
     <ImageView
         android:id="@+id/scheduledCancel"
         android:layout_width="44dp"
-        android:layout_height="56dp"
+        android:layout_height="0dp"
+        android:layout_marginEnd="6dp"
+        android:background="@drawable/thread_circle_ripple"
         android:contentDescription="@string/compose_schedule_cancel_cd"
-        android:padding="10dp"
-        android:src="@drawable/ic_cancel_black_24dp"
-        app:layout_constraintBottom_toTopOf="@id/scheduledSeparator"
+        android:padding="13dp"
+        android:src="@drawable/ic_close_black_24dp"
+        app:layout_constraintBottom_toBottomOf="@id/scheduledTime"
         app:layout_constraintEnd_toEndOf="@id/messageBackground"
+        app:layout_constraintTop_toTopOf="@id/scheduledTime"
         app:tint="?android:attr/textColorSecondary" />
-
-    <View
-        android:id="@+id/scheduledSeparator"
-        android:layout_width="0dp"
-        android:layout_height="1dp"
-        android:background="?android:attr/divider"
-        app:layout_constraintBottom_toTopOf="@id/messageAttachments"
-        app:layout_constraintEnd_toEndOf="@id/messageBackground"
-        app:layout_constraintStart_toStartOf="@id/messageBackground" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/messageAttachments"
@@ -229,33 +251,33 @@
         android:background="@null"
         android:gravity="center_vertical"
         android:hint="@string/compose_hint"
+        android:includeFontPadding="false"
         android:inputType="textLongMessage|textCapSentences|textMultiLine"
         android:longClickable="true"
         android:maxLines="6"
         android:minHeight="44dp"
         android:paddingStart="16dp"
         android:paddingTop="12dp"
-        android:paddingEnd="16dp"
+        android:paddingEnd="4dp"
         android:paddingBottom="12dp"
+        android:textColorHighlight="@color/thread_field_highlight"
         android:textColorHint="?android:attr/textColorTertiary"
+        android:theme="@style/ThreadOverlay.Field"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
         app:layout_constraintEnd_toStartOf="@id/sim"
-        app:layout_constraintStart_toStartOf="@id/messageBackground">
-
-        <requestFocus />
-    </org.prauga.messages.common.widget.QkEditText>
+        app:layout_constraintStart_toStartOf="@id/messageBackground" />
 
     <ImageView
         android:id="@+id/sim"
         android:layout_width="44dp"
         android:layout_height="44dp"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:background="@drawable/thread_circle_ripple"
         android:contentDescription="@string/compose_sim_cd"
         android:padding="8dp"
         android:src="@drawable/ic_sim_card_black_24dp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
-        app:layout_constraintEnd_toEndOf="@id/messageBackground"
+        app:layout_constraintEnd_toStartOf="@id/send"
         app:tint="?android:attr/textColorPrimary" />
 
     <org.prauga.messages.common.widget.QkTextView
@@ -275,46 +297,44 @@
 
     <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/counter"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginEnd="6dp"
         android:layout_marginBottom="4dp"
-        android:gravity="center"
+        android:maxLines="1"
         android:textColor="?android:attr/textColorSecondary"
         app:layout_constraintBottom_toTopOf="@id/send"
         app:layout_constraintEnd_toEndOf="@id/send"
-        app:layout_constraintStart_toStartOf="@id/send"
         app:textSize="tertiary"
-        tools:text="108 / 2" />
+        tools:text="108/2" />
 
     <ImageView
         android:id="@+id/send"
         android:layout_width="44dp"
         android:layout_height="44dp"
-        android:layout_marginEnd="8dp"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:background="@drawable/thread_send_background"
         android:contentDescription="@string/compose_send_cd"
         android:padding="10dp"
-        android:src="@drawable/ic_send_black_24dp"
+        android:src="@drawable/thread_ic_arrow_up"
         android:visibility="invisible"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:tint="?android:textColorSecondary"
+        app:layout_constraintEnd_toEndOf="@id/messageBackground"
+        app:tint="@color/bubbleOutgoingText"
         tools:visibility="visible" />
 
     <ImageView
         android:id="@+id/scheduledSend"
         android:layout_width="44dp"
         android:layout_height="44dp"
-        android:layout_marginEnd="8dp"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:background="@drawable/thread_send_background"
         android:contentDescription="@string/scheduled_send_cd"
-        android:padding="10dp"
+        android:padding="12dp"
         android:src="@drawable/ic_schedule_send_black_24dp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:tint="?android:textColorSecondary"
-        tools:visibility="visible" />
+        app:layout_constraintEnd_toEndOf="@id/messageBackground"
+        app:tint="@color/bubbleOutgoingText"
+        tools:visibility="gone" />
 
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
@@ -322,64 +342,149 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
+        app:contentInsetStartWithNavigation="0dp"
         app:layout_constrainedHeight="true"
         app:layout_constraintHeight_max="140dp"
         app:layout_constraintTop_toTopOf="parent">
 
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center_vertical"
-            android:orientation="vertical">
+            android:id="@+id/toolbarHeader"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp">
+
+            <org.prauga.messages.common.widget.GroupAvatarView
+                android:id="@+id/toolbarAvatar"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:layout_marginBottom="-10dp"
+                android:importantForAccessibility="no" />
 
             <org.prauga.messages.common.widget.QkTextView
                 android:id="@+id/toolbarTitle"
                 style="@style/ToolbarText"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textDirection="ltr"
+                android:background="@drawable/frost_pill"
+                android:drawablePadding="2dp"
+                android:gravity="center"
+                android:minHeight="32dp"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="4dp"
+                android:textDirection="firstStrongLtr"
+                android:textStyle="bold"
+                app:textSize="primary"
                 tools:text="Moez Bhatti" />
 
             <org.prauga.messages.common.widget.QkTextView
                 android:id="@+id/toolbarSubtitle"
                 style="@style/ToolbarText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center"
                 android:textColor="?android:attr/textColorTertiary"
                 android:visibility="gone"
                 app:textSize="secondary"
                 tools:text="3 of 9 results" />
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/chips"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="4dp"
-                android:scrollbars="vertical"
-                tools:visibility="gone" />
-
         </LinearLayout>
 
+        <org.prauga.messages.common.widget.QkTextView
+            android:id="@+id/newTitle"
+            style="@style/TopBarTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:gravity="center"
+            android:text="@string/shortcut_compose_long_label"
+            android:visibility="gone" />
+
     </androidx.appcompat.widget.Toolbar>
+
+    <LinearLayout
+        android:id="@+id/recipients"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/frost_pill"
+        android:gravity="top"
+        android:minHeight="44dp"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:visibility="gone"
+        app:layout_constrainedHeight="true"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHeight_max="154dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbar"
+        tools:visibility="visible">
+
+        <org.prauga.messages.common.widget.QkTextView
+            android:id="@+id/toLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:maxWidth="160dp"
+            android:maxLines="1"
+            android:minHeight="44dp"
+            android:textColor="?android:attr/textColorSecondary"
+            app:textSize="primary"
+            tools:text="To:" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/chips"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="3dp"
+            android:layout_weight="1"
+            android:scrollbars="vertical" />
+
+        <ImageView
+            android:id="@+id/recipientsAdd"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/thread_add_circle"
+            android:contentDescription="@string/menu_add_person"
+            android:padding="13dp"
+            android:src="@drawable/ic_add_black_24dp"
+            app:tint="?android:attr/textColorPrimary" />
+
+    </LinearLayout>
 
     <View
         android:id="@+id/titleBarShadow"
         android:layout_width="match_parent"
-        android:layout_height="8dp"
-        android:background="@drawable/ab_shadow"
-        app:layout_constraintTop_toBottomOf="@id/toolbar" />
+        android:layout_height="1dp"
+        android:alpha="0"
+        android:background="?android:attr/divider"
+        app:layout_constraintTop_toTopOf="@id/messageList" />
 
     <androidx.constraintlayout.widget.Group
         android:id="@+id/attaching"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:visibility="gone"
-        app:constraint_referenced_ids="contact,contactLabel,schedule,scheduleLabel,attachAFileIcon,attachAFileLabel,attachAnAudioMessageIcon,attachAnAudioMessageLabel,gallery,galleryLabel,camera,cameraLabel" />
+        app:constraint_referenced_ids="attachMenu" />
 
     <View
         android:id="@+id/shadeBackground"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="#aa000000"
+        android:contentDescription="@string/thread_close"
         android:elevation="4dp"
+        android:outlineProvider="none"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -387,300 +492,358 @@
         app:layout_constraintTop_toTopOf="parent"
         tools:visibility="gone" />
 
-    <ImageView
-        android:id="@+id/contact"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/circle"
-        android:backgroundTint="@color/tools_theme"
-        android:contentDescription="@string/compose_contact_cd"
-        android:elevation="4dp"
-        android:padding="10dp"
-        android:src="@drawable/ic_person_black_24dp"
-        android:visibility="visible"
-        app:layout_constraintBottom_toTopOf="@id/schedule"
-        app:layout_constraintEnd_toEndOf="@id/attach"
-        app:layout_constraintStart_toStartOf="@id/attach"
-        app:tint="@color/textPrimaryDark" />
-
-    <org.prauga.messages.common.widget.QkTextView
-        android:id="@+id/contactLabel"
+    <ScrollView
+        android:id="@+id/attachMenu"
         android:layout_width="wrap_content"
-        android:layout_height="32dp"
-        android:layout_marginStart="8dp"
-        android:background="@drawable/rounded_rectangle_4dp"
-        android:backgroundTint="@color/tools_theme"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/frost_card"
         android:elevation="4dp"
-        android:gravity="center_vertical"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:text="@string/compose_contact_cd"
-        android:textColor="@color/textPrimaryDark"
-        app:layout_constraintBottom_toBottomOf="@id/contact"
-        app:layout_constraintStart_toEndOf="@id/contact"
-        app:layout_constraintTop_toTopOf="@id/contact" />
-
-    <ImageView
-        android:id="@+id/schedule"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/circle"
-        android:backgroundTint="@color/tools_theme"
-        android:contentDescription="@string/compose_schedule_cd"
-        android:elevation="4dp"
-        android:padding="10dp"
-        android:src="@drawable/ic_event_black_24dp"
-        android:visibility="visible"
-        app:layout_constraintBottom_toTopOf="@id/attachAFileIcon"
-        app:layout_constraintEnd_toEndOf="@id/attach"
-        app:layout_constraintStart_toStartOf="@id/attach"
-        app:tint="@color/textPrimaryDark" />
-
-    <org.prauga.messages.common.widget.QkTextView
-        android:id="@+id/scheduleLabel"
-        android:layout_width="wrap_content"
-        android:layout_height="32dp"
-        android:layout_marginStart="8dp"
-        android:background="@drawable/rounded_rectangle_4dp"
-        android:backgroundTint="@color/tools_theme"
-        android:elevation="4dp"
-        android:gravity="center_vertical"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:text="@string/compose_schedule_cd"
-        android:textColor="@color/textPrimaryDark"
-        app:layout_constraintBottom_toBottomOf="@id/schedule"
-        app:layout_constraintStart_toEndOf="@id/schedule"
-        app:layout_constraintTop_toTopOf="@id/schedule" />
-
-    <ImageView
-        android:id="@+id/attachAFileIcon"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/circle"
-        android:backgroundTint="@color/tools_theme"
-        android:contentDescription="@string/compose_attach_file_cd"
-        android:elevation="4dp"
-        android:padding="10dp"
-        android:rotation="-45"
-        android:src="@drawable/ic_attachment_black_24dp"
-        android:visibility="visible"
-        app:layout_constraintBottom_toTopOf="@id/attachAnAudioMessageIcon"
-        app:layout_constraintEnd_toEndOf="@id/attach"
-        app:layout_constraintStart_toStartOf="@id/attach"
-        app:tint="@color/textPrimaryDark" />
-
-    <org.prauga.messages.common.widget.QkTextView
-        android:id="@+id/attachAFileLabel"
-        android:layout_width="wrap_content"
-        android:layout_height="32dp"
-        android:layout_marginStart="8dp"
-        android:background="@drawable/rounded_rectangle_4dp"
-        android:backgroundTint="@color/tools_theme"
-        android:elevation="4dp"
-        android:gravity="center_vertical"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:text="@string/compose_attach_file_cd"
-        android:textColor="@color/textPrimaryDark"
-        app:layout_constraintBottom_toBottomOf="@id/attachAFileIcon"
-        app:layout_constraintStart_toEndOf="@id/attachAFileIcon"
-        app:layout_constraintTop_toTopOf="@id/attachAFileIcon" />
-
-    <ImageView
-        android:id="@+id/attachAnAudioMessageIcon"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/circle"
-        android:backgroundTint="@color/tools_theme"
-        android:contentDescription="@string/compose_audio_message_cd"
-        android:elevation="4dp"
-        android:padding="10dp"
-        android:src="@android:drawable/ic_btn_speak_now"
-        android:visibility="visible"
-        app:layout_constraintBottom_toTopOf="@id/gallery"
-        app:layout_constraintEnd_toEndOf="@id/attach"
-        app:layout_constraintStart_toStartOf="@id/attach"
-        app:tint="@color/textPrimaryDark" />
-
-    <org.prauga.messages.common.widget.QkTextView
-        android:id="@+id/attachAnAudioMessageLabel"
-        android:layout_width="wrap_content"
-        android:layout_height="32dp"
-        android:layout_marginStart="8dp"
-        android:background="@drawable/rounded_rectangle_4dp"
-        android:backgroundTint="@color/tools_theme"
-        android:elevation="4dp"
-        android:gravity="center_vertical"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:text="@string/compose_audio_message_cd"
-        android:textColor="@color/textPrimaryDark"
-        app:layout_constraintBottom_toBottomOf="@id/attachAnAudioMessageIcon"
-        app:layout_constraintStart_toEndOf="@id/attachAnAudioMessageIcon"
-        app:layout_constraintTop_toTopOf="@id/attachAnAudioMessageIcon" />
-
-    <ImageView
-        android:id="@+id/gallery"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/circle"
-        android:backgroundTint="@color/tools_theme"
-        android:contentDescription="@string/compose_gallery_cd"
-        android:elevation="4dp"
-        android:padding="10dp"
-        android:src="@drawable/ic_insert_photo_black_24dp"
-        android:visibility="visible"
-        app:layout_constraintBottom_toTopOf="@id/camera"
-        app:layout_constraintEnd_toEndOf="@id/attach"
-        app:layout_constraintStart_toStartOf="@id/attach"
-        app:tint="@color/textPrimaryDark" />
-
-    <org.prauga.messages.common.widget.QkTextView
-        android:id="@+id/galleryLabel"
-        android:layout_width="wrap_content"
-        android:layout_height="32dp"
-        android:layout_marginStart="8dp"
-        android:background="@drawable/rounded_rectangle_4dp"
-        android:backgroundTint="@color/tools_theme"
-        android:elevation="4dp"
-        android:gravity="center_vertical"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:text="@string/compose_gallery_cd"
-        android:textColor="@color/textPrimaryDark"
-        app:layout_constraintBottom_toBottomOf="@id/gallery"
-        app:layout_constraintStart_toEndOf="@id/gallery"
-        app:layout_constraintTop_toTopOf="@id/gallery" />
-
-    <ImageView
-        android:id="@+id/camera"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginBottom="16dp"
-        android:background="@drawable/circle"
-        android:backgroundTint="@color/tools_theme"
-        android:contentDescription="@string/compose_camera_cd"
-        android:elevation="4dp"
-        android:padding="10dp"
-        android:src="@drawable/ic_camera_alt_black_24dp"
-        android:visibility="visible"
+        android:outlineProvider="none"
+        android:scrollbars="none"
+        app:layout_constrainedHeight="true"
+        app:layout_constrainedWidth="true"
         app:layout_constraintBottom_toTopOf="@id/attach"
-        app:layout_constraintEnd_toEndOf="@id/attach"
-        app:layout_constraintStart_toStartOf="@id/attach"
-        app:tint="@color/textPrimaryDark" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="1">
 
-    <org.prauga.messages.common.widget.QkTextView
-        android:id="@+id/cameraLabel"
-        android:layout_width="wrap_content"
-        android:layout_height="32dp"
-        android:layout_marginStart="8dp"
-        android:background="@drawable/rounded_rectangle_4dp"
-        android:backgroundTint="@color/tools_theme"
-        android:elevation="4dp"
-        android:gravity="center_vertical"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:text="@string/compose_camera_cd"
-        android:textColor="@color/textPrimaryDark"
-        app:layout_constraintBottom_toBottomOf="@id/camera"
-        app:layout_constraintStart_toEndOf="@id/gallery"
-        app:layout_constraintTop_toTopOf="@id/camera" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="232dp"
+            android:orientation="vertical"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.prauga.messages.common.widget.QkTextView
+                    android:id="@+id/cameraLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/thread_row_ripple"
+                    android:contentDescription="@string/compose_camera_cd"
+                    android:ellipsize="end"
+                    android:gravity="center_vertical"
+                    android:maxLines="2"
+                    android:minHeight="52dp"
+                    android:paddingStart="68dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="24dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/thread_attach_camera"
+                    android:textAlignment="viewStart"
+                    android:textColor="?android:attr/textColorPrimary"
+                    app:textSize="primary" />
+
+                <ImageView
+                    android:id="@+id/camera"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center_vertical|start"
+                    android:layout_marginStart="16dp"
+                    android:background="@drawable/thread_icon_circle"
+                    android:contentDescription="@string/compose_camera_cd"
+                    android:importantForAccessibility="no"
+                    android:padding="9dp"
+                    android:src="@drawable/thread_ic_camera"
+                    app:tint="@color/bubbleOutgoingText" />
+
+            </FrameLayout>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.prauga.messages.common.widget.QkTextView
+                    android:id="@+id/galleryLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/thread_row_ripple"
+                    android:contentDescription="@string/compose_gallery_cd"
+                    android:ellipsize="end"
+                    android:gravity="center_vertical"
+                    android:maxLines="2"
+                    android:minHeight="52dp"
+                    android:paddingStart="68dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="24dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/thread_attach_photos"
+                    android:textAlignment="viewStart"
+                    android:textColor="?android:attr/textColorPrimary"
+                    app:textSize="primary" />
+
+                <ImageView
+                    android:id="@+id/gallery"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center_vertical|start"
+                    android:layout_marginStart="16dp"
+                    android:background="@drawable/thread_icon_circle"
+                    android:contentDescription="@string/compose_gallery_cd"
+                    android:importantForAccessibility="no"
+                    android:padding="9dp"
+                    android:src="@drawable/thread_ic_photo"
+                    app:tint="@color/bubbleOutgoingText" />
+
+            </FrameLayout>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.prauga.messages.common.widget.QkTextView
+                    android:id="@+id/attachAnAudioMessageLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/thread_row_ripple"
+                    android:contentDescription="@string/compose_audio_message_cd"
+                    android:ellipsize="end"
+                    android:gravity="center_vertical"
+                    android:maxLines="2"
+                    android:minHeight="52dp"
+                    android:paddingStart="68dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="24dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/thread_attach_audio"
+                    android:textAlignment="viewStart"
+                    android:textColor="?android:attr/textColorPrimary"
+                    app:textSize="primary" />
+
+                <ImageView
+                    android:id="@+id/attachAnAudioMessageIcon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center_vertical|start"
+                    android:layout_marginStart="16dp"
+                    android:background="@drawable/thread_icon_circle"
+                    android:contentDescription="@string/compose_audio_message_cd"
+                    android:importantForAccessibility="no"
+                    android:padding="9dp"
+                    android:src="@drawable/thread_ic_mic"
+                    app:tint="@color/bubbleOutgoingText" />
+
+            </FrameLayout>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.prauga.messages.common.widget.QkTextView
+                    android:id="@+id/attachAFileLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/thread_row_ripple"
+                    android:contentDescription="@string/compose_attach_file_cd"
+                    android:ellipsize="end"
+                    android:gravity="center_vertical"
+                    android:maxLines="2"
+                    android:minHeight="52dp"
+                    android:paddingStart="68dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="24dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/thread_attach_file"
+                    android:textAlignment="viewStart"
+                    android:textColor="?android:attr/textColorPrimary"
+                    app:textSize="primary" />
+
+                <ImageView
+                    android:id="@+id/attachAFileIcon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center_vertical|start"
+                    android:layout_marginStart="16dp"
+                    android:background="@drawable/thread_icon_circle"
+                    android:contentDescription="@string/compose_attach_file_cd"
+                    android:importantForAccessibility="no"
+                    android:padding="9dp"
+                    android:rotation="45"
+                    android:src="@drawable/thread_ic_paperclip"
+                    app:tint="@color/bubbleOutgoingText" />
+
+            </FrameLayout>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.prauga.messages.common.widget.QkTextView
+                    android:id="@+id/contactLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/thread_row_ripple"
+                    android:contentDescription="@string/compose_contact_cd"
+                    android:ellipsize="end"
+                    android:gravity="center_vertical"
+                    android:maxLines="2"
+                    android:minHeight="52dp"
+                    android:paddingStart="68dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="24dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/thread_attach_contact"
+                    android:textAlignment="viewStart"
+                    android:textColor="?android:attr/textColorPrimary"
+                    app:textSize="primary" />
+
+                <ImageView
+                    android:id="@+id/contact"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center_vertical|start"
+                    android:layout_marginStart="16dp"
+                    android:background="@drawable/thread_icon_circle"
+                    android:contentDescription="@string/compose_contact_cd"
+                    android:importantForAccessibility="no"
+                    android:padding="9dp"
+                    android:src="@drawable/thread_ic_person"
+                    app:tint="@color/bubbleOutgoingText" />
+
+            </FrameLayout>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.prauga.messages.common.widget.QkTextView
+                    android:id="@+id/scheduleLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/thread_row_ripple"
+                    android:contentDescription="@string/compose_schedule_cd"
+                    android:ellipsize="end"
+                    android:gravity="center_vertical"
+                    android:maxLines="2"
+                    android:minHeight="52dp"
+                    android:paddingStart="68dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="24dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/thread_attach_later"
+                    android:textAlignment="viewStart"
+                    android:textColor="?android:attr/textColorPrimary"
+                    app:textSize="primary" />
+
+                <ImageView
+                    android:id="@+id/schedule"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center_vertical|start"
+                    android:layout_marginStart="16dp"
+                    android:background="@drawable/thread_icon_circle"
+                    android:contentDescription="@string/compose_schedule_cd"
+                    android:importantForAccessibility="no"
+                    android:padding="9dp"
+                    android:src="@drawable/inbox_menu_scheduled"
+                    app:tint="@color/bubbleOutgoingText" />
+
+            </FrameLayout>
+
+        </LinearLayout>
+
+    </ScrollView>
 
     <ImageView
         android:id="@+id/attach"
         android:layout_width="44dp"
         android:layout_height="44dp"
-        android:layout_marginStart="12dp"
-        android:background="@drawable/circle"
+        android:layout_marginStart="16dp"
+        android:background="@drawable/thread_frost_button"
         android:contentDescription="@string/compose_attach_cd"
         android:elevation="4dp"
+        android:outlineProvider="none"
         android:padding="10dp"
         android:src="@drawable/ic_add_black_24dp"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
         app:layout_constraintStart_toStartOf="parent"
-        tools:backgroundTint="@color/tools_theme"
-        tools:tint="@color/textPrimaryDark" />
+        app:tint="?android:attr/textColorPrimary" />
 
-    <TextView
+    <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/noValidRecipients"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="32dp"
+        android:layout_marginEnd="32dp"
         android:layout_marginBottom="12dp"
         android:gravity="center"
         android:paddingTop="12dp"
         android:paddingBottom="12dp"
         android:text="@string/compose_no_valid_recipients"
+        android:textColor="?android:attr/textColorSecondary"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintLeft_toLeftOf="parent"
-        app:layout_constraintRight_toRightOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:textSize="secondary" />
 
     <ImageView
         android:id="@+id/recordAudioMsg"
         android:layout_width="44dp"
         android:layout_height="44dp"
-        android:layout_marginEnd="8dp"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:background="@drawable/thread_circle_ripple"
         android:contentDescription="@string/compose_record_audio_msg_cd"
-        android:padding="8dp"
-        android:src="@android:drawable/ic_btn_speak_now"
+        android:padding="10dp"
+        android:src="@drawable/thread_ic_mic"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
-        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintEnd_toEndOf="@id/messageBackground"
         app:tint="?android:textColorSecondary" />
 
     <LinearLayout
         android:id="@+id/audioMsgBackground"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="?android:attr/windowBackground"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/frost_card"
         android:elevation="16dp"
         android:orientation="vertical"
+        android:outlineProvider="none"
+        android:paddingTop="4dp"
+        android:paddingBottom="12dp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         tools:visibility="invisible">
 
-        <View
-            android:id="@+id/audioMsgBackgroundShadow"
-            android:layout_width="match_parent"
-            android:layout_height="8dp"
-            android:background="@drawable/ab_shadow"
-            app:layout_constraintTop_toBottomOf="@id/sendAsGroupBackground" />
-
         <LinearLayout
             android:id="@+id/audioMsgPlayerBackground"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:layout_marginEnd="12dp"
             android:background="@drawable/rounded_rectangle_22dp"
-            android:backgroundTint="#1f000000"
+            android:backgroundTint="?android:attr/colorControlHighlight"
             android:orientation="horizontal"
             android:padding="2dp"
             android:visibility="gone"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
             tools:visibility="visible">
 
             <ImageView
                 android:id="@+id/audioMsgPlayerPlayPause"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:layout_gravity="center_vertical"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="4dp"
                 android:layout_weight="0"
+                android:background="@drawable/thread_circle_ripple"
                 android:contentDescription="@string/compose_record_audio_msg_play_pause_cd"
+                android:padding="4dp"
                 app:srcCompat="@drawable/ic_play_circle_filled_white_24dp"
-                app:tint="@color/tools_theme" />
+                app:tint="@color/bubbleOutgoing" />
 
             <SeekBar
                 android:id="@+id/audioMsgPlayerSeekBar"
@@ -688,8 +851,9 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
                 android:layout_weight="1"
-                android:progressBackgroundTint="@color/tools_theme"
-                android:thumbTint="@color/tools_theme" />
+                android:progressBackgroundTint="@color/bubbleOutgoing"
+                android:progressTint="@color/bubbleOutgoing"
+                android:thumbTint="@color/bubbleOutgoing" />
         </LinearLayout>
 
         <Chronometer
@@ -697,6 +861,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
+            android:layout_marginTop="8dp"
             android:paddingStart="5dp"
             android:paddingEnd="5dp"
             android:textColor="?android:attr/textColorPrimary"
@@ -707,28 +872,24 @@
             android:id="@+id/audioMsgControls"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="12dp"
-            android:backgroundTint="#1f000000"
-            android:orientation="horizontal"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <ImageView
                 android:id="@+id/audioMsgAbort"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:layout_weight="1"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/thread_frost_button"
                 android:contentDescription="@string/compose_record_audio_msg_abort_cd"
-                app:layout_constraintStart_toStartOf="parent"
-                app:srcCompat="@drawable/ic_delete_white_24dp"
+                android:padding="10dp"
+                app:srcCompat="@drawable/inbox_action_delete"
                 app:tint="?android:attr/textColorPrimary" />
 
             <FrameLayout
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1">
 
@@ -737,7 +898,10 @@
                     android:layout_width="76dp"
                     android:layout_height="76dp"
                     android:layout_gravity="center"
-                    app:srcCompat="@android:drawable/stat_sys_data_bluetooth" />
+                    android:importantForAccessibility="no"
+                    android:padding="26dp"
+                    app:srcCompat="@drawable/thread_ic_bluetooth"
+                    app:tint="?android:attr/textColorSecondary" />
 
                 <org.prauga.messages.common.widget.MicInputCloudView
                     android:id="@+id/audioMsgRecord"
@@ -745,22 +909,21 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    app:pauseIcon="@drawable/exo_icon_stop"
-                    app:playIcon="@android:drawable/ic_btn_speak_now"
-                    app:primaryColor="@color/textPrimaryDark" />
+                    android:contentDescription="@string/compose_record_audio_msg_cd"
+                    app:pauseIcon="@drawable/thread_ic_stop"
+                    app:playIcon="@drawable/thread_ic_mic"
+                    app:primaryColor="@color/bubbleOutgoing" />
             </FrameLayout>
 
             <ImageView
                 android:id="@+id/audioMsgAttach"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:layout_weight="1"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/thread_send_background"
                 android:contentDescription="@string/compose_record_audio_msg_attach_cd"
-                android:rotation="135"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:srcCompat="@drawable/ic_attachment_black_24dp"
-                app:tint="?android:attr/textColorPrimary" />
+                android:padding="10dp"
+                app:srcCompat="@drawable/thread_ic_arrow_up"
+                app:tint="@color/bubbleOutgoingText" />
 
         </LinearLayout>
 

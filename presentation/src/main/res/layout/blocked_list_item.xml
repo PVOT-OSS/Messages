@@ -38,15 +38,16 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_chainStyle="packed"
         app:textSize="primary"
-        tools:text="@tools:sample/full_names"
-        android:textDirection="ltr" />
+        android:textAlignment="viewStart"
+        android:textDirection="ltr"
+        tools:text="@tools:sample/full_names" />
 
     <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/date"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="16dp"
-        android:textColor="?android:attr/textColorTertiary"
+        android:textColor="?android:attr/textColorSecondary"
         app:layout_constraintBottom_toBottomOf="@id/title"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/title"

@@ -12,6 +12,9 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.widget.CompoundButton
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
 import com.jakewharton.rxbinding2.view.clicks
@@ -54,6 +57,7 @@ class NotificationPrefsActivity :
         super.onCreate(savedInstanceState)
         setTitle(R.string.title_notification_prefs)
         showBackButton(true)
+        supportActionBar?.setHomeAsUpIndicator(R.drawable.thread_back_circle)
         viewModel.bindView(this)
 
         binding.preferences.postDelayed({ binding.preferences?.animateLayoutChanges = true }, 100)
@@ -69,12 +73,19 @@ class NotificationPrefsActivity :
         previewModeDialog.adapter.setData(R.array.notification_preview_options)
         actionsDialog.adapter.setData(R.array.notification_actions)
 
+        binding.preferencesScroll.setOnScrollChangeListener { view, _, _, _, _ ->
+            syncToolbarDivider(view)
+        }
+
         // Listen to clicks for all of the preferences
-        (0 until binding.preferences.childCount)
-            .map { index -> binding.preferences.getChildAt(index) }
-            .mapNotNull { view -> view as? PreferenceView }
+        val actions = listOf(binding.action1, binding.action2, binding.action3)
+        listOf(binding.notificationsCard, binding.actionsCard, binding.qkreplyCard)
+            .flatMap { card -> card.children.filterIsInstance<PreferenceView>().toList() }
             .map { preference -> preference.clicks().map { preference } }
             .let { Observable.merge(it) }
+            .doOnNext { preference ->
+                if (preference in actions) actionsDialog.title = preference.title
+            }
             .autoDispose(scope())
             .subscribe(preferenceClickIntent)
     }
@@ -84,23 +95,20 @@ class NotificationPrefsActivity :
             title = state.conversationTitle
         }
 
-        binding.notifications
-            .findViewById<android.widget.CompoundButton>(R.id.checkbox)
-            ?.isChecked = state.notificationsEnabled
+        binding.notifications.findViewById<CompoundButton>(R.id.checkbox)?.isChecked =
+            state.notificationsEnabled
         binding.previews.summary = state.previewSummary
         previewModeDialog.adapter.selectedItem = state.previewId
-        binding.wake.findViewById<android.widget.CompoundButton>(R.id.checkbox)?.isChecked =
-            state.wakeEnabled
-        binding.silentNotContact
-            .findViewById<android.widget.CompoundButton>(R.id.checkbox)
-            ?.isChecked = state.silentNotContact
+        binding.wake.findViewById<CompoundButton>(R.id.checkbox)?.isChecked = state.wakeEnabled
+        binding.silentNotContact.findViewById<CompoundButton>(R.id.checkbox)?.isChecked =
+            state.silentNotContact
         binding.silentNotContact.isVisible = state.threadId == 0L
-        binding.vibration.findViewById<android.widget.CompoundButton>(R.id.checkbox)?.isChecked =
+        binding.vibration.findViewById<CompoundButton>(R.id.checkbox)?.isChecked =
             state.vibrationEnabled
         binding.ringtone.summary = state.ringtoneName
 
-        binding.actionsDivider.isVisible = state.threadId == 0L
         binding.actionsTitle.isVisible = state.threadId == 0L
+        binding.actionsCard.isVisible = state.threadId == 0L
         binding.action1.isVisible = state.threadId == 0L
         binding.action1.summary = state.action1Summary
         binding.action2.isVisible = state.threadId == 0L
@@ -108,16 +116,19 @@ class NotificationPrefsActivity :
         binding.action3.isVisible = state.threadId == 0L
         binding.action3.summary = state.action3Summary
 
-        binding.qkreplyDivider.isVisible = state.threadId == 0L
         binding.qkreplyTitle.isVisible = state.threadId == 0L
-        binding.qkreply.findViewById<android.widget.CompoundButton>(R.id.checkbox)?.isChecked =
+        binding.qkreplyCard.isVisible = state.threadId == 0L
+        binding.qkreply.findViewById<CompoundButton>(R.id.checkbox)?.isChecked =
             state.qkReplyEnabled
         binding.qkreply.isVisible = state.threadId == 0L
         binding.qkreplyTapDismiss.isVisible = state.threadId == 0L
         binding.qkreplyTapDismiss.isEnabled = state.qkReplyEnabled
-        binding.qkreplyTapDismiss
-            .findViewById<android.widget.CompoundButton>(R.id.checkbox)
-            ?.isChecked = state.qkReplyTapDismiss
+        binding.qkreplyTapDismiss.findViewById<CompoundButton>(R.id.checkbox)?.isChecked =
+            state.qkReplyTapDismiss
+    }
+
+    private fun syncToolbarDivider(scrollView: View) {
+        binding.toolbarDivider.alpha = if (scrollView.canScrollVertically(-1)) 1f else 0f
     }
 
     override fun showPreviewModeDialog() = previewModeDialog.show(this)

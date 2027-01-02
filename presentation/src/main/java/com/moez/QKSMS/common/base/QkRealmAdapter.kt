@@ -96,7 +96,7 @@ abstract class QkRealmAdapter<T : RealmModel, VH : QkViewHolder> :
     }
 
     protected fun isSelected(id: Long): Boolean {
-        return if (id <= upToId) id !in selected else id in selected
+        return if (upToId > 0L && id <= upToId) id !in selected else id in selected
     }
 
     fun clearSelection() {
@@ -139,7 +139,11 @@ abstract class QkRealmAdapter<T : RealmModel, VH : QkViewHolder> :
         selectionChanges.onNext(selection)
         if (!selectAllByRange) return
 
-        val (except, picked) = selection.partition { id -> id <= upToId }
+        val (except, picked) =
+            when {
+                upToId > 0L -> selection.partition { id -> id <= upToId }
+                else -> emptyList<Long>() to selection
+            }
         selections.onNext(Selection(upToId, except.toSet(), picked.toSet(), selectedCount()))
     }
 

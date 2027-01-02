@@ -6,12 +6,22 @@
 package org.prauga.messages.common.util
 
 import android.content.Context
+import android.graphics.Typeface
+import android.os.Build
+import android.text.TextPaint
 import android.text.format.DateFormat
+import android.text.format.DateUtils
+import android.text.style.MetricAffectingSpan
+import android.text.style.StyleSpan
+import androidx.annotation.RequiresApi
+import androidx.core.text.buildSpannedString
+import androidx.core.text.inSpans
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.roundToInt
 import org.prauga.messages.common.util.extensions.isSameDay
 import org.prauga.messages.common.util.extensions.isSameWeek
 import org.prauga.messages.common.util.extensions.isSameYear
@@ -58,28 +68,107 @@ class DateFormatter @Inject constructor(val context: Context) {
         }.format(date)
     }
 
+    fun getThreadTimestamp(date: Long): CharSequence {
+        val days = daysAgo(date)
+        val day =
+            when {
+                days == 0 || days == 1 -> relativeDay(date)
+                days in 2..6 -> getFormatter("EEEE").format(date)
+                isThisYear(date) -> getFormatter("EEE, d MMM").format(date)
+                else -> getFormatter("d MMM yyyy").format(date)
+            }
+
+        return buildSpannedString {
+            inSpans(dayStyle()) { append(day) }
+            append(' ')
+            append(getFormatter("h:mm a").format(date))
+        }
+    }
+
     fun getConversationTimestamp(date: Long): String {
-        val now = Calendar.getInstance()
-        val then = Calendar.getInstance()
-        then.timeInMillis = date
+        val days = daysAgo(date)
 
         return when {
-            now.isSameDay(then) -> getFormatter("h:mm a")
-            now.isSameWeek(then) -> getFormatter("E")
-            now.isSameYear(then) -> getFormatter("MMM d")
-            else -> getFormatter("MM/d/yy")
-        }.format(date)
+            days == 0 -> getFormatter("h:mm a").format(date)
+            days == 1 -> relativeDay(date)
+            days in 2..6 -> getFormatter("EEEE").format(date)
+            isThisYear(date) -> getFormatter("MMM d").format(date)
+            else -> getFormatter("yMd").format(date)
+        }
     }
 
     fun getScheduledTimestamp(date: Long): String {
-        val now = Calendar.getInstance()
-        val then = Calendar.getInstance()
-        then.timeInMillis = date
+        return when (daysAgo(date)) {
+            in -1..1 ->
+                DateUtils.getRelativeDateTimeString(
+                        context,
+                        date,
+                        DateUtils.DAY_IN_MILLIS,
+                        DateUtils.WEEK_IN_MILLIS,
+                        DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL,
+                    )
+                    .toString()
 
-        return when {
-            now.isSameDay(then) -> getFormatter("h:mm a")
-            now.isSameYear(then) -> getFormatter("MMM d h:mm a")
-            else -> getFormatter("MMM d yyyy h:mm a")
-        }.format(date)
+            else ->
+                DateUtils.formatDateTime(
+                    context,
+                    date,
+                    DateUtils.FORMAT_SHOW_WEEKDAY or
+                        DateUtils.FORMAT_SHOW_DATE or
+                        DateUtils.FORMAT_SHOW_TIME or
+                        DateUtils.FORMAT_ABBREV_ALL,
+                )
+        }
+    }
+
+    private fun relativeDay(date: Long): String =
+        DateUtils.getRelativeTimeSpanString(
+                date,
+                System.currentTimeMillis(),
+                DateUtils.DAY_IN_MILLIS,
+            )
+            .toString()
+
+    private fun daysAgo(date: Long): Int {
+        val today = startOfDay(System.currentTimeMillis())
+        val then = startOfDay(date)
+        return ((today - then).toDouble() / DateUtils.DAY_IN_MILLIS).roundToInt()
+    }
+
+    private fun startOfDay(date: Long): Long =
+        Calendar.getInstance()
+            .apply {
+                timeInMillis = date
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            .timeInMillis
+
+    private fun isThisYear(date: Long): Boolean =
+        Calendar.getInstance().isSameYear(Calendar.getInstance().apply { timeInMillis = date })
+
+    private fun dayStyle(): Any =
+        when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P -> WeightSpan(SEMIBOLD)
+            else -> StyleSpan(Typeface.BOLD)
+        }
+
+    @RequiresApi(Build.VERSION_CODES.P)
+    private class WeightSpan(private val weight: Int) : MetricAffectingSpan() {
+
+        override fun updateDrawState(paint: TextPaint) = applyWeight(paint)
+
+        override fun updateMeasureState(paint: TextPaint) = applyWeight(paint)
+
+        private fun applyWeight(paint: TextPaint) {
+            val italic = paint.typeface?.isItalic == true
+            paint.typeface = Typeface.create(paint.typeface, weight, italic)
+        }
+    }
+
+    private companion object {
+        const val SEMIBOLD = 600
     }
 }

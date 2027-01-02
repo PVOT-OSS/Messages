@@ -12,6 +12,7 @@ import androidx.appcompat.widget.SwitchCompat
 import javax.inject.Inject
 import org.prauga.messages.R
 import org.prauga.messages.common.util.Colors
+import org.prauga.messages.common.util.extensions.getColorCompat
 import org.prauga.messages.common.util.extensions.resolveThemeColor
 import org.prauga.messages.common.util.extensions.withAlpha
 import org.prauga.messages.injection.appComponent
@@ -27,37 +28,36 @@ class QkSwitch @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
         if (!isInEditMode) {
             appComponent.inject(this)
         }
+
+        setThumbResource(R.drawable.switch_thumb)
+        setTrackResource(R.drawable.switch_track)
+        switchMinWidth = resources.getDimensionPixelSize(R.dimen.shared_settings_switch_width)
+        setEnforceSwitchWidth(false)
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
 
         if (!isInEditMode) {
-            val states =
-                arrayOf(
-                    intArrayOf(-android.R.attr.state_enabled),
-                    intArrayOf(android.R.attr.state_checked),
-                    intArrayOf(),
-                )
+            val thumb = context.getColorCompat(android.R.color.white)
+            val on = colors.theme().theme
+            val off = context.resolveThemeColor(R.attr.switchTrackEnabled)
 
             thumbTintList =
                 ColorStateList(
-                    states,
-                    intArrayOf(
-                        context.resolveThemeColor(R.attr.switchThumbDisabled),
-                        colors.theme().theme,
-                        context.resolveThemeColor(R.attr.switchThumbEnabled),
-                    ),
+                    arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+                    intArrayOf(thumb.withAlpha(0x99), thumb),
                 )
 
             trackTintList =
                 ColorStateList(
-                    states,
-                    intArrayOf(
-                        context.resolveThemeColor(R.attr.switchTrackDisabled),
-                        colors.theme().theme.withAlpha(0x4D),
-                        context.resolveThemeColor(R.attr.switchTrackEnabled),
+                    arrayOf(
+                        intArrayOf(-android.R.attr.state_enabled, android.R.attr.state_checked),
+                        intArrayOf(-android.R.attr.state_enabled),
+                        intArrayOf(android.R.attr.state_checked),
+                        intArrayOf(),
                     ),
+                    intArrayOf(on.withAlpha(0x66), off.withAlpha(0x66), on, off),
                 )
         }
     }

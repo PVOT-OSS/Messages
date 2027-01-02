@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<resources>
+    <string name="info_copy_number">Copy number</string>
+    <string name="info_view_contact">View contact</string>
+    <string name="info_media">Photos and videos</string>
+    <string name="info_media_photo">Photo</string>
+    <string name="info_media_video">Video</string>
+    <string name="info_block_message">Messages from this sender will be moved out of your inbox.</string>
+    <string name="info_block_drop_message">Messages from this sender will be deleted when they arrive.</string>
+    <string name="info_block_members_message">%s will be blocked, in this group and in their own conversations.</string>
+    <plurals name="info_block_members_title">
+        <item quantity="one">Block %d person</item>
+        <item quantity="other">Block %d people</item>
+    </plurals>
+
+    <dimen name="info_top_bar_height">64dp</dimen>
+    <dimen name="info_top_bar_title_inset">76dp</dimen>
+    <dimen name="info_gutter">16dp</dimen>
+    <dimen name="info_content_max_width">560dp</dimen>
+    <dimen name="info_media_min_width">128dp</dimen>
+</resources>

@@ -10,20 +10,66 @@
     <style name="AppTheme" parent="AppBaseTheme" />
 
     <style name="AppBaseTheme" parent="PvotTheme.Dark">
-        <item name="android:divider">?attr/colorOutlineVariant</item>
+        <item name="android:colorBackground">@color/scheme_surface</item>
+        <item name="android:divider">@color/frost_divider</item>
         <item name="android:queryBackground">?attr/colorSurfaceVariant</item>
+        <item name="android:textColorTertiary">@color/scheme_outline</item>
+        <item name="android:windowAnimationStyle">@style/shared_screen_motion</item>
         <item name="android:windowContentTransitions">true</item>
+        <item name="actionOverflowMenuStyle">@style/FrostOverflowMenu</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Messages.Dialog.Alert</item>
         <item name="bubbleColor">?attr/colorSurfaceVariant</item>
+        <item name="colorError">@color/destructive</item>
+        <item name="colorOnBackground">@color/scheme_on_surface</item>
+        <item name="colorOnPrimary">@color/scheme_on_primary</item>
+        <item name="colorOnPrimaryContainer">@color/scheme_on_primary_container</item>
+        <item name="colorOnSecondaryContainer">@color/scheme_on_secondary_container</item>
+        <item name="colorOnSurface">@color/scheme_on_surface</item>
+        <item name="colorOnSurfaceInverse">@color/scheme_inverse_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/scheme_on_surface_variant</item>
+        <item name="colorOutline">@color/scheme_outline</item>
+        <item name="colorOutlineVariant">@color/scheme_outline_variant</item>
+        <item name="colorPrimary">@color/scheme_primary</item>
+        <item name="colorPrimaryContainer">@color/scheme_primary_container</item>
+        <item name="colorPrimaryInverse">@color/scheme_inverse_primary</item>
+        <item name="colorSecondary">@color/scheme_secondary</item>
+        <item name="colorSecondaryContainer">@color/scheme_secondary_container</item>
+        <item name="colorSurface">@color/scheme_surface</item>
+        <item name="colorSurfaceBright">@color/scheme_surface_bright</item>
+        <item name="colorSurfaceContainer">@color/scheme_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/scheme_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/scheme_surface_container_highest</item>
+        <item name="colorSurfaceContainerLow">@color/scheme_surface_container_low</item>
+        <item name="colorSurfaceContainerLowest">@color/scheme_surface_container_lowest</item>
+        <item name="colorSurfaceDim">@color/scheme_surface_dim</item>
+        <item name="colorSurfaceInverse">@color/scheme_inverse_surface</item>
+        <item name="colorSurfaceVariant">@color/scheme_surface_container_highest</item>
+        <item name="colorTertiary">@color/scheme_tertiary</item>
+        <item name="colorTertiaryContainer">@color/scheme_tertiary_container</item>
+        <item name="materialCalendarTheme">@style/shared_date_picker</item>
+        <item name="materialTimePickerTheme">@style/shared_time_picker</item>
+        <item name="popupMenuBackground">@drawable/bg_popup_menu</item>
+        <item name="popupMenuStyle">@style/FrostPopupMenu</item>
         <item name="selectableItemBackground">@drawable/ripple_dark</item>
-        <item name="switchThumbEnabled">@color/switchThumbEnabledDark</item>
         <item name="switchThumbDisabled">@color/switchThumbDisabledDark</item>
-        <item name="switchTrackEnabled">@color/switchTrackEnabledDark</item>
+        <item name="switchThumbEnabled">@color/switchThumbEnabledDark</item>
         <item name="switchTrackDisabled">@color/switchTrackDisabledDark</item>
+        <item name="switchTrackEnabled">@color/switchTrackEnabledDark</item>
+        <item name="textAppearanceLargePopupMenu">@style/FrostPopupMenuText</item>
+        <item name="textAppearanceSmallPopupMenu">@style/FrostPopupMenuText</item>
     </style>
 
     <style name="AppThemeDialog" parent="PvotTheme.Dark.Dialog">
+        <item name="android:windowBackground">@drawable/frost_dialog_background</item>
+        <item name="actionOverflowMenuStyle">@style/FrostOverflowMenu</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Messages.Dialog.Alert</item>
         <item name="bubbleColor">?attr/colorSurfaceVariant</item>
+        <item name="colorError">@color/destructive</item>
+        <item name="popupMenuBackground">@drawable/bg_popup_menu</item>
+        <item name="popupMenuStyle">@style/FrostPopupMenu</item>
         <item name="selectableItemBackground">@drawable/ripple_dark</item>
+        <item name="textAppearanceLargePopupMenu">@style/FrostPopupMenuText</item>
+        <item name="textAppearanceSmallPopupMenu">@style/FrostPopupMenuText</item>
         <item name="windowActionBar">false</item>
     </style>
 

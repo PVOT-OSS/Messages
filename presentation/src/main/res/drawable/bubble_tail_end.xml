@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:autoMirrored="true"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M4,18C6.5,18 12,22.9 15.7,23.85C16.4,24.05 16.9,23.5 16.5,22.9C15.4,21.3 14.7,19.6 14.7,17.6C14.7,16.3 15.7,15.3 17.06,14.2L6,10Z" />
+
+</vector>

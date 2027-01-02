@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/copy"
+        android:icon="@drawable/thread_ic_copy"
+        android:title="@string/compose_menu_copy" />
+
+    <item
+        android:id="@+id/send_now"
+        android:icon="@drawable/shared_screens_ic_send"
+        android:title="@string/scheduled_menu_send_now" />
+
+    <item
+        android:id="@+id/edit_message"
+        android:icon="@drawable/inbox_menu_rename"
+        android:title="@string/scheduled_menu_edit_message" />
+
+</menu>

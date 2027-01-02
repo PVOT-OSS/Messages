@@ -15,5 +15,6 @@ data class Selection(
     val picked: Set<Long> = emptySet(),
     val count: Int = 0,
 ) {
-    operator fun contains(id: Long) = if (id <= upToId) id !in except else id in picked
+    operator fun contains(id: Long) =
+        if (upToId > 0L && id <= upToId) id !in except else id in picked
 }

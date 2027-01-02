@@ -8,54 +8,67 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/add_dialog"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
     android:orientation="vertical">
 
-    <org.prauga.messages.common.widget.QkTextView
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="24dp"
-        android:text="@string/message_content_filters_dialog_title"
-        android:textColor="?android:attr/textColorPrimary"
-        app:textSize="dialog" />
-
-    <org.prauga.messages.common.widget.QkEditText
-        android:id="@+id/input"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@null"
-        android:hint="@string/message_content_filters_dialog_hint"
         android:paddingStart="24dp"
-        android:paddingTop="16dp"
+        android:paddingTop="12dp"
         android:paddingEnd="24dp"
-        android:paddingBottom="16dp"
-        android:textColorHint="?android:attr/textColorTertiary"
-        app:textSize="primary" />
+        android:paddingBottom="8dp">
+
+        <org.prauga.messages.common.widget.QkEditText
+            android:id="@+id/input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/shared_dialog_field"
+            android:gravity="center_vertical|start"
+            android:hint="@string/message_content_filters_dialog_hint"
+            android:imeOptions="actionDone|flagNoExtractUi"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:maxLines="1"
+            android:minHeight="44dp"
+            android:paddingStart="16dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="10dp"
+            android:textAlignment="viewStart"
+            android:textColorHint="?android:attr/textColorSecondary"
+            app:textSize="primary" />
+
+    </FrameLayout>
 
     <org.prauga.messages.common.widget.PreferenceView
         android:id="@+id/caseSensitivity"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
         app:title="@string/message_content_filters_dialog_case_switch"
-        app:icon="@drawable/ic_format_size_black_24dp"
+        app:icon="@drawable/shared_settings_ic_font"
         app:widget="@layout/settings_switch_widget" />
 
     <org.prauga.messages.common.widget.PreferenceView
         android:id="@+id/regexp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
         app:title="@string/message_content_filters_dialog_regex_switch"
-        app:icon="@drawable/ic_settings_black_24dp"
+        app:icon="@drawable/shared_ic_regex"
         app:widget="@layout/settings_switch_widget" />
 
     <org.prauga.messages.common.widget.PreferenceView
         android:id="@+id/contacts"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
         app:title="@string/message_content_filters_dialog_contacts_switch"
-        app:icon="@drawable/ic_person_black_24dp"
+        app:icon="@drawable/thread_ic_person"
         app:widget="@layout/settings_switch_widget" />
 
 </LinearLayout>

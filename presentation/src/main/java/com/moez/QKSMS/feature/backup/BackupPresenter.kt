@@ -21,6 +21,7 @@ import org.prauga.messages.common.util.extensions.makeToast
 import org.prauga.messages.interactor.PerformBackup
 import org.prauga.messages.manager.BillingManager
 import org.prauga.messages.repository.BackupRepository
+import org.prauga.messages.util.Preferences
 
 class BackupPresenter
 @Inject
@@ -31,6 +32,7 @@ constructor(
     private val dateFormatter: DateFormatter,
     private val navigator: Navigator,
     private val performBackup: PerformBackup,
+    prefs: Preferences,
 ) : QkPresenter<BackupView, BackupState>(BackupState()) {
 
     init {
@@ -52,6 +54,13 @@ constructor(
             billingManager.upgradeStatus.subscribe { upgraded ->
                 newState { copy(upgraded = upgraded) }
             }
+
+        disposables +=
+            prefs.backupDirectory
+                .asObservable()
+                .observeOn(Schedulers.io())
+                .map { backupRepo.getBackupDocumentTree()?.name.orEmpty() }
+                .subscribe { folder -> newState { copy(backupFolder = folder) } }
     }
 
     override fun bindIntents(view: BackupView) {

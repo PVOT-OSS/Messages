@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <group android:id="@+id/threadMoreConversation">
+
+        <item
+            android:id="@+id/info"
+            android:icon="@drawable/thread_ic_info"
+            android:title="@string/menu_info" />
+
+        <item
+            android:id="@+id/viewScheduledMessages"
+            android:icon="@drawable/inbox_menu_scheduled"
+            android:title="@string/scheduled_title" />
+
+    </group>
+
+    <group android:id="@+id/threadMoreDraft">
+
+        <item
+            android:id="@+id/clearDraft"
+            android:icon="@drawable/inbox_action_delete"
+            android:title="@string/dialog_clear_compose_title" />
+
+    </group>
+
+    <group android:id="@+id/threadMoreSelection">
+
+        <item
+            android:id="@+id/select_all"
+            android:icon="@drawable/thread_ic_select_all"
+            android:title="@string/main_menu_select_all" />
+
+        <item
+            android:id="@+id/details"
+            android:icon="@drawable/thread_ic_info"
+            android:title="@string/compose_details_title" />
+
+    </group>
+
+    <group android:id="@+id/threadMoreText">
+
+        <item
+            android:id="@+id/copy"
+            android:icon="@drawable/thread_ic_copy"
+            android:title="@string/compose_menu_copy" />
+
+        <item
+            android:id="@+id/share"
+            android:icon="@drawable/thread_ic_share"
+            android:title="@string/compose_menu_share" />
+
+        <item
+            android:id="@+id/forward"
+            android:icon="@drawable/thread_ic_forward"
+            android:title="@string/compose_menu_forward" />
+
+    </group>
+
+    <group android:id="@+id/threadMoreStatus">
+
+        <item
+            android:id="@+id/show_status"
+            android:icon="@drawable/thread_ic_status"
+            android:title="@string/compose_menu_show_status" />
+
+    </group>
+
+</menu>

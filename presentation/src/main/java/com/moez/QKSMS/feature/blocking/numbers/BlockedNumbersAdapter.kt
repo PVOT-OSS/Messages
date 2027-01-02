@@ -9,12 +9,14 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
+import org.prauga.messages.R
 import org.prauga.messages.common.base.QkBindingViewHolder
 import org.prauga.messages.common.base.QkRealmAdapter
 import org.prauga.messages.databinding.BlockedNumberListItemBinding
 import org.prauga.messages.model.BlockedNumber
+import org.prauga.messages.util.PhoneNumberUtils
 
-class BlockedNumbersAdapter :
+class BlockedNumbersAdapter(private val phoneNumberUtils: PhoneNumberUtils) :
     QkRealmAdapter<BlockedNumber, QkBindingViewHolder<BlockedNumberListItemBinding>>() {
 
     val unblockAddress: Subject<Long> = PublishSubject.create()
@@ -37,8 +39,12 @@ class BlockedNumbersAdapter :
         holder: QkBindingViewHolder<BlockedNumberListItemBinding>,
         position: Int,
     ) {
-        val item = getItem(position)!!
+        val item = getItem(position) ?: return
+        val shown = phoneNumberUtils.formatNumber(item.address)
 
-        holder.binding.number.text = item.address
+        holder.binding.number.text = shown
+        val context = holder.itemView.context
+        holder.binding.unblock.contentDescription =
+            context.getString(R.string.shared_screens_unblock_number_cd, shown)
     }
 }

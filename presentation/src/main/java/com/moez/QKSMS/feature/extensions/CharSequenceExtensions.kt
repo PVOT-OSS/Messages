@@ -6,30 +6,27 @@
 
 package org.prauga.messages.feature.extensions
 
-import android.text.Spannable
+import android.text.Spanned
 import androidx.emoji2.text.EmojiCompat
 import androidx.emoji2.text.EmojiCompat.REPLACE_STRATEGY_ALL
 import androidx.emoji2.text.EmojiSpan
 
-fun CharSequence.isEmojiOnly(considerWhitespace: Boolean = false): Boolean {
+fun CharSequence.isEmojiOnly(considerWhitespace: Boolean = false): Boolean =
+    emojiOnlyCount(considerWhitespace) > 0
+
+fun CharSequence.emojiOnlyCount(considerWhitespace: Boolean = false): Int {
     val cs = if (considerWhitespace) this else this.replace(Regex("[\\s\n\r]"), "")
 
-    if (cs.isEmpty()) return false
+    if (cs.isEmpty()) return 0
 
-    val emojiCompat = if (EmojiCompat.isConfigured()) EmojiCompat.get() else return false
-    if (emojiCompat.loadState != EmojiCompat.LOAD_STATE_SUCCEEDED) return false
+    val emojiCompat = if (EmojiCompat.isConfigured()) EmojiCompat.get() else return 0
+    if (emojiCompat.loadState != EmojiCompat.LOAD_STATE_SUCCEEDED) return 0
 
-    return when (
-        val spannable =
-            emojiCompat.process(cs, 0, (cs.length - 1), Int.MAX_VALUE, REPLACE_STRATEGY_ALL)
-    ) {
-        is Spannable -> {
-            (spannable.getSpans(0, (spannable.length - 1), EmojiSpan::class.java).fold(0) {
-                acc,
-                emojiSpan ->
-                acc + (spannable.getSpanEnd(emojiSpan) - spannable.getSpanStart(emojiSpan))
-            } == cs.length)
-        }
-        else -> false
-    }
+    val spanned =
+        emojiCompat.process(cs, 0, cs.length, Int.MAX_VALUE, REPLACE_STRATEGY_ALL) as? Spanned
+            ?: return 0
+    val spans = spanned.getSpans(0, spanned.length, EmojiSpan::class.java)
+    val covered = spans.sumOf { span -> spanned.getSpanEnd(span) - spanned.getSpanStart(span) }
+
+    return if (covered == cs.length) spans.size else 0
 }

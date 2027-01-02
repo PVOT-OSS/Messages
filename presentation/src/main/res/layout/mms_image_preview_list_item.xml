@@ -6,24 +6,26 @@
 
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="280dp"
-    android:layout_height="280dp"
-    android:layout_marginTop="2dp">
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/bubble_gap">
 
     <org.prauga.messages.common.widget.BubbleImageView
         android:id="@+id/thumbnail"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:adjustViewBounds="true"
+        android:layout_width="@dimen/bubble_media_width"
+        android:layout_height="@dimen/bubble_media_width"
+        android:contentDescription="@string/compose_message_attachment"
         android:scaleType="centerCrop"
         tools:src="@tools:sample/backgrounds/scenic" />
 
     <ImageView
         android:id="@+id/video"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:layout_gravity="top|end"
-        android:layout_margin="16dp"
+        android:layout_width="@dimen/bubble_media_badge_size"
+        android:layout_height="@dimen/bubble_media_badge_size"
+        android:layout_gravity="center"
+        android:background="@drawable/bubble_media_badge"
+        android:importantForAccessibility="no"
+        android:padding="6dp"
         android:src="@drawable/ic_play_circle_filled_white_24dp" />
 
 </FrameLayout>

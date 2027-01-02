@@ -113,9 +113,15 @@ constructor(
 
             val message = context.resources.getQuantityString(res, addresses.size, manager)
 
+            val style =
+                when (block) {
+                    true -> R.style.AppThemeDialog_Destructive
+                    false -> R.style.AppThemeDialog
+                }
+
             // Otherwise, show a dialog asking the user if they want to be directed to the external
             // blocking manager
-            AlertDialog.Builder(activity!!, R.style.AppThemeDialog)
+            AlertDialog.Builder(activity!!, style)
                 .setTitle(
                     when (block) {
                         true -> R.string.blocking_block_title

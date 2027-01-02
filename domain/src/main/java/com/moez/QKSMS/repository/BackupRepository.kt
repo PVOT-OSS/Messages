@@ -24,6 +24,8 @@ interface BackupRepository {
         class Syncing : Progress(true)
 
         class Finished : Progress(true, false)
+
+        class Failed(val restore: Boolean) : Progress(true, false)
     }
 
     fun getDefaultBackupPath(): String

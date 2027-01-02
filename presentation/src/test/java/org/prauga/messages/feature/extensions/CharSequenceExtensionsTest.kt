@@ -42,4 +42,25 @@ class CharSequenceExtensionsTest {
 
         assertFalse("😀".isEmojiOnly())
     }
+
+    @Test
+    fun givenEmojiCompatNotInitialized_whenEmojiOnlyCount_thenZeroInsteadOfCrash() {
+        clearEmojiCompat()
+
+        assertEquals(0, "😀😀".emojiOnlyCount())
+    }
+
+    @Test
+    fun givenEmojiCompatStillLoading_whenEmojiOnlyCount_thenZeroInsteadOfCrash() {
+        val config = object : EmojiCompat.Config({ _ -> }) {}
+        EmojiCompat.reset(config)
+
+        assertEquals(0, "😀".emojiOnlyCount())
+    }
+
+    @Test
+    fun givenOnlyWhitespace_whenEmojiOnlyCount_thenZero() {
+        assertEquals(0, " \n ".emojiOnlyCount())
+        assertEquals(0, "".emojiOnlyCount())
+    }
 }

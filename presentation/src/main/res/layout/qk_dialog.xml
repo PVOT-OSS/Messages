@@ -9,15 +9,16 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?android:attr/windowBackground">
+    android:background="@null">
 
     <org.prauga.messages.common.widget.QkTextView
         android:id="@+id/title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginLeft="24dp"
+        android:layout_marginStart="24dp"
         android:layout_marginTop="16dp"
-        android:layout_marginRight="24dp"
+        android:layout_marginEnd="24dp"
+        android:textAlignment="viewStart"
         android:textColor="?android:attr/textColorPrimary"
         android:textStyle="bold"
         android:visibility="gone"
@@ -31,9 +32,10 @@
         android:id="@+id/subtitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginLeft="24dp"
+        android:layout_marginStart="24dp"
         android:layout_marginTop="2dp"
-        android:layout_marginRight="24dp"
+        android:layout_marginEnd="24dp"
+        android:textAlignment="viewStart"
         android:textColor="?android:attr/textColorPrimary"
         android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@id/list"
@@ -57,39 +59,38 @@
         tools:listitem="@layout/phone_number_list_item"
         tools:visibility="visible" />
 
-    <org.prauga.messages.common.widget.QkTextView
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/positiveButton"
+        style="@style/PvotWidget.Button.Dialog"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:layout_marginEnd="8dp"
-        android:background="?attr/selectableItemBackground"
-        android:padding="16dp"
-        android:textColor="?android:attr/textColorSecondary"
-        android:textStyle="bold"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="16dp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/list"
-        app:layout_goneMarginRight="8dp"
-        app:textSize="secondary"
         tools:text="Always"
         tools:visibility="visible" />
 
-    <org.prauga.messages.common.widget.QkTextView
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/negativeButton"
+        style="@style/PvotWidget.Button.Dialog.Neutral"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
         android:layout_marginTop="8dp"
-        android:background="?attr/selectableItemBackground"
-        android:padding="16dp"
-        android:textColor="?android:attr/textColorSecondary"
-        android:textStyle="bold"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="16dp"
         android:visibility="gone"
+        app:layout_constrainedWidth="true"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/positiveButton"
+        app:layout_constraintHorizontal_bias="1"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/list"
-        app:textSize="secondary"
+        app:layout_goneMarginEnd="24dp"
         tools:text="Just once"
         tools:visibility="visible" />
 

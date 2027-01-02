@@ -7,6 +7,7 @@ package org.prauga.messages.repository
 
 import io.realm.Realm
 import io.realm.RealmResults
+import io.realm.Sort
 import javax.inject.Inject
 import org.prauga.messages.extensions.anyOf
 import org.prauga.messages.model.BlockedNumber
@@ -40,7 +41,10 @@ class BlockingRepositoryImpl @Inject constructor(private val phoneNumberUtils: P
     }
 
     override fun getBlockedNumbers(): RealmResults<BlockedNumber> {
-        return Realm.getDefaultInstance().where(BlockedNumber::class.java).findAllAsync()
+        return Realm.getDefaultInstance()
+            .where(BlockedNumber::class.java)
+            .sort("id", Sort.DESCENDING)
+            .findAllAsync()
     }
 
     override fun getBlockedNumber(id: Long): BlockedNumber? {

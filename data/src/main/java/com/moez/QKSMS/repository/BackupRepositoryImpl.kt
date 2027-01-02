@@ -107,9 +107,11 @@ constructor(
         if (isBackupOrRestoreRunning()) return
 
         val timestamp = SimpleDateFormat("yyyyMMddHHmmss", Locale.getDefault()).format(now())
-        val file = getBackupDocumentTree()?.createFile("application/json", "backup-$timestamp.json")
+        var file: DocumentFile? = null
+        var failed = false
 
         try {
+            file = getBackupDocumentTree()?.createFile("application/json", "backup-$timestamp.json")
             val stream =
                 file?.let { context.contentResolver.openOutputStream(it.uri) }
                     ?: throw Exception("Failed to open output stream")
@@ -133,12 +135,12 @@ constructor(
             }
         } catch (e: Exception) {
             Timber.w(e)
+            failed = true
             file?.delete()
         }
 
         // Mark the task finished, and set it as Idle a second later
-        backupProgress.onNext(BackupRepository.Progress.Finished())
-        Timer().schedule(1000) { backupProgress.onNext(BackupRepository.Progress.Idle()) }
+        finish(backupProgress, failed, restore = false)
     }
 
     private fun messageToBackupMessage(message: Message): BackupMessage =
@@ -181,30 +183,37 @@ constructor(
         // If a backupFile or restore is already running, don't do anything
         if (isBackupOrRestoreRunning()) return
 
+        stopFlag = false
         restoreProgress.onNext(BackupRepository.Progress.Parsing())
 
         val messageCount = readBackup(uri) { true }
+        if (messageCount == null) {
+            finish(restoreProgress, failed = true, restore = true)
+            return
+        }
+
         var errorCount = 0
         var index = 0
         var stopped = false
 
-        readBackup(uri) { message ->
-            if (stopFlag) {
-                stopped = true
-                return@readBackup false
-            }
+        val readCount =
+            readBackup(uri) { message ->
+                if (stopFlag) {
+                    stopped = true
+                    return@readBackup false
+                }
 
-            // Update the progress
-            restoreProgress.onNext(BackupRepository.Progress.Running(messageCount, index++))
+                // Update the progress
+                restoreProgress.onNext(BackupRepository.Progress.Running(messageCount, index++))
 
-            try {
-                restoreMessage(message!!)
-            } catch (e: Exception) {
-                Timber.w(e)
-                errorCount++
+                try {
+                    restoreMessage(message!!)
+                } catch (e: Exception) {
+                    Timber.w(e)
+                    errorCount++
+                }
+                true
             }
-            true
-        }
 
         if (stopped) {
             stopFlag = false
@@ -216,22 +225,45 @@ constructor(
             Timber.w(Exception("Failed to backup $errorCount/$messageCount messages"))
         }
 
-        // Sync the messages
-        restoreProgress.onNext(BackupRepository.Progress.Syncing())
-        syncRepo.syncMessages()
+        val failed = readCount == null || (messageCount > 0 && errorCount >= messageCount)
+        val restoredAny = index > errorCount
+
+        if (!failed || restoredAny) {
+            // Sync the messages
+            restoreProgress.onNext(BackupRepository.Progress.Syncing())
+            syncRepo.syncMessages()
+        }
 
         // Mark the task finished, and set it as Idle a second later
-        restoreProgress.onNext(BackupRepository.Progress.Finished())
-        Timer().schedule(1000) { restoreProgress.onNext(BackupRepository.Progress.Idle()) }
+        finish(restoreProgress, failed, restore = true)
+    }
+
+    private fun finish(
+        progress: Subject<BackupRepository.Progress>,
+        failed: Boolean,
+        restore: Boolean,
+    ) {
+        if (failed) {
+            progress.onNext(BackupRepository.Progress.Failed(restore))
+        } else {
+            progress.onNext(BackupRepository.Progress.Finished())
+        }
+        val delay = if (failed) FAILED_IDLE_DELAY_MS else FINISHED_IDLE_DELAY_MS
+        Timer().schedule(delay) { progress.onNext(BackupRepository.Progress.Idle()) }
     }
 
     @SuppressLint("Recycle") // InputStream is closed by Okio BufferedSource
-    private fun readBackup(uri: Uri, onMessage: (BackupMessage?) -> Boolean): Int =
-        DocumentFile.fromSingleUri(context, uri)
-            ?.let { file -> context.contentResolver.openInputStream(file.uri) }
-            ?.source()
-            ?.buffer()
-            ?.use { source -> json.read(source, onMessage) } ?: 0
+    private fun readBackup(uri: Uri, onMessage: (BackupMessage?) -> Boolean): Int? =
+        try {
+            DocumentFile.fromSingleUri(context, uri)
+                ?.let { file -> context.contentResolver.openInputStream(file.uri) }
+                ?.source()
+                ?.buffer()
+                ?.use { source -> json.read(source, onMessage) }
+        } catch (e: Exception) {
+            Timber.w(e)
+            null
+        }
 
     private fun restoreMessage(message: BackupMessage) {
         val values =
@@ -264,5 +296,10 @@ constructor(
 
     private fun isBackupOrRestoreRunning(): Boolean {
         return backupProgress.blockingFirst().running || restoreProgress.blockingFirst().running
+    }
+
+    private companion object {
+        const val FINISHED_IDLE_DELAY_MS = 1000L
+        const val FAILED_IDLE_DELAY_MS = 3000L
     }
 }

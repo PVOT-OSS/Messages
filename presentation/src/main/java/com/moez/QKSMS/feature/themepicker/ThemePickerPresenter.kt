@@ -8,6 +8,7 @@ package org.prauga.messages.feature.themepicker
 import com.f2prateek.rx.preferences2.Preference
 import com.uber.autodispose.android.lifecycle.scope
 import com.uber.autodispose.autoDispose
+import io.reactivex.Observable
 import io.reactivex.rxkotlin.Observables
 import javax.inject.Inject
 import javax.inject.Named
@@ -31,12 +32,16 @@ constructor(
 
     private val theme: Preference<Int> = prefs.theme(recipientId)
 
+    private val currentTheme: Observable<Int> =
+        when (recipientId) {
+            0L -> colors.themeObservable().map { it.theme }
+            else -> theme.asObservable()
+        }
+
     override fun bindIntents(view: ThemePickerView) {
         super.bindIntents(view)
 
-        theme.asObservable().autoDispose(view.scope()).subscribe { color ->
-            view.setCurrentTheme(color)
-        }
+        currentTheme.autoDispose(view.scope()).subscribe { color -> view.setCurrentTheme(color) }
 
         // Update the theme when a material theme is clicked
         view.themeSelected().autoDispose(view.scope()).subscribe { color ->
@@ -56,9 +61,7 @@ constructor(
             .subscribe()
 
         // Toggle the visibility of the apply group
-        Observables.combineLatest(theme.asObservable(), view.hsvThemeSelected()) { old, new ->
-                old != new
-            }
+        Observables.combineLatest(currentTheme, view.hsvThemeSelected()) { old, new -> old != new }
             .autoDispose(view.scope())
             .subscribe { themeChanged -> newState { copy(applyThemeVisible = themeChanged) } }
 
@@ -87,7 +90,7 @@ constructor(
         // Reset the theme
         view
             .clearHsvThemeClicks()
-            .withLatestFrom(theme.asObservable()) { _, color -> color }
+            .withLatestFrom(currentTheme) { _, color -> color }
             .autoDispose(view.scope())
             .subscribe { color -> view.setCurrentTheme(color) }
     }

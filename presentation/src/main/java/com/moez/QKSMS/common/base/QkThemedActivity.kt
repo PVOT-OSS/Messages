@@ -7,6 +7,7 @@
 package org.prauga.messages.common.base
 
 import android.app.ActivityManager
+import android.content.res.ColorStateList
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.os.Bundle
@@ -14,6 +15,7 @@ import android.view.LayoutInflater
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.widget.Toolbar
+import androidx.core.view.MenuItemCompat
 import androidx.core.view.iterator
 import androidx.lifecycle.Lifecycle
 import androidx.viewbinding.ViewBinding
@@ -144,7 +146,7 @@ abstract class QkThemedActivity<Vb : ViewBinding>(inflate: (LayoutInflater) -> V
                             else -> textSecondary
                         }
 
-                    menuItem.icon = menuItem.icon?.apply { setTint(tint) }
+                    MenuItemCompat.setIconTintList(menuItem, ColorStateList.valueOf(tint))
                 }
             }
             .autoDispose(scope(Lifecycle.Event.ON_DESTROY))

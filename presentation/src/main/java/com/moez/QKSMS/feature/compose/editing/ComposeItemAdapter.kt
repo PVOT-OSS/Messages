@@ -18,21 +18,26 @@ import javax.inject.Inject
 import org.prauga.messages.R
 import org.prauga.messages.common.base.QkAdapter
 import org.prauga.messages.common.base.QkViewHolder
-import org.prauga.messages.common.util.Colors
+import org.prauga.messages.common.util.SearchHighlighter
 import org.prauga.messages.common.util.extensions.forwardTouches
-import org.prauga.messages.common.util.extensions.setTint
 import org.prauga.messages.databinding.ContactListItemBinding
 import org.prauga.messages.extensions.associateByNotNull
+import org.prauga.messages.extensions.removeAccents
 import org.prauga.messages.model.Contact
 import org.prauga.messages.model.ContactGroup
 import org.prauga.messages.model.Conversation
+import org.prauga.messages.model.PhoneNumber
 import org.prauga.messages.model.Recipient
 import org.prauga.messages.repository.ConversationRepository
+import org.prauga.messages.util.PhoneNumberUtils
 
 class ComposeItemAdapter
 @Inject
-constructor(private val colors: Colors, private val conversationRepo: ConversationRepository) :
-    QkAdapter<ComposeItem, QkViewHolder>() {
+constructor(
+    private val conversationRepo: ConversationRepository,
+    private val highlighter: SearchHighlighter,
+    private val phoneNumberUtils: PhoneNumberUtils,
+) : QkAdapter<ComposeItem, QkViewHolder>() {
 
     val clicks: Subject<ComposeItem> = PublishSubject.create()
     val longClicks: Subject<ComposeItem> = PublishSubject.create()
@@ -46,14 +51,19 @@ constructor(private val colors: Colors, private val conversationRepo: Conversati
             notifyDataSetChanged()
         }
 
+    var showIndex: Boolean = true
+
+    var query: String = ""
+        set(value) {
+            field = value.trim()
+        }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): QkViewHolder {
         val layoutInflater = LayoutInflater.from(parent.context)
         val binding = ContactListItemBinding.inflate(layoutInflater, parent, false)
 
-        binding.icon.setTint(colors.theme().theme)
-
         binding.numbers.setRecycledViewPool(numbersViewPool)
-        binding.numbers.adapter = PhoneNumberAdapter()
+        binding.numbers.adapter = PhoneNumberAdapter(phoneNumberUtils, highlighter)
         binding.numbers.forwardTouches(binding.root)
 
         return QkViewHolder(binding.root).apply {
@@ -112,16 +122,16 @@ constructor(private val colors: Colors, private val conversationRepo: Conversati
 
         binding.subtitle.isVisible = conversation.recipients.size > 1 && conversation.name.isBlank()
         binding.subtitle.text =
-            conversation.recipients.joinToString(", ") { recipient ->
-                recipient.contact?.name ?: recipient.address
-            }
+            conversation.recipients.joinToString(", ") { recipient -> recipient.getDisplayName() }
         binding.subtitle.collapseEnabled = conversation.recipients.size > 1
 
         binding.numbers.isVisible = conversation.recipients.size == 1
-        (binding.numbers.adapter as PhoneNumberAdapter).data =
+        bindNumbers(
+            binding,
             conversation.recipients
                 .mapNotNull { recipient -> recipient.contact }
-                .flatMap { contact -> contact.numbers }
+                .flatMap { contact -> contact.numbers },
+        )
     }
 
     private fun bindStarred(holder: QkViewHolder, contact: Contact, prev: ComposeItem?) {
@@ -134,12 +144,12 @@ constructor(private val colors: Colors, private val conversationRepo: Conversati
 
         binding.avatar.recipients = listOf(createRecipient(contact))
 
-        binding.title.text = contact.name
+        binding.title.text = highlight(contact.name)
 
         binding.subtitle.isVisible = false
 
         binding.numbers.isVisible = true
-        (binding.numbers.adapter as PhoneNumberAdapter).data = contact.numbers
+        bindNumbers(binding, contact.numbers)
     }
 
     private fun bindGroup(holder: QkViewHolder, group: ContactGroup, prev: ComposeItem?) {
@@ -152,7 +162,7 @@ constructor(private val colors: Colors, private val conversationRepo: Conversati
 
         binding.avatar.recipients = group.contacts.map(::createRecipient)
 
-        binding.title.text = group.title
+        binding.title.text = highlight(group.title)
 
         binding.subtitle.isVisible = true
         binding.subtitle.text = group.contacts.joinToString(", ") { it.name }
@@ -164,25 +174,37 @@ constructor(private val colors: Colors, private val conversationRepo: Conversati
     private fun bindPerson(holder: QkViewHolder, contact: Contact, prev: ComposeItem?) {
         val binding = ContactListItemBinding.bind(holder.containerView)
 
-        binding.index.isVisible = true
-        binding.index.text =
-            if (contact.name.getOrNull(0)?.isLetter() == true) contact.name[0].toString() else "#"
+        val index = indexLabel(contact.name)
+        binding.index.text = index
         binding.index.isVisible =
-            prev !is ComposeItem.Person ||
-                (contact.name[0].isLetter() &&
-                    !contact.name[0].equals(prev.value.name[0], ignoreCase = true)) ||
-                (!contact.name[0].isLetter() && prev.value.name[0].isLetter())
+            showIndex && (prev !is ComposeItem.Person || indexLabel(prev.value.name) != index)
 
         binding.icon.isVisible = false
 
         binding.avatar.recipients = listOf(createRecipient(contact))
 
-        binding.title.text = contact.name
+        binding.title.text = highlight(contact.name)
 
         binding.subtitle.isVisible = false
 
         binding.numbers.isVisible = true
-        (binding.numbers.adapter as PhoneNumberAdapter).data = contact.numbers
+        bindNumbers(binding, contact.numbers)
+    }
+
+    private fun bindNumbers(binding: ContactListItemBinding, numbers: List<PhoneNumber>) {
+        val adapter = binding.numbers.adapter as PhoneNumberAdapter
+        adapter.data = numbers
+        adapter.query = query
+    }
+
+    private fun highlight(text: String): CharSequence {
+        return if (query.isEmpty()) text else highlighter.highlight(text, query)
+    }
+
+    private fun indexLabel(name: String): String {
+        val first = name.firstOrNull()?.takeIf { it.isLetter() } ?: return "#"
+        val base = first.toString().removeAccents().firstOrNull() ?: first
+        return base.uppercaseChar().toString()
     }
 
     private fun createRecipient(contact: Contact): Recipient {

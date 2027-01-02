@@ -4,19 +4,34 @@
      SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-<org.prauga.messages.common.widget.QkEditText xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/field"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@null"
-    android:hint="@string/settings_auto_delete_dialog_hint"
-    android:inputType="number"
-    android:lines="1"
-    android:maxLength="3"
-    android:padding="24dp"
-    android:singleLine="true"
-    android:textStyle="bold"
-    app:textSize="dialog"
-    tools:hint="Enter something" />
+    android:paddingStart="24dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="8dp">
+
+    <org.prauga.messages.common.widget.QkEditText
+        android:id="@+id/field"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/shared_dialog_field"
+        android:gravity="center_vertical|start"
+        android:hint="@string/settings_auto_delete_dialog_hint"
+        android:imeOptions="actionDone|flagNoExtractUi"
+        android:importantForAutofill="no"
+        android:inputType="number"
+        android:maxLength="3"
+        android:maxLines="1"
+        android:minHeight="44dp"
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="10dp"
+        android:textAlignment="viewStart"
+        android:textColorHint="?android:attr/textColorSecondary"
+        app:textSize="primary" />
+
+</FrameLayout>

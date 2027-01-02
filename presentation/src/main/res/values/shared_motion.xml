@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<resources>
+
+    <item name="motion_springs" type="id" />
+    <item name="motion_hiding" type="id" />
+
+    <integer name="shared_screen_motion_duration">380</integer>
+
+    <style name="shared_screen_motion" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/shared_screen_open_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/shared_screen_open_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/shared_screen_close_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/shared_screen_close_exit</item>
+    </style>
+
+</resources>
